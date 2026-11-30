@@ -113,6 +113,7 @@ With no API key, drafting falls back to a deterministic template and the verifie
 | Transform | dbt Core | dbt Core 1.12 with dbt-snowflake: 18 models (4 staging views, 14 mart tables), 5 seeds, 64 tests ✅ |
 | Embeddings | sentence-transformers, HDBSCAN | sentence-transformers 6.2 + scikit-learn HDBSCAN ✅ |
 | Agents and RAG | LangGraph | LangGraph 1.2, with RAG via Snowflake `VECTOR(FLOAT, 384)` and `VECTOR_COSINE_SIMILARITY` ✅ |
+| Vector database | Pinecone | In progress: a serverless Pinecone index (384-d, cosine) with `complaints` and `recalls` namespaces, synced from Snowflake after the embed step, serves semantic retrieval to the agents, dashboard search and MCP tools. Snowflake stays the system of record and the fallback (`VC_VECTOR_STORE=pinecone\|snowflake`) |
 | LLMs | Llama (Groq), Gemini | Groq and Gemini clients ✅. **Needs `GROQ_API_KEY` in `.env`** |
 | Integration | MCP server | `mcp_server/server.py`, 6 tools ✅ |
 | Interface | Streamlit | `app/streamlit_app.py`, 6 views ✅ |
@@ -185,6 +186,7 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 * Rolling (time-sliced) re-clustering to remove the post-recall leakage above.
 * Use a recall's affected-population size (POTAFF) to normalise rates.
 * LLM-written cluster labels.
+* Pinecone as the vector database for retrieval, with metadata filters, hybrid (keyword + vector) search and a retrieval evaluation (top-5 accuracy on complaints that cite their recall).
 * An agentic investigator that chooses its own retrieval tools, with a human approval step.
 * CI/CD: dbt build and unit tests on every push.
 
