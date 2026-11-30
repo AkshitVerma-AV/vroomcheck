@@ -11,24 +11,25 @@ Statistics detect, AI explains, and a verifier checks every claim.
 
 ---
 
-## 1. Actual data in the project (snapshot of 21 Oct 2026)
+## 1. Actual data in the project (Snowflake database `VROOMCHECK`, NHTSA snapshot of 21 Oct 2026)
 
-| Layer | Table | Rows |
+| Schema | Table | Rows |
 |---|---|---:|
-| raw | `raw_complaints` | 1,114,946 |
-| raw | `raw_recalls` | 246,253 |
-| raw | `raw_investigations` | 154,439 |
-| raw | `raw_tsbs` | 5,309,250 |
-| marts | `fct_complaints` (in scope: passenger vehicles, MY2015+) | 373,323 |
-| marts | `fct_recalls` (vehicle recall campaigns since 2010) | 13,701 |
-| marts | `fct_investigations` | 5,351 |
-| marts | `fct_tsbs` (bulletins touching MY2015+) | 128,600 |
-| marts | `dim_vehicle` (777 makes, 4,781 make-model lines) | 16,372 |
-| ml | `complaint_embeddings` (384-d MiniLM) | 350,772 |
-| ml | `clusters` / `cluster_members` | 1,846 / 96,777 |
+| RAW | `RAW_COMPLAINTS` | 1,114,946 |
+| RAW | `RAW_RECALLS` | 246,253 |
+| RAW | `RAW_INVESTIGATIONS` | 154,439 |
+| RAW | `RAW_TSBS` | 5,309,250 |
+| MARTS | `FCT_COMPLAINTS` (in scope: passenger vehicles, MY2015+) | 370,950 |
+| MARTS | `FCT_RECALLS` (in-scope vehicle recall campaigns since 2010) | 5,405 |
+| MARTS | `FCT_INVESTIGATIONS` | 2,738 |
+| MARTS | `FCT_TSBS` (bulletins touching MY2015+) | 108,361 |
+| MARTS | `DIM_VEHICLE` (67 makes, 2,890 make-model lines) | 18,704 |
+| ML | `COMPLAINT_EMBEDDINGS` / `RECALL_EMBEDDINGS` (384-d MiniLM, `VECTOR(FLOAT, 384)`) | 351,157 / 13,701 |
+| ML | `CLUSTERS` / `CLUSTER_MEMBERS` | 1,846 / 97,144 |
+| ML | `VEHICLE_COMPONENT_INDICATOR` / `INDICATOR_EVENTS` (ESV26-289) | 520,629 / 2,518 |
 
-Freshness: latest complaint received 2026-10-19, latest recall 2026-10-16.
-Warehouse size is 1.4 GB (DuckDB). Raw downloads are 3.8 GB.
+Freshness: latest complaint received 2026-10-19, latest recall 2026-10-14.
+Stored in Snowflake: about 1.2 GB (RAW 382 MB, MARTS 216 MB, ML 559 MB). Raw downloads are 3.8 GB.
 
 ## 2. Data sources and how they are collected
 
@@ -57,12 +58,12 @@ The full ER diagrams are in [docs/data_model.md](docs/data_model.md). In short:
 * **Star schema (gold)**: `fct_complaints`, `fct_recalls`, `fct_investigations` and `fct_tsbs`, joined through bridge tables to the conformed `dim_vehicle` (key: `md5(make|model|year)`) and `dim_component` (the component ontology seed).
 * **Explicit links in the data**:
   * investigation to recall, via `CAMPNO`
-  * complaint to recall, via `referenced_campno`, pulled out of the narrative text (28,089 complaints cite a campaign)
+  * complaint to recall, via `referenced_campno`, pulled out of the narrative text (27,959 complaints cite a campaign)
 * **ML layer**: embeddings, clusters, monthly spike scores, recall matches, alerts and back-test results.
 
 ## 4. Architecture
 
-![Vroomcheck system architecture: a daily batch write path (ingest, dbt transform, ML detection) into a DuckDB warehouse, and an on-demand read path serving the LangGraph agents, the Streamlit dashboard and the MCP server](docs/Vroomcheck_System_Architecture.png)
+![Vroomcheck ML layer on Snowflake: dbt marts feed the embeddings, clusters, the ESV26-289 indicator, model-year test, alerts and back-test in the VROOMCHECK database, read by the Streamlit dashboard, MCP server, LangGraph agents and Snowsight SQL](docs/Vroomcheck_ML_Layer_on_Snowflake.png)
 
 Simplified flow:
 
@@ -70,7 +71,7 @@ Simplified flow:
 flowchart LR
   subgraph DE[Data engineering]
     A[NHTSA flat files<br/>complaints · recalls<br/>investigations · TSBs] --> B[Ingest<br/>ETag-incremental download<br/>raw load · DQ gate]
-    B --> C[(Warehouse<br/>DuckDB ⇄ Snowflake<br/>dbt staging → marts<br/>component ontology)]
+    B --> C[(Snowflake warehouse<br/>RAW · STAGING · MARTS · ML<br/>dbt staging → marts<br/>component ontology)]
   end
   subgraph AI[AI engineering]
     C --> D[Detect<br/>MiniLM embeddings<br/>HDBSCAN per vehicle line<br/>causal Poisson spike test<br/>recall matching]
@@ -108,8 +109,8 @@ With no API key, drafting falls back to a deterministic template and the verifie
 | Concern | Pitch | Implemented now |
 |---|---|---|
 | Ingestion | Python loaders, Airflow | Python loaders ✅, Airflow DAG ✅ ([airflow/](airflow); Docker, since Airflow does not run natively on Windows) and an equivalent local runner `scripts/run_pipeline.py` |
-| Warehouse | Snowflake, Iceberg | Snowflake ✅: RAW, REF, STAGING, MARTS and the ML layer in database `VROOMCHECK` (`VC_BACKEND=snowflake`, the default). DuckDB remains the dbt dev target |
-| Transform | dbt Core | dbt Core 1.12: 4 staging views, 14 mart tables, 5 seeds, 63 tests ✅ |
+| Warehouse | Snowflake, Iceberg | Snowflake ✅: RAW, REF, STAGING, MARTS, ML and ML_BEFORE in database `VROOMCHECK`, X-Small warehouse `VROOMCHECK_WH` (`VC_BACKEND=snowflake`, the default). A local DuckDB target is kept only for offline dbt development |
+| Transform | dbt Core | dbt Core 1.12 with dbt-snowflake: 18 models (4 staging views, 14 mart tables), 5 seeds, 64 tests ✅ |
 | Embeddings | sentence-transformers, HDBSCAN | sentence-transformers 6.2 + scikit-learn HDBSCAN ✅ |
 | Agents and RAG | LangGraph | LangGraph 1.2, with RAG via Snowflake `VECTOR(FLOAT, 384)` and `VECTOR_COSINE_SIMILARITY` ✅ |
 | LLMs | Llama (Groq), Gemini | Groq and Gemini clients ✅. **Needs `GROQ_API_KEY` in `.env`** |
@@ -118,7 +119,7 @@ With no API key, drafting falls back to a deterministic template and the verifie
 
 ## 6. Current results
 
-**Competency Q1: emerging, unrecalled patterns.** 106 clusters are EMERGING (643 are RECALLED, 1,044 WATCH, 53 NON-DEFECT). The top of the list includes:
+**Competency Q1: emerging, unrecalled patterns.** 108 clusters are EMERGING (644 are RECALLED, 1,039 WATCH, 55 NON-DEFECT). The top of the list includes:
 * Jeep Wrangler 4xe: loss of power in electric mode
 * Honda Prologue: automatic braking
 * Toyota Tacoma: door handles
@@ -131,12 +132,12 @@ With no API key, drafting falls back to a deterministic template and the verifie
 
 **Competency Q3: similar past recalls.** For clusters whose complaints cite a campaign number, the correct recall is the top semantic match for 46% of clusters (89 labelled clusters; 27% before re-ranking with component agreement and timing).
 
-**Competency Q4: back-test**, over 7,570 in-scope recalls since 2017. 439 of them are detectable, meaning they have a matched cluster with at least 5 complaints before the recall.
+**Competency Q4: back-test**, over 3,230 in-scope recalls since 2017. 440 of them are detectable, meaning they have a matched cluster with at least 5 complaints before the recall.
 
 | Metric | Target | Now |
 |---|---|---|
-| Past recalls flagged before the recall date (of detectable) | ≥ 50% | **35%** (152 of 439) ❌ |
-| Median early-warning lead time | ≥ 3 months | **9.1 months** ✅ |
+| Past recalls flagged before the recall date (of detectable) | ≥ 50% | **35%** (153 of 440) ❌, 58% with `either` (see below) |
+| Median early-warning lead time | ≥ 3 months | **9.0 months** ✅ |
 | Lead over NHTSA opening an investigation (median) | none | **11.1 months** |
 | Brief claims that cite a real ID | 100% | **100%** ✅ (enforced by the verifier) |
 
@@ -144,7 +145,7 @@ Tuning history:
 * Spike test: going from thresholds 6 / 2.5 / 1e-3 to 4 / 2.0 / 1e-2 raised coverage from 29% to about 51% when any earlier alert counted.
 * With the stricter rule that an alert must fall within the 24 months before the recall, coverage is 35%.
 
-**Known limitations.** Clusters are built on the full history, so cluster membership uses some post-recall information. The spike test itself is strictly causal. Clusters cover about 29% of complaints; the rest is HDBSCAN noise.
+**Known limitations.** Clusters are built on the full history, so cluster membership uses some post-recall information. The spike test itself is strictly causal. Clusters cover about 28% of complaints; the rest is HDBSCAN noise.
 
 ### Research paper implementation: ESV26-289
 
@@ -162,12 +163,12 @@ Before vs after, same clusters, recalls and back-test window (`python -m vroomch
 
 | Detector | Flagged early (of 440) | Median lead | EMERGING alerts | Alert months per 1,000 | Alerts then recalled | Detect step |
 |---|---|---|---|---|---|---|
-| `poisson` (before) | 153 (34.8%) | 9.0 mo | 108 | 17.2 | 10.5% | 4.5 s |
-| `paper` | 194 (44.1%) | 20.2 mo | 433 | 204.2 | 10.0% | 4.6 s |
-| `combined` (both) | 59 (13.4%) | 11.5 mo | 43 | 6.5 | 11.7% | 4.6 s |
-| `either` | 254 (57.7%) | 17.2 mo | 485 | 214.9 | 10.4% | 4.7 s |
+| `poisson` (before) | 153 (34.8%) | 9.0 mo | 108 | 17.2 | 10.5% | 17.7 s |
+| `paper` | 194 (44.1%) | 20.2 mo | 433 | 204.2 | 10.0% | 15.2 s |
+| `combined` (both) | 59 (13.4%) | 11.5 mo | 43 | 6.5 | 11.7% | 17.3 s |
+| `either` | 254 (57.7%) | 17.2 mo | 485 | 214.9 | 10.4% | 15.1 s |
 
-The indicator itself takes 0.6 s for the whole fleet. It finds more recalls in advance, but it flags vehicle-component pairs that stay elevated for years, so it raises about 12 times as many alert months without improving the share of alerts followed by a recall. Requiring both signals has the reverse trade-off. `poisson` stays the default; `either` is the choice if catching more recalls matters more than review workload.
+The table is stored in `ML.DETECTOR_COMPARISON`, and the original detector's results are kept as a zero-copy clone in `ML_BEFORE`, so the "before" stays reproducible. Detect-step times are on the X-Small warehouse. The indicator itself takes 6.1 s in Snowflake SQL for the whole fleet. It finds more recalls in advance, but it flags vehicle-component pairs that stay elevated for years, so it raises about 12 times as many alert months without improving the share of alerts followed by a recall. Requiring both signals has the reverse trade-off. `poisson` stays the default; `either` is the choice if catching more recalls matters more than review workload.
 
 Affected model years against the years each matched recall covers (663 recalled clusters):
 
@@ -184,7 +185,8 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 * Rolling (time-sliced) re-clustering to remove the post-recall leakage above.
 * Use a recall's affected-population size (POTAFF) to normalise rates.
 * LLM-written cluster labels.
-* Snowflake deployment.
+* An agentic investigator that chooses its own retrieval tools, with a human approval step.
+* CI/CD: dbt build and unit tests on every push.
 
 ## 7. How to run
 
@@ -199,7 +201,23 @@ cp .env.example .env            # add GROQ_API_KEY for LLM briefs
 .venv/Scripts/python -m pytest -q tests                    # unit tests
 ```
 
-**Running on Snowflake.** Everything reads and writes Snowflake when `VC_BACKEND=snowflake` (the default) and the `SNOWFLAKE_*` settings are in `.env` (see the Snowflake section). The pipeline then runs the Snowflake raw loader with its 19-check gate, dbt with `--target snowflake`, and the ML steps against `VROOMCHECK.ML`. Embeddings and HDBSCAN still run in Python, since Snowflake has neither MiniLM nor HDBSCAN, but read and write only Snowflake. To move an existing DuckDB ML layer instead of recomputing it:
+On macOS or Linux, use `.venv/bin/` in place of `.venv/Scripts/` (for example `.venv/bin/streamlit run app/streamlit_app.py`).
+
+**Setting up Snowflake.** In a new Snowflake account, run [docs/Vroomcheck_New_Account_Setup.sql](docs/Vroomcheck_New_Account_Setup.sql) in a Snowsight worksheet as ACCOUNTADMIN. It creates the X-Small warehouse `VROOMCHECK_WH` (auto-suspend after 60 s), the `VROOMCHECK` database, the `TRANSFORMER` role, the `RAW` schema and the key-pair service user `VROOMCHECK_DBT`. Then set these in `.env`:
+
+```bash
+SNOWFLAKE_ACCOUNT=<orgname-accountname>
+SNOWFLAKE_USER=VROOMCHECK_DBT
+SNOWFLAKE_PRIVATE_KEY_PATH=<full path to rsa_key.p8>   # private key stays outside the repo
+SNOWFLAKE_ROLE=TRANSFORMER
+SNOWFLAKE_WAREHOUSE=VROOMCHECK_WH
+SNOWFLAKE_DATABASE=VROOMCHECK
+VC_DBT_TARGET=snowflake
+```
+
+Rebuilding the whole project in a new account took about 7 minutes, with the embeddings and clusters copied by `scripts/migrate_ml_to_snowflake.py` instead of recomputed; every table matched the old account's row counts and all 19 quality checks passed.
+
+**Running on Snowflake.** Everything reads and writes Snowflake when `VC_BACKEND=snowflake` (the default) and the `SNOWFLAKE_*` settings above are in `.env`. The pipeline then runs the Snowflake raw loader with its 19-check gate, dbt with `--target snowflake`, and the ML steps against `VROOMCHECK.ML`. Embeddings and HDBSCAN still run in Python, since Snowflake has neither MiniLM nor HDBSCAN, but read and write only Snowflake. To copy an existing local ML layer into Snowflake instead of recomputing it:
 
 ```bash
 .venv/Scripts/python scripts/migrate_ml_to_snowflake.py    # embeddings, clusters, members and briefs -> VROOMCHECK.ML
@@ -210,7 +228,7 @@ cp .env.example .env            # add GROQ_API_KEY for LLM briefs
 .venv/Scripts/python -m vroomcheck.detection.compare              # before vs after, on Snowflake
 ```
 
-**Getting the data without rebuilding it.** The NHTSA zips (291 MB) and the built warehouse (1.4 GB) are too large for git. They are published as assets of the [`data-2026-10-21` release](https://github.com/AkshitVerma-AV/vroomcheck/releases/tag/data-2026-10-21) instead. With the GitHub CLI logged in:
+**Getting the data without rebuilding it.** The NHTSA zips (291 MB) and a built local warehouse file (1.4 GB, for offline use) are too large for git. They are published as assets of the [`data-2026-10-21` release](https://github.com/AkshitVerma-AV/vroomcheck/releases/tag/data-2026-10-21) instead. With the GitHub CLI logged in:
 
 ```bash
 .venv/Scripts/python scripts/fetch_data_snapshot.py                 # zips + ready-built warehouse: open the dashboard straight away
@@ -238,13 +256,13 @@ Step timings on an RTX 3060 laptop:
 
 ## 8. Demo script (≈10 min)
 
-1. **Data**: open *Data & pipeline* and show the row counts by layer and the DQ gate. Open `data/landing` and one raw narrative.
+1. **Data**: open *Data & pipeline* and show the row counts by layer and the DQ gate. In Snowsight, show the `VROOMCHECK` database (RAW, MARTS, ML) and one raw narrative.
 2. **Model**: walk through [docs/data_model.md](docs/data_model.md) and the dbt lineage (`dbt docs generate && dbt docs serve` in `dbt/vroomcheck`).
 3. **Pipeline**: show [airflow/dags/vroomcheck_dag.py](airflow/dags/vroomcheck_dag.py), then run `scripts/run_pipeline.py --from detect` live.
 4. **Detect**: open *Emerging defects* and pick the Jeep Wrangler cluster. Show the spike chart, the representative complaints and the similar past recalls.
 5. **Explain**: click *Generate brief*. Show the agent trace, the cited evidence and the rejected claims.
 6. **Check a vehicle**: enter a VIN.
-7. **Prove it**: open *Back-test*, show the lead-time histogram and pick a recall to see its alert timeline.
+7. **Prove it**: open *Back-test*, show the lead-time histogram and pick a recall to see its alert timeline. Then run the before vs after queries live in Snowsight from [docs/Vroomcheck_Demo_Worksheet.sql](docs/Vroomcheck_Demo_Worksheet.sql) (model years, a merged event, the four-detector back-test, the overlap and the alert workload).
 8. **Integration**: call the MCP tools from any MCP-compatible client, e.g. `check_vin`.
 
 ## Repository layout
@@ -257,5 +275,6 @@ mcp_server/       MCP server
 app/              Streamlit dashboard
 scripts/          local pipeline runner
 tests/            unit tests (spike causality, ESV26-289 indicator and model years, verifier guardrail, cleaning)
-docs/             data model, NHTSA field layouts
+docs/             data model, NHTSA field layouts, architecture diagrams, Snowflake setup and demo SQL,
+                  presentation deck (v3) and speaker guides
 ```
