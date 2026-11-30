@@ -245,7 +245,7 @@ Step timings on an RTX 3060 laptop:
 5. **Explain**: click *Generate brief*. Show the agent trace, the cited evidence and the rejected claims.
 6. **Check a vehicle**: enter a VIN.
 7. **Prove it**: open *Back-test*, show the lead-time histogram and pick a recall to see its alert timeline.
-8. **Integration**: call the MCP tools from Claude, e.g. `check_vin`.
+8. **Integration**: call the MCP tools from any MCP-compatible client, e.g. `check_vin`.
 
 ## Repository layout
 

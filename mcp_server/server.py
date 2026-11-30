@@ -1,5 +1,5 @@
 """Vroomcheck MCP server: exposes the warehouse and agents as tools any MCP
-client (Claude Desktop, Claude Code, IDEs) can call.
+client (desktop assistants, IDEs, agents) can call.
 
 Run:  python -m mcp_server.server            (stdio transport)
 """
