@@ -106,20 +106,27 @@ def cluster_complaints(cluster_id: str, k: int = 8, harmful_extra: int = 4) -> p
         """, [cluster_id]).df()
 
 
+def _hits_frame(hits: list[tuple[str, float]], id_col: str) -> pd.DataFrame:
+    return pd.DataFrame(hits, columns=[id_col, "similarity"])
+
+
 def similar_recalls(vec: np.ndarray, k: int = 5, make: str | None = None) -> pd.DataFrame:
-    # passenger-vehicle recalls only (bridge_recall_vehicle already excludes RVs, trucks, motorcycles)
-    flt = "where r.campno in (select campno from marts.bridge_recall_vehicle)"
-    flt += " and r.makes ilike '%' || ? || '%'" if make else ""
-    params = [make] if make else []
+    """Past passenger-vehicle recalls most similar to a defect vector (Pinecone, or Snowflake as fallback)."""
+    from vroomcheck.services import vector_store
+
+    hits = vector_store.search("recalls", vec, k=k, filter={"make": make})
+    cols = ["campno", "recall_date", "makes", "component_tops", "potentially_affected", "defect_summary",
+            "consequence_summary", "remedy_summary", "investigation_id", "similarity"]
+    if not hits:
+        return pd.DataFrame(columns=cols)
+    ids = [h[0] for h in hits]
     with ro() as con:
-        return con.execute(f"""
+        rows = con.execute(f"""
             select r.campno, r.recall_date, r.makes, r.component_tops, r.potentially_affected,
-                   r.defect_summary, r.consequence_summary, r.remedy_summary, r.investigation_id,
-                   vector_cosine_similarity(e.embedding, {_vec_literal(vec)}) as similarity
-            from ml.recall_embeddings e join marts.fct_recalls r using (campno)
-            {flt}
-            order by similarity desc limit {int(k)}
-        """, params).df()
+                   r.defect_summary, r.consequence_summary, r.remedy_summary, r.investigation_id
+            from marts.fct_recalls r where r.campno in ({",".join("?" * len(ids))})""", ids).df()
+    out = _hits_frame(hits, "campno").merge(rows, on="campno", how="inner")
+    return out.sort_values("similarity", ascending=False)[cols].reset_index(drop=True)
 
 
 def cluster_recall_matches(cluster_id: str) -> pd.DataFrame:
@@ -154,25 +161,25 @@ def related_investigations(make: str, model: str, y0: int, y1: int) -> pd.DataFr
 
 
 def search_complaints(query: str, make: str | None = None, model: str | None = None, k: int = 10) -> pd.DataFrame:
+    """Complaints whose narrative is closest in meaning to the query (Pinecone, or Snowflake as fallback)."""
     from vroomcheck.detection.embed import embed_texts
+    from vroomcheck.services import vector_store
 
     vec = embed_texts([query.lower()])[0]
-    where, params = ["1=1"], []
-    if make:
-        where.append("c.make = ?"); params.append(make.upper())
-    if model:
-        where.append("c.model = ?"); params.append(model.upper())
+    hits = vector_store.search("complaints", vec, k=k, filter={"make": make, "model": model})
+    cols = ["odino", "make", "model", "model_year", "received_date", "primary_component", "narrative",
+            "similarity", "cluster_id"]
+    if not hits:
+        return pd.DataFrame(columns=cols)
+    ids = [h[0] for h in hits]
     with ro() as con:
-        return con.execute(f"""
+        rows = con.execute(f"""
             select c.odino, c.make, c.model, c.model_year, c.received_date, c.primary_component,
-                   left(c.narrative, 500) as narrative,
-                   vector_cosine_similarity(e.embedding, {_vec_literal(vec)}) as similarity,
-                   m.cluster_id
-            from ml.complaint_embeddings e join marts.fct_complaints c using (odino)
-            left join ml.cluster_members m using (odino)
-            where {' and '.join(where)}
-            order by similarity desc limit {int(k)}
-        """, params).df()
+                   left(c.narrative, 500) as narrative, m.cluster_id
+            from marts.fct_complaints c left join ml.cluster_members m using (odino)
+            where c.odino in ({",".join("?" * len(ids))})""", ids).df()
+    out = _hits_frame(hits, "odino").merge(rows, on="odino", how="inner")
+    return out.sort_values("similarity", ascending=False)[cols].reset_index(drop=True)
 
 
 # ------------------------------------------------------------------ VIN check (competency Q2)

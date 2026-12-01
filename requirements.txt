@@ -9,6 +9,7 @@ pyarrow==26.0.0
 numpy==2.5.4
 requests==2.34.2
 python-dotenv==1.2.4
+pinecone==10.3.0               # vector database (semantic search); optional, falls back to Snowflake
 
 # Detection
 scikit-learn==1.9.1

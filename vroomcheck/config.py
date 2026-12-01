@@ -74,6 +74,16 @@ SNOWFLAKE_AGENT_ROLE = os.getenv("SNOWFLAKE_AGENT_ROLE", "VROOMCHECK_READER")
 SNOWFLAKE_WAREHOUSE = os.getenv("SNOWFLAKE_WAREHOUSE", "VROOMCHECK_WH")
 SNOWFLAKE_DATABASE = os.getenv("SNOWFLAKE_DATABASE", "VROOMCHECK")
 
+# ---------------------------------------------------------------- vector database (Pinecone)
+# Semantic search for the agents, dashboard and MCP tools. Snowflake keeps the vectors as the system
+# of record; Pinecone holds a synced copy (scripts/sync_pinecone.py). Without a key, search falls back
+# to Snowflake's VECTOR_COSINE_SIMILARITY, so teammates and CI need no Pinecone account.
+PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "")
+PINECONE_INDEX = os.getenv("VC_PINECONE_INDEX", "vroomcheck")
+PINECONE_CLOUD = os.getenv("VC_PINECONE_CLOUD", "aws")
+PINECONE_REGION = os.getenv("VC_PINECONE_REGION", "us-east-1")      # the free Starter plan's only region
+VECTOR_STORE = os.getenv("VC_VECTOR_STORE", "pinecone" if PINECONE_API_KEY else "snowflake").lower()
+
 # ---------------------------------------------------------------- external APIs
 VPIC_DECODE_URL = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{vin}?format=json"
 RECALLS_API_URL = "https://api.nhtsa.gov/recalls/recallsByVehicle"

@@ -74,6 +74,16 @@ def step_cluster():
     run_clustering()
 
 
+def step_pinecone():
+    """Copy new embeddings into the Pinecone index (after clustering, so cluster ids are in the metadata)."""
+    if not config.PINECONE_API_KEY:
+        log.info("PINECONE_API_KEY not set; skipping (vector search uses Snowflake)")
+        return
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from sync_pinecone import sync
+    log.info("pinecone sync: %s", sync())
+
+
 def step_model_years():
     from vroomcheck.detection.model_years import run_model_years
     run_model_years()
@@ -98,7 +108,7 @@ def step_briefs():
 
 STEPS = [("download", step_download), ("load", step_load), ("dq", step_dq), ("dbt", step_dbt),
          ("indicator", step_indicator), ("embed", step_embed), ("cluster", step_cluster),
-         ("model_years", step_model_years), ("detect", step_detect),
+         ("pinecone", step_pinecone), ("model_years", step_model_years), ("detect", step_detect),
          ("backtest", step_backtest), ("briefs", step_briefs)]
 
 
