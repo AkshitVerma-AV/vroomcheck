@@ -19,16 +19,18 @@ Evidence IDs are typed so the verifier can resolve them:
 """
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import re
+import time
 from datetime import datetime, timezone
 from typing import Any, TypedDict
 
 import numpy as np
 from langgraph.graph import END, StateGraph
 
-from vroomcheck.agents import llm
+from vroomcheck.agents import llm, runlog
 from vroomcheck.detection.text import strip_recall_intro
 from vroomcheck.services import queries as q
 
@@ -39,6 +41,7 @@ MAX_REJECT_RATE = 0.3
 
 
 class BriefState(TypedDict, total=False):
+    run_id: str
     cluster_id: str
     cluster: dict
     evidence: dict[str, dict]          # evidence_id -> record
@@ -236,6 +239,7 @@ def publish(state: BriefState) -> BriefState:
     d, v, c = state["draft"], state["verification"], state["cluster"]
     verified = [x for x in v["claims"] if x["verdict"] == "verified"]
     brief = {
+        "run_id": state.get("run_id"),
         "cluster_id": state["cluster_id"],
         "vehicle": f"{c['min_model_year']}-{c['max_model_year']} {c['make']} {c['model']}",
         "status": c["status"],
@@ -254,13 +258,56 @@ def publish(state: BriefState) -> BriefState:
     return {"brief": brief}
 
 
+def _step_input(name: str, state: BriefState) -> dict:
+    c = state.get("cluster") or {}
+    if name == "signal_agent":
+        return {"cluster_id": state.get("cluster_id")}
+    if name == "retrieval_agent":
+        return {k: c.get(k) for k in ("make", "model", "min_model_year", "max_model_year")}
+    if name == "drafting_agent":
+        return {"attempt": state.get("attempts", 0) + 1, "evidence_items": len(state.get("evidence", {})),
+                "has_feedback": bool(state.get("feedback"))}
+    if name == "verifier_agent":
+        return {"claims": len((state.get("draft") or {}).get("claims", []))}
+    return {}
+
+
+def _logged(name: str, fn):
+    """Wrap a graph node so each call becomes one row in ML.AGENT_RUNS (time, tokens, outcome)."""
+    @functools.wraps(fn)
+    def run(state: BriefState) -> BriefState:
+        run_id = state.get("run_id") or "unlogged"
+        tool = llm.model_name() if name in ("drafting_agent", "verifier_agent") else "warehouse"
+        llm.take_usage()
+        t0 = time.perf_counter()
+        try:
+            out = fn(state)
+        except Exception as e:
+            tin, tout = llm.take_usage()
+            runlog.log_step(run_id, name, tool=tool, input=_step_input(name, state), tokens_in=tin,
+                            tokens_out=tout, seconds=time.perf_counter() - t0, status="error", error=repr(e))
+            raise
+        tin, tout = llm.take_usage()
+        trace = out.get("trace") or []
+        summary = trace[-1] if trace else ("brief saved" if name == "publish" else "")
+        status = "ok"
+        if name == "verifier_agent":
+            v = out.get("verification", {})
+            if any(c["verdict"] == "rejected" for c in v.get("claims", [])):
+                status = "retry" if route_after_verify({**state, **out}) == "retry" else "rejected_claims"
+        runlog.log_step(run_id, name, tool=tool, input=_step_input(name, state), output_summary=summary,
+                        tokens_in=tin, tokens_out=tout, seconds=time.perf_counter() - t0, status=status)
+        return out
+    return run
+
+
 def build_graph():
     g = StateGraph(BriefState)
-    g.add_node("signal_agent", signal_agent)
-    g.add_node("retrieval_agent", retrieval_agent)
-    g.add_node("drafting_agent", drafting_agent)
-    g.add_node("verifier_agent", verifier_agent)
-    g.add_node("publish", publish)
+    g.add_node("signal_agent", _logged("signal_agent", signal_agent))
+    g.add_node("retrieval_agent", _logged("retrieval_agent", retrieval_agent))
+    g.add_node("drafting_agent", _logged("drafting_agent", drafting_agent))
+    g.add_node("verifier_agent", _logged("verifier_agent", verifier_agent))
+    g.add_node("publish", _logged("publish", publish))
     g.set_entry_point("signal_agent")
     g.add_edge("signal_agent", "retrieval_agent")
     g.add_edge("retrieval_agent", "drafting_agent")
@@ -276,7 +323,7 @@ _GRAPH = None
 def generate_brief(cluster_id: str) -> dict:
     global _GRAPH
     _GRAPH = _GRAPH or build_graph()
-    return _GRAPH.invoke({"cluster_id": cluster_id})["brief"]
+    return _GRAPH.invoke({"cluster_id": cluster_id, "run_id": runlog.new_run_id("brief")})["brief"]
 
 
 def generate_top_briefs(n: int = 5) -> list[str]:

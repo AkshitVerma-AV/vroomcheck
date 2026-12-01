@@ -51,21 +51,61 @@ class _Result:
         return df
 
 
-class SnowflakeConnection:
-    """A DuckDB-style face on a Snowflake connection (qmark parameters, lower-case result columns)."""
+# Snowflake error numbers meaning the session or its token is gone, so a fresh login fixes it:
+# 390111 session no longer exists, 390112 session expired, 390114 authentication token expired,
+# 250001 could not connect, 250002 connection is closed.
+_SESSION_GONE_ERRNOS = {390111, 390112, 390114, 250001, 250002}
 
-    def __init__(self, raw):
+
+def _session_gone(err: Exception) -> bool:
+    if getattr(err, "errno", None) in _SESSION_GONE_ERRNOS:
+        return True
+    msg = str(err).lower()
+    return "token has expired" in msg or "session no longer exists" in msg or "connection is closed" in msg
+
+
+class SnowflakeConnection:
+    """A DuckDB-style face on a Snowflake connection (qmark parameters, lower-case result columns).
+
+    Long-lived processes (the dashboard, the MCP server) hold one of these for hours. The session is
+    kept alive with a heartbeat, and if it still expires (for example after the laptop sleeps), the
+    next statement logs in again and is retried once, instead of failing with "token has expired".
+    """
+
+    def __init__(self, raw, reopen=None):
         self._raw = raw
+        self._reopen = reopen          # callable returning a fresh raw connection, or None
+
+    def _reconnect(self) -> None:
+        try:
+            self._raw.close()
+        except Exception:
+            pass
+        self._raw = self._reopen()
+
+    def _ensure_open(self) -> None:
+        if self._reopen is not None and self._raw.is_closed():
+            self._reconnect()
 
     def execute(self, sql: str, params=None) -> _Result:
-        cur = self._raw.cursor()
-        cur.execute(sql, params)
+        self._ensure_open()
+        try:
+            cur = self._raw.cursor()
+            cur.execute(sql, params)
+        except Exception as e:
+            if self._reopen is None or not _session_gone(e):
+                raise
+            # the statement never ran (the login was rejected), so running it again is safe
+            self._reconnect()
+            cur = self._raw.cursor()
+            cur.execute(sql, params)
         return _Result(cur)
 
     def write_df(self, df: pd.DataFrame, table: str, transient: bool = True) -> None:
         """Replace schema.table with the contents of df (columns become upper-case identifiers)."""
         from snowflake.connector.pandas_tools import write_pandas
 
+        self._ensure_open()
         schema, name = table.upper().split(".")
         write_pandas(self._raw, df, name, schema=schema, auto_create_table=True, overwrite=True,
                      quote_identifiers=False, use_logical_type=True,
@@ -75,19 +115,31 @@ class SnowflakeConnection:
         self._raw.close()
 
 
-def connect_snowflake() -> SnowflakeConnection:
+def _open_snowflake(role: str | None = None):
     import snowflake.connector
 
+    role = role or config.SNOWFLAKE_ROLE
     auth = ({"private_key_file": config.SNOWFLAKE_PRIVATE_KEY_PATH} if config.SNOWFLAKE_PRIVATE_KEY_PATH
             else {"password": config.SNOWFLAKE_PASSWORD})
     raw = snowflake.connector.connect(
-        account=config.SNOWFLAKE_ACCOUNT, user=config.SNOWFLAKE_USER, role=config.SNOWFLAKE_ROLE,
+        account=config.SNOWFLAKE_ACCOUNT, user=config.SNOWFLAKE_USER, role=role,
         warehouse=config.SNOWFLAKE_WAREHOUSE, database=config.SNOWFLAKE_DATABASE,
-        paramstyle="qmark", application="vroomcheck", **auth)
-    con = SnowflakeConnection(raw)
-    con.execute("create schema if not exists ML")
-    con.execute("use schema ML")
-    return con
+        paramstyle="qmark", application="vroomcheck",
+        client_session_keep_alive=True,        # heartbeat so an idle dashboard keeps its session
+        **auth)
+    cur = raw.cursor()
+    if role.upper() == config.SNOWFLAKE_ROLE.upper():      # only the pipeline role may create schemas
+        cur.execute("create schema if not exists ML")
+    else:
+        # Snowflake activates all of a user's granted roles as secondary roles by default, which would
+        # hand the agents the pipeline role's write access. Restrict the session to the requested role.
+        cur.execute("use secondary roles none")
+    cur.execute("use schema ML")
+    return raw
+
+
+def connect_snowflake(role: str | None = None) -> SnowflakeConnection:
+    return SnowflakeConnection(_open_snowflake(role), reopen=lambda: _open_snowflake(role))
 
 
 def connect(read_only: bool = False):
@@ -100,6 +152,15 @@ def connect(read_only: bool = False):
 def shared_connection():
     """One long-lived connection for the read path (dashboard, MCP server, agents)."""
     return connect(read_only=True)
+
+
+@lru_cache(maxsize=1)
+def agent_connection():
+    """Connection for the AI agents' tools: on Snowflake it uses the read-only agent role, so an agent
+    can query MARTS and ML but cannot change or drop anything (on DuckDB, a read-only file handle)."""
+    if config.BACKEND == "snowflake":
+        return connect_snowflake(role=config.SNOWFLAKE_AGENT_ROLE)
+    return connect_duckdb(read_only=True)
 
 
 def table_exists(con, schema: str, name: str) -> bool:
