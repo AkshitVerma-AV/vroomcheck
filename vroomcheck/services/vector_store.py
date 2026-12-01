@@ -42,6 +42,8 @@ class SnowflakeVectorStore:
                 where.append("c.make = ?"); params.append(f["make"].upper())
             if f.get("model"):
                 where.append("c.model = ?"); params.append(f["model"].upper())
+            if f.get("model_year"):
+                where.append("c.model_year = ?"); params.append(int(f["model_year"]))
             sql = f"""select e.odino, vector_cosine_similarity(e.embedding, {lit}) as s
                       from ml.complaint_embeddings e join marts.fct_complaints c using (odino)
                       where {' and '.join(where)} order by s desc limit {int(k)}"""
@@ -74,6 +76,8 @@ class PineconeVectorStore:
                 out["make"] = {"$eq": f["make"].upper()}
             if f.get("model"):
                 out["model"] = {"$eq": f["model"].upper()}
+            if f.get("model_year"):
+                out["model_year"] = {"$eq": int(f["model_year"])}
         elif namespace == "recalls" and f.get("make"):
             out["makes"] = {"$in": [f["make"].upper()]}
         return out or None

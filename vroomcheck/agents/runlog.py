@@ -14,6 +14,7 @@ import logging
 import time
 import uuid
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any
 
@@ -26,6 +27,9 @@ _INSERT = """insert into ML.AGENT_RUNS
     select ?, ?, ?, ?, parse_json(?), ?, ?, ?, ?, ?, ?"""
 
 _step_counter: dict[str, int] = {}
+
+# The run an agent is currently working on; tools read it so their calls land in the same run.
+CURRENT_RUN: ContextVar[str | None] = ContextVar("CURRENT_RUN", default=None)
 
 
 def new_run_id(prefix: str = "run") -> str:
