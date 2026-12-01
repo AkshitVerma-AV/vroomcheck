@@ -25,7 +25,8 @@ st.sidebar.title("Vroomcheck")
 st.sidebar.caption("Early warning for vehicle safety defects hidden in public complaint data")
 page = st.sidebar.radio("View", ["Emerging defects", "Check a vehicle (VIN)", "Back-test",
                                  "Paper method (ESV26-289)", "Search complaints", "Data & pipeline"])
-st.sidebar.markdown(f"**LLM:** `{llm.model_name()}` ({llm.active_provider()})")
+st.sidebar.markdown(f"**LLM:** `{llm.model_name('draft')}` · verifier `{llm.model_name('verify')}` "
+                    f"({llm.active_provider()})")
 
 
 # ------------------------------------------------------------------ helpers

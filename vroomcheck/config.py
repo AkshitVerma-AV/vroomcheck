@@ -58,7 +58,11 @@ PAPER_MODEL_YEAR_ALPHA = 0.05      # binomial test for affected model years (Bon
 # ---------------------------------------------------------------- LLM
 LLM_PROVIDER = os.getenv("VC_LLM_PROVIDER", "groq")  # groq | gemini | offline
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("VC_GROQ_MODEL", "llama-3.3-70b-versatile")
+# Groq shut down Llama 3.3 70B on 16 Aug 2026; gpt-oss-120b is its recommended replacement.
+GROQ_MODEL = os.getenv("VC_GROQ_MODEL", "openai/gpt-oss-120b")          # planning and drafting
+GROQ_FAST_MODEL = os.getenv("VC_GROQ_FAST_MODEL", "openai/gpt-oss-20b")  # checking (verifier); own rate-limit quota
+REASONING_EFFORT = os.getenv("VC_REASONING_EFFORT", "low")              # gpt-oss hidden reasoning: low | medium | high
+LLM_MAX_WAIT_SECONDS = int(os.getenv("VC_LLM_MAX_WAIT_SECONDS", "30"))   # longest pause on a rate limit before moving on
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("VC_GEMINI_MODEL", "gemini-2.5-flash")
 

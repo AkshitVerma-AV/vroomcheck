@@ -48,6 +48,7 @@ class BriefState(TypedDict, total=False):
     draft: dict
     verification: dict
     attempts: int
+    draft_model: str
     feedback: str
     brief: dict
     trace: list[str]
@@ -174,10 +175,16 @@ def drafting_agent(state: BriefState) -> BriefState:
                 f"{json.dumps(stats, default=str)}\n\nEVIDENCE:\n{json.dumps(ev, default=str, indent=1)}")
         if state.get("feedback"):
             user += f"\n\nYOUR PREVIOUS DRAFT WAS REJECTED BY THE VERIFIER:\n{state['feedback']}\nFix these problems."
-        draft = llm.chat_json(DRAFT_SYSTEM, user)
-    return {"draft": draft, "attempts": attempts,
+        try:
+            draft = llm.chat_json(DRAFT_SYSTEM, user, role="draft")
+            used = llm.last_model()
+        except llm.LLMUnavailable as e:      # every model rate-limited: still publish, clearly labelled
+            log.warning("drafting fell back to the template: %s", e)
+            draft, used = _template_draft(c, ev), "template (LLM unavailable)"
+    used = used if llm.active_provider() != "offline" else "template"
+    return {"draft": draft, "attempts": attempts, "draft_model": used,
             "trace": _log(state, f"drafting_agent: attempt {attempts} produced {len(draft.get('claims', []))} claims "
-                                 f"via {llm.model_name()}")}
+                                 f"via {used}")}
 
 
 VERIFY_SYSTEM = """You check whether claims are supported by cited evidence. For each claim decide
@@ -206,7 +213,7 @@ def verifier_agent(state: BriefState) -> BriefState:
         payload = [{"index": c["index"], "claim": c["text"],
                     "evidence": {x: ev[x].get("text", "") for x in c["citations"]}} for c in pending]
         try:
-            res = llm.chat_json(VERIFY_SYSTEM, json.dumps(payload))
+            res = llm.chat_json(VERIFY_SYSTEM, json.dumps(payload), role="verify")
             verdicts = {r["index"]: r for r in res.get("results", [])}
         except Exception as e:  # verifier must fail closed
             log.warning("LLM verification failed (%s); rejecting unverified claims", e)
@@ -249,7 +256,8 @@ def publish(state: BriefState) -> BriefState:
         "recommended_action": d.get("recommended_action"),
         "evidence": state["evidence"],
         "citation_coverage": 1.0 if verified else 0.0,  # by construction every published claim is cited & verified
-        "generated_by": llm.model_name(),
+        "generated_by": state.get("draft_model") or llm.model_name("draft"),
+        "verified_by": llm.model_name("verify") if llm.active_provider() != "offline" else "rules",
         "attempts": state.get("attempts"),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "trace": state.get("trace", []) + ["publish: brief saved"],
@@ -277,17 +285,22 @@ def _logged(name: str, fn):
     @functools.wraps(fn)
     def run(state: BriefState) -> BriefState:
         run_id = state.get("run_id") or "unlogged"
-        tool = llm.model_name() if name in ("drafting_agent", "verifier_agent") else "warehouse"
         llm.take_usage()
         t0 = time.perf_counter()
         try:
             out = fn(state)
         except Exception as e:
             tin, tout = llm.take_usage()
+            tool = llm.last_model() if tin else "warehouse"
             runlog.log_step(run_id, name, tool=tool, input=_step_input(name, state), tokens_in=tin,
                             tokens_out=tout, seconds=time.perf_counter() - t0, status="error", error=repr(e))
             raise
         tin, tout = llm.take_usage()
+        tool = "warehouse"
+        if name == "drafting_agent":
+            tool = out.get("draft_model") or "template"
+        elif name == "verifier_agent":
+            tool = llm.last_model() if tin else "rules"
         trace = out.get("trace") or []
         summary = trace[-1] if trace else ("brief saved" if name == "publish" else "")
         status = "ok"
