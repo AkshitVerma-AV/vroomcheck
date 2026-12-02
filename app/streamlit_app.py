@@ -236,8 +236,14 @@ elif page == "Agent Console":
         "drafting_agent":  ("🟠", "Drafting agent", "Writes the brief, citing evidence for every claim"),
         "verifier_agent":  ("🟢", "Verifier agent", "Checks each claim against its cited evidence"),
         "publish":         ("⚫", "Publish", "Saves the verified brief"),
+        "investigator":    ("🔵", "Investigator", "Reads the alert and its typical complaints"),
+        "plan":            ("🧭", "Plan", "Decides which tool to use first, and why"),
+        "reflect":         ("🧭", "Reflect", "Reads the last result and decides the next tool, or to stop"),
+        "tool":            ("🛠️", "Tool call", "Runs one read-only tool on the warehouse or Pinecone"),
+        "writer":          ("🟠", "Writer", "Writes the brief from the gathered evidence, citing every claim"),
     }
-    STATUS_ICON = {"ok": "✅", "retry": "⚠️", "rejected_claims": "🟡", "bad_input": "❌", "error": "❌"}
+    STATUS_ICON = {"ok": "✅", "retry": "⚠️", "rejected_claims": "🟡", "bad_input": "❌", "error": "❌",
+                   "stopped": "⏹️", "duplicate": "🔁"}
 
     # ---- top: choose an alert, run the agents or pick a past run
     alerts = cached("list_alerts", "EMERGING", None, 100)
@@ -245,16 +251,24 @@ elif page == "Agent Console":
                             f"({int(r.size)} complaints)" for r in alerts.itertuples()}
     cid = st.selectbox("Alert", list(labels), format_func=labels.get)
 
+    mode = st.radio("Agent", ["Investigator: chooses its own tools", "Quick brief: fixed four steps"],
+                    horizontal=True)
     if st.button("▶ Run agents", type="primary"):
-        from vroomcheck.agents.graph import generate_brief
-        with st.spinner("Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
-            st.session_state["console_run"] = generate_brief(cid)["run_id"]
+        if mode.startswith("Investigator"):
+            from vroomcheck.agents.investigator import investigate
+            with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)"):
+                st.session_state["console_run"] = investigate(cid)["run_id"]
+        else:
+            from vroomcheck.agents.graph import generate_brief
+            with st.spinner("Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
+                st.session_state["console_run"] = generate_brief(cid)["run_id"]
 
     runs = q.list_runs(cid)
     if runs.empty:
         st.info("No agent runs yet for this alert. Press **Run agents** to start one.")
         st.stop()
-    run_labels = {r.run_id: f"{r.started_at:%d %b %Y %H:%M} · {int(r.steps)} steps · "
+    run_labels = {r.run_id: f"{'Investigation' if r.run_id.startswith('investigate') else 'Quick brief'} · "
+                            f"{r.started_at:%d %b %Y %H:%M} · {int(r.steps)} steps · "
                             f"{int(r.tokens):,} tokens · {r.seconds:.0f} s" for r in runs.itertuples()}
     ids = list(run_labels)
     default = ids.index(st.session_state["console_run"]) if st.session_state.get("console_run") in ids else 0
@@ -263,18 +277,22 @@ elif page == "Agent Console":
     steps = q.run_steps(run_id)
 
     # ---- middle: run totals and step timeline
-    t1, t2, t3, t4 = st.columns(4)
+    t1, t2, t3, t4, t5 = st.columns(5)
     t1.metric("Steps", len(steps))
-    t2.metric("Tokens", f"{int(steps.tokens_in.sum() + steps.tokens_out.sum()):,}")
-    t3.metric("Time", f"{steps.seconds.sum():.1f} s")
-    t4.metric("Verifier retries", int((steps.status == "retry").sum()))
+    t2.metric("Tool calls", int((steps.agent == "tool").sum()))
+    t3.metric("Tokens", f"{int(steps.tokens_in.sum() + steps.tokens_out.sum()):,}")
+    t4.metric("Time", f"{steps.seconds.sum():.0f} s")
+    t5.metric("Retries", int((steps.status == "retry").sum()))
 
     left, right = st.columns([1, 1])
     with left:
         st.subheader("What the agents did")
         for s in steps.itertuples():
             dot, name, purpose = AGENT_INFO.get(s.agent, ("⚪", s.agent, ""))
-            title = f"{STATUS_ICON.get(s.status, '•')} {dot} **{s.step}. {name}** · `{s.tool}` · {s.seconds:.1f} s"
+            if s.agent == "tool":
+                name = f"Tool: {s.tool}"
+            used = "" if s.agent == "tool" else f" · `{s.tool}`"      # a tool row already names its tool
+            title = f"{STATUS_ICON.get(s.status, '•')} {dot} **{s.step}. {name}**{used} · {s.seconds:.1f} s"
             with st.expander(title, expanded=s.status not in ("ok",)):
                 st.caption(purpose)
                 summary, error, raw_input = (v if isinstance(v, str) else "" for v in
@@ -312,6 +330,14 @@ elif page == "Agent Console":
             r2.metric("Verified claims", len(brief.get("claims", [])))
             r3.metric("Rejected", len(brief.get("rejected_claims", [])))
             st.write(brief.get("summary"))
+            years, sev = brief.get("affected_model_years"), brief.get("severity")
+            if years:
+                st.markdown("Affected model years: " + " ".join(f":blue-badge[{y}]" for y in years))
+            if isinstance(sev, dict):
+                st.caption(" · ".join(f"{k}: {v}" for k, v in sev.items()))
+            if brief.get("stop_reason"):
+                st.caption(f"Investigation: {brief.get('tool_calls')} tool calls, stopped because "
+                           f"{brief['stop_reason']}.")
             for cl in brief.get("claims", []):
                 st.success(cl["text"], icon="✅")
                 cites = cl.get("citations", [])[:6]
