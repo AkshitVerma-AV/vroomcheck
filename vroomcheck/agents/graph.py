@@ -155,7 +155,10 @@ Return JSON with keys:
   summary (2-3 sentences, no citations needed),
   claims (list of {"text": string, "citations": [ids]}; 4-7 claims covering: the failure mode,
           conditions / mileage, safety consequence, any similar past recall, any related bulletin or investigation),
-  recommended_action (string)."""
+  recommended_action (string: the next step for a safety regulator or the manufacturer's safety team,
+          e.g. open a preliminary evaluation, request field reports and warranty data from the manufacturer,
+          check whether an existing recall remedy covers it, or keep monitoring for crashes. Never tell owners
+          to disable, switch off or bypass a safety system, and never give mechanical or driving advice)."""
 
 
 def _template_draft(c: dict, ev: dict) -> dict:
@@ -229,6 +232,26 @@ def _verifier_record(e: dict) -> dict:
         rec["status_detail"] = investigation_status(e.get("opened"), e.get("closed"),
                                                     e.get("recall") or e.get("led_to_recall"))
     return rec
+
+
+# A recommendation must never tell owners to switch off a safety system (in testing the writer once advised
+# "disabling the forward collision avoidance system"). Prompts ask for regulator-style actions; this check
+# makes sure an unsafe one is never published.
+_UNSAFE_ACTION = re.compile(r"\b(disable|disabling|deactivate|deactivating|switch(ing)?\s+off|turn(ing)?\s+off|"
+                            r"bypass(ing)?)\b", re.I)
+SAFE_ACTION = ("Open a preliminary evaluation: review the cited complaints, request field reports and warranty data "
+               "from the manufacturer, and check whether an existing recall remedy covers this failure.")
+
+
+def safe_action(text: str | None) -> tuple[str, str | None]:
+    """The recommended action to publish, and why it was replaced (None if it was kept)."""
+    text = (text or "").strip()
+    if not text:
+        return SAFE_ACTION, "no recommended action was written"
+    m = _UNSAFE_ACTION.search(text)
+    if m:
+        return SAFE_ACTION, f"replaced: the draft advised '{m.group(0)}' a safety system or part"
+    return text, None
 
 
 def final_summary(draft: dict, verification: dict) -> tuple[str | None, str | None]:
@@ -326,7 +349,7 @@ def publish(state: BriefState) -> BriefState:
         "summary_replaced": summary_replaced,
         "claims": [{"text": x["text"], "citations": x["citations"]} for x in verified],
         "rejected_claims": [{"text": x["text"], "reason": x["reason"]} for x in v["claims"] if x["verdict"] == "rejected"],
-        "recommended_action": d.get("recommended_action"),
+        **dict(zip(("recommended_action", "recommended_action_replaced"), safe_action(d.get("recommended_action")))),
         "evidence": state["evidence"],
         "citation_coverage": 1.0 if verified else 0.0,  # by construction every published claim is cited & verified
         "generated_by": state.get("draft_model") or llm.model_name("draft"),

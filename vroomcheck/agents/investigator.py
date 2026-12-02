@@ -35,7 +35,7 @@ from langgraph.graph import END, StateGraph
 
 from vroomcheck import config
 from vroomcheck.agents import llm, runlog, tools
-from vroomcheck.agents.graph import MAX_REJECT_RATE, _template_draft, final_summary, verifier_agent
+from vroomcheck.agents.graph import MAX_REJECT_RATE, _template_draft, final_summary, safe_action, verifier_agent
 from vroomcheck.services import queries as q
 
 log = logging.getLogger(__name__)
@@ -46,15 +46,17 @@ QUESTIONS = [
     ("which model years are affected", {"affected_model_years"}),
     ("how severe it is (crashes, fires, injuries, deaths)", {"harm_counts"}),
     ("whether similar defects were recalled before, by any manufacturer", {"similar_recalls"}),
-    ("whether the manufacturer issued service bulletins, or NHTSA opened an investigation",
-     {"related_investigations", "related_tsbs"}),
+    ("whether the manufacturer issued service bulletins about it", {"related_tsbs"}),
+    ("whether NHTSA opened an investigation on this vehicle (and whether it is still open)",
+     {"related_investigations"}),
     ("whether this vehicle's complaint share for the component is rising against the fleet", {"p_score_history"}),
     ("what else owners report beyond the typical complaints (conditions, mileage, model years)",
      {"search_complaints"}),
 ]
 # The call the guardrail makes for a question the planner tried to skip (first tool of the question).
 _GUARDRAIL_TOOL = {"which model years": "affected_model_years", "how severe": "harm_counts",
-                   "whether similar": "similar_recalls", "whether the manufacturer": "related_investigations",
+                   "whether similar": "similar_recalls", "whether the manufacturer": "related_tsbs",
+                   "whether NHTSA": "related_investigations",
                    "whether this vehicle": "p_score_history", "what else owners": "search_complaints"}
 EVIDENCE_TEXT_CHARS = 300   # per record, in the writer's prompt
 
@@ -236,8 +238,8 @@ time, until you have enough evidence for a brief an NHTSA reviewer would trust.
 
 You get the alert's statistics and its typical complaints, so you already know what owners report.
 Each turn you also get the QUESTIONS STILL OPEN for a thorough investigation, each with the tools that
-answer it. Work through them, most important first: model years, severity, past recalls, bulletins or
-investigations, the fleet trend. Choose "finish" only when every open question is answered or no tool can
+answer it. Work through them, most important first: model years, severity, past recalls, NHTSA
+investigations, service bulletins, the fleet trend. Choose "finish" only when every open question is answered or no tool can
 answer it (say which), or when the remaining calls cannot change the brief.
 Never repeat a call with the same arguments. Use the alert's make, model, model years and cluster_id in
 tool arguments, and describe the failure the way the typical complaints do. A "component" argument must be
@@ -268,6 +270,8 @@ def _guardrail_call(history: list[dict], alert: dict) -> tuple[str, str, dict] |
         args = {"affected_model_years": {"cluster_id": cid}, "harm_counts": {"cluster_id": cid},
                 "similar_recalls": {"cluster_id": cid},
                 "related_investigations": {"make": mk, "model": md, "year_from": y0, "year_to": y1},
+                "related_tsbs": {"make": mk, "model": md, "year_from": y0, "year_to": y1,
+                                 "query": str(alert.get("keywords") or alert["top_component"])},
                 "p_score_history": {"make": mk, "model": md, "component": alert["top_component"]},
                 "search_complaints": {"query": str(alert.get("keywords") or alert["top_component"]),
                                       "make": mk, "model": md}}[tool]
@@ -401,7 +405,10 @@ Return JSON with keys:
   severity ({"crashes": int, "fires": int, "injured": int, "deaths": int}, from the findings or the alert),
   claims (list of {"text": string, "citations": [ids]}; 4-7 claims covering the failure mode, conditions or
           mileage, the safety consequence, and any similar recall, bulletin or investigation found),
-  recommended_action (string)."""
+  recommended_action (string: the next step for a safety regulator or the manufacturer's safety team,
+          e.g. open a preliminary evaluation, request field reports and warranty data from the manufacturer,
+          check whether an existing recall remedy covers it, or keep monitoring for crashes. Never tell owners
+          to disable, switch off or bypass a safety system, and never give mechanical or driving advice)."""
 
 
 def write(state: InvestigationState) -> InvestigationState:
@@ -482,7 +489,7 @@ def publish(state: InvestigationState) -> InvestigationState:
         "severity": d.get("severity"),
         "claims": [{"text": x["text"], "citations": x["citations"]} for x in verified],
         "rejected_claims": [{"text": x["text"], "reason": x["reason"]} for x in v["claims"] if x["verdict"] == "rejected"],
-        "recommended_action": d.get("recommended_action"),
+        **dict(zip(("recommended_action", "recommended_action_replaced"), safe_action(d.get("recommended_action")))),
         "evidence": state["evidence"], "findings": state["findings"],
         "investigation": [{k: h[k] for k in ("n", "tool", "args", "reason", "result")} for h in state["history"]],
         "tool_calls": state["tool_calls"], "stop_reason": state.get("stop_reason"),

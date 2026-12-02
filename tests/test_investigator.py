@@ -234,3 +234,42 @@ def test_guardrail_keeps_a_planner_from_stopping_before_the_basic_checks(world, 
     guarded = [s for s in world if s.get("status") == "guardrail"]
     assert len(guarded) == 3 and "all open questions addressed" in guarded[0]["output_summary"]
     assert tools_run[3:] == []          # minimum reached: the planner's next finish is accepted
+
+
+def test_bulletins_and_investigations_are_separate_checks(world, monkeypatch):
+    """Both are checked: with one shared question the planner always picked bulletins and never saw
+    NHTSA investigations (it missed RQ24012 'Loss of Motive Power' on the Jeep Wrangler 4xe)."""
+    monkeypatch.setattr(config, "INVESTIGATOR_MIN_TOOL_CALLS", 5)
+    script_llm(monkeypatch, [{"action": "finish", "reason": "enough"}] * 6)
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert [s["tool"] for s in brief["investigation"]] == [
+        "affected_model_years", "harm_counts", "similar_recalls", "related_tsbs", "related_investigations"]
+
+
+@pytest.mark.parametrize("text,unsafe", [
+    ("Advise owners to disable the forward collision avoidance system until an update.", True),
+    ("Tell drivers to turn off the lane-keeping assist.", True),
+    ("Open a preliminary evaluation and request warranty data from Honda.", False),
+    ("Monitor for crashes; several vehicles were left disabled on the highway.", False),
+    ("", True),
+])
+def test_unsafe_recommendations_are_never_published(text, unsafe):
+    from vroomcheck.agents.graph import SAFE_ACTION, safe_action
+    action, why = safe_action(text)
+    assert (action == SAFE_ACTION and why is not None) if unsafe else (action == text and why is None)
+
+
+def test_investigator_brief_replaces_an_unsafe_action(world, monkeypatch):
+    script_llm(monkeypatch, [call("harm_counts", cluster_id="TOYOTA__TACOMA__001")])
+    real = llm.chat_json
+
+    def unsafe_writer(system, user, temperature=0.1, role="draft"):
+        out = real(system, user, temperature, role)
+        if role == "draft":
+            out["recommended_action"] = "Advise owners to disable automatic emergency braking."
+        return out
+
+    monkeypatch.setattr(llm, "chat_json", unsafe_writer)
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert "disable" not in brief["recommended_action"] and "preliminary evaluation" in brief["recommended_action"]
+    assert "disable" in brief["recommended_action_replaced"]
