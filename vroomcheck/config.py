@@ -62,7 +62,13 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("VC_GROQ_MODEL", "openai/gpt-oss-120b")          # planning and drafting
 GROQ_FAST_MODEL = os.getenv("VC_GROQ_FAST_MODEL", "openai/gpt-oss-20b")  # checking (verifier); own rate-limit quota
 REASONING_EFFORT = os.getenv("VC_REASONING_EFFORT", "low")              # gpt-oss hidden reasoning: low | medium | high
+# Planning (choosing the Investigator's next tool) gains most from extra thinking; drafting and checking stay low.
+REASONING_EFFORT_PLAN = os.getenv("VC_REASONING_EFFORT_PLAN", "medium")
 LLM_MAX_WAIT_SECONDS = int(os.getenv("VC_LLM_MAX_WAIT_SECONDS", "30"))   # longest pause on a rate limit before moving on
+# Defect Investigator limits, so one investigation cannot run away with the free LLM allowance
+INVESTIGATOR_MAX_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_MAX_TOOL_CALLS", "8"))
+INVESTIGATOR_TOKEN_BUDGET = int(os.getenv("VC_INVESTIGATOR_TOKEN_BUDGET", "40000"))
+INVESTIGATOR_TIME_LIMIT_SECONDS = int(os.getenv("VC_INVESTIGATOR_TIME_LIMIT_SECONDS", "240"))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).
 # 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.

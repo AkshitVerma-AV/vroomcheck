@@ -1,0 +1,147 @@
+"""Defect Investigator: the plan / act / reflect loop, its limits and its logging. A scripted fake LLM
+and fake tools stand in for Groq and Snowflake, so no keys or warehouse are needed."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from vroomcheck import config  # noqa: E402
+from vroomcheck.agents import investigator as inv  # noqa: E402
+from vroomcheck.agents import llm, runlog, tools  # noqa: E402
+
+ALERT = {"cluster_id": "TOYOTA__TACOMA__001", "make": "TOYOTA", "model": "TACOMA", "min_model_year": 2015,
+         "max_model_year": 2026, "size": 64, "top_component": "STRUCTURE", "keywords": "door, handle",
+         "n_crash": 0, "n_fire": 0, "n_injured": 1, "n_deaths": 0, "status": "EMERGING",
+         "first_spike_month": "2026-05-01", "last_spike_month": "2026-09-01", "matched_campno": None}
+
+FAKE_RESULTS = {
+    "search_complaints": {"complaints": [
+        {"id": "C-1", "vehicle": "2025 TOYOTA TACOMA", "crash": False, "fire": False, "injured": 0,
+         "text": "interior door handle broke and the door would not open from inside"}]},
+    "affected_model_years": {"cluster_id": "TOYOTA__TACOMA__001", "elevated_years": [2025], "years": []},
+    "similar_recalls": {"recalls": [{"id": "R-20V151000", "similarity": 0.71, "makes": "LAMBORGHINI",
+                                     "defect": "interior door handle may fail", "consequence": "occupants trapped"}]},
+    "harm_counts": {"scope": "TOYOTA__TACOMA__001", "complaints": 64, "crashes": 0, "fires": 0,
+                    "injured": 1, "deaths": 0, "example_ids": ["C-1"]},
+}
+
+
+@pytest.fixture
+def world(monkeypatch):
+    """Fake warehouse, tools and run log; returns the list of logged steps."""
+    steps = []
+    monkeypatch.setattr(inv.q, "get_cluster", lambda cid: dict(ALERT))
+    monkeypatch.setattr(inv.q, "cluster_monthly",
+                        lambda cid: pd.DataFrame({"month": pd.to_datetime(["2026-08-01", "2026-09-01"]), "n": [9, 12]}))
+    monkeypatch.setattr(inv.q, "cluster_complaints", lambda cid, k=3, harmful_extra=0: pd.DataFrame([{
+        "odino": 9, "received_date": "2026-09-01", "model_year": 2025, "primary_component": "STRUCTURE",
+        "is_crash": False, "is_fire": False, "injured": 0, "deaths": 0,
+        "narrative": "THE INTERIOR DOOR HANDLE SNAPPED AND I COULD NOT GET OUT"}]))
+    monkeypatch.setattr(inv.q, "save_brief", lambda cid, brief: None)
+    monkeypatch.setattr(tools, "call_tool", lambda name, args: FAKE_RESULTS.get(name, {"error": "tool failed"}))
+    monkeypatch.setattr(runlog, "log_step", lambda run_id, agent, **kw: steps.append({"agent": agent, **kw}))
+    monkeypatch.setattr(llm, "active_provider", lambda: "groq")
+    monkeypatch.setattr(llm, "take_usage", lambda: (100, 20))
+    monkeypatch.setattr(inv, "_GRAPH", None)
+    return steps
+
+
+def script_llm(monkeypatch, plans, verdict="supported"):
+    """Planner answers come from `plans` in order; the writer and verifier give fixed answers."""
+    plans = list(plans)
+
+    def fake(system, user, temperature=0.1, role="draft"):
+        if role == "plan":
+            return plans.pop(0) if plans else {"action": "finish", "reason": "enough"}
+        if role == "verify":
+            import json
+            idx = [c["index"] for c in json.loads(user)]
+            return {"results": [{"index": i, "verdict": verdict, "reason": "checked"} for i in idx]}
+        return {"title": "Tacoma door handles", "risk_level": "HIGH", "summary": "Handles break.",
+                "component": "interior door handle", "affected_model_years": [2025],
+                "severity": {"crashes": 0, "fires": 0, "injured": 1, "deaths": 0},
+                "claims": [{"text": "Interior door handles break.", "citations": ["C-1"]},
+                           {"text": "A similar handle defect was recalled.", "citations": ["R-20V151000"]}],
+                "recommended_action": "Open a preliminary evaluation."}
+
+    monkeypatch.setattr(llm, "chat_json", fake)
+
+
+def call(tool, **args):
+    return {"action": "call_tool", "tool": tool, "args": args, "reason": f"need {tool}"}
+
+
+def test_investigator_chooses_tools_then_stops_by_itself(world, monkeypatch):
+    script_llm(monkeypatch, [call("search_complaints", query="door handle", make="TOYOTA", model="TACOMA"),
+                             call("affected_model_years", cluster_id="TOYOTA__TACOMA__001"),
+                             call("similar_recalls", cluster_id="TOYOTA__TACOMA__001"),
+                             call("harm_counts", cluster_id="TOYOTA__TACOMA__001"),
+                             {"action": "finish", "reason": "enough evidence"}])
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert brief["tool_calls"] == 4 and brief["stop_reason"] == "planner judged the evidence sufficient"
+    assert [s["tool"] for s in brief["investigation"]] == ["search_complaints", "affected_model_years",
+                                                           "similar_recalls", "harm_counts"]
+    assert {"C-1", "R-20V151000"} <= set(brief["evidence"]) and len(brief["claims"]) == 2
+    assert brief["findings"]["affected_model_years"]["elevated_years"] == [2025]
+    agents = [s["agent"] for s in world]
+    assert agents[0] == "investigator" and world[0]["input"] == {"cluster_id": "TOYOTA__TACOMA__001"}
+    assert agents.count("plan") == 1 and agents.count("reflect") == 4
+    assert agents[-3:] == ["writer", "verifier_agent", "publish"]
+
+
+def test_tool_call_limit_stops_a_planner_that_never_finishes(world, monkeypatch):
+    monkeypatch.setattr(config, "INVESTIGATOR_MAX_TOOL_CALLS", 3)
+    script_llm(monkeypatch, [call("search_complaints", query=f"door {i}") for i in range(10)])
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert brief["tool_calls"] == 3 and "tool calls" in brief["stop_reason"]
+    assert any(s["agent"] == "reflect" and s.get("status") == "stopped" for s in world)
+
+
+def test_repeated_failures_stop_the_investigation(world, monkeypatch):
+    script_llm(monkeypatch, [call("related_tsbs", make="TOYOTA", model="TACOMA", year_from=2015, year_to=2026,
+                                  k=i) for i in range(10)])   # the fake returns an error for related_tsbs
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert brief["tool_calls"] == inv.MAX_FAILURES and "failed in a row" in brief["stop_reason"]
+
+
+def test_repeat_calls_are_skipped_not_rerun(world, monkeypatch):
+    runs = []
+    monkeypatch.setattr(tools, "call_tool", lambda name, args: runs.append(name) or FAKE_RESULTS[name])
+    same = call("harm_counts", cluster_id="TOYOTA__TACOMA__001")
+    script_llm(monkeypatch, [same, dict(same), {"action": "finish", "reason": "done"}])
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert runs == ["harm_counts"] and brief["tool_calls"] == 2
+    assert any(s.get("status") == "duplicate" for s in world)
+
+
+def test_unsupported_claims_are_not_published(world, monkeypatch):
+    script_llm(monkeypatch, [call("search_complaints", query="door handle")], verdict="unsupported")
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert brief["claims"] == [] and len(brief["rejected_claims"]) == 2 and brief["attempts"] == 2
+
+
+def test_typical_complaints_are_read_first_and_open_questions_shrink(world, monkeypatch):
+    seen = []
+
+    def planner_sees(system, user, temperature=0.1, role="draft"):
+        if role == "plan":
+            seen.append(user)
+            return call("affected_model_years", cluster_id="TOYOTA__TACOMA__001") if len(seen) == 1 else \
+                {"action": "finish", "reason": "done"}
+        return {"claims": []}
+
+    monkeypatch.setattr(llm, "chat_json", planner_sees)
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert "C-9" in brief["evidence"] and "DOOR HANDLE SNAPPED" in seen[0]
+    assert "which model years are affected" in seen[0] and "which model years are affected" not in seen[1]
+
+
+def test_plan_role_thinks_harder_than_the_others():
+    assert llm._effort("plan") == config.REASONING_EFFORT_PLAN
+    assert llm._effort("verify") == config.REASONING_EFFORT
+    assert llm._groq_kwargs("openai/gpt-oss-120b", "medium") == {"reasoning_effort": "medium"}

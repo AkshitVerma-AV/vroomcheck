@@ -106,9 +106,16 @@ def _parse_json(text: str) -> dict:
     return json.loads(m.group(0) if m else text)
 
 
-def _groq_kwargs(model: str) -> dict:
+def _effort(role: str) -> str:
+    """Hidden-reasoning effort for a role: the plan role thinks harder, drafting and checking stay quick."""
+    return config.REASONING_EFFORT_PLAN if role == "plan" else config.REASONING_EFFORT
+
+
+def _groq_kwargs(model: str, effort: str | None = None) -> dict:
     # gpt-oss models think before answering; that hidden reasoning counts against the token limits
-    return {"reasoning_effort": config.REASONING_EFFORT} if model.startswith("openai/gpt-oss") else {}
+    if not model.startswith("openai/gpt-oss"):
+        return {}
+    return {"reasoning_effort": effort or getattr(_local, "effort", None) or config.REASONING_EFFORT}
 
 
 def _call_groq(model: str, system: str, user: str, temperature: float) -> dict:
@@ -171,6 +178,7 @@ def chat_json(system: str, user: str, temperature: float = 0.1, role: str = "dra
     """Ask the role's model for a JSON object, waiting out short rate limits and falling back to the
     next model when a limit is long or a model fails. Raises LLMUnavailable if none can answer."""
     tried = []
+    _local.effort = _effort(role)
     for provider, model in candidates(role):
         for attempt in range(3):
             try:
