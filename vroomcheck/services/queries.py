@@ -331,7 +331,15 @@ def load_brief(cluster_id: str) -> dict | None:
     return json.loads(row[0]) if row else None
 
 
+def _ensure_brief_runs(con) -> None:
+    # Every run's brief, kept so a past run can be replayed with the brief it actually produced
+    # (ML.BRIEFS holds only the latest brief per alert, which the dashboard and MCP tools show).
+    con.execute("""create table if not exists ml.brief_runs
+                   (run_id varchar primary key, cluster_id varchar, brief variant, saved_at timestamp_ntz)""")
+
+
 def save_brief(cluster_id: str, brief: dict) -> None:
+    payload = json.dumps(brief, default=str)
     with ro() as con:
         _ensure_briefs(con)
         con.execute("""merge into ml.briefs t
@@ -339,7 +347,24 @@ def save_brief(cluster_id: str, brief: dict) -> None:
                        when matched then update set brief = s.brief, saved_at = current_timestamp()
                        when not matched then insert (cluster_id, brief, saved_at)
                                              values (s.cluster_id, s.brief, current_timestamp())""",
-                    [cluster_id, json.dumps(brief, default=str)])
+                    [cluster_id, payload])
+        if brief.get("run_id"):
+            _ensure_brief_runs(con)
+            con.execute("""merge into ml.brief_runs t
+                           using (select ? as run_id, ? as cluster_id, parse_json(?) as brief) s
+                           on t.run_id = s.run_id
+                           when matched then update set brief = s.brief, saved_at = current_timestamp()
+                           when not matched then insert (run_id, cluster_id, brief, saved_at)
+                                                 values (s.run_id, s.cluster_id, s.brief, current_timestamp())""",
+                        [brief["run_id"], cluster_id, payload])
+
+
+def load_run_brief(run_id: str) -> dict | None:
+    """The brief a specific agent run produced, or None if it was not kept (runs before 2 Dec 2026)."""
+    with ro() as con:
+        _ensure_brief_runs(con)
+        row = con.execute("select brief from ml.brief_runs where run_id = ?", [run_id]).fetchone()
+    return json.loads(row[0]) if row else None
 
 
 # ------------------------------------------------------------------ agent runs (Agent Console)

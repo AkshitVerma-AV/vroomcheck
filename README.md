@@ -111,7 +111,7 @@ With no API key, drafting falls back to a deterministic template and the verifie
 
 **Tool library (`vroomcheck/agents/tools.py`).** Seven read-only tools for the Investigator agent and LLM function calling: `search_complaints`, `similar_recalls`, `p_score_history`, `affected_model_years`, `related_tsbs`, `related_investigations` and `harm_counts`. Inputs are validated, results are capped at 20 rows and 300 characters of text, and every record comes back with its citation ID.
 
-**Guardrails and audit.** Agent queries run as the read-only Snowflake role `VROOMCHECK_READER`: it can read MARTS and ML and write only briefs and run logs, so no agent or tool can change or delete warehouse data. Every step (agent, model or tool, tokens, seconds, status) is logged to `ML.AGENT_RUNS` under the run ID printed on the brief.
+**Guardrails and audit.** Agent queries run as the read-only Snowflake role `VROOMCHECK_READER`: it can read MARTS and ML and write only briefs and run logs, so no agent or tool can change or delete warehouse data. Every step (agent, model or tool, tokens, seconds, status) is logged to `ML.AGENT_RUNS` under the run ID printed on the brief, and each run's brief is kept in `ML.BRIEF_RUNS`. The dashboard's **Agent Console** runs the agents on an alert and replays any past run step by step, with the brief it produced and the evidence behind every citation.
 
 ## 5. Tech stack
 

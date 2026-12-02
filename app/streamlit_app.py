@@ -291,15 +291,18 @@ elif page == "Agent Console":
                 if inp:
                     st.caption("Input: " + " · ".join(f"{k} = {v}" for k, v in inp.items()))
 
-    # ---- right: the brief (ML.BRIEFS keeps the latest brief for each alert)
+    # ---- right: the brief this run produced (ML.BRIEF_RUNS), else the alert's latest brief (ML.BRIEFS)
     with right:
         st.subheader("The brief")
-        brief = q.load_brief(cid)
+        brief = q.load_run_brief(run_id)
+        if not brief:
+            brief = q.load_brief(cid)
+            if brief and brief.get("run_id") != run_id:
+                st.caption("This run's own brief was not kept (runs before 2 Dec 2026 saved only the latest), "
+                           "so this is the alert's latest brief.")
         if not brief:
             st.caption("No brief saved for this alert yet.")
         else:
-            if brief.get("run_id") and brief["run_id"] != run_id:
-                st.caption("This is the latest brief for the alert; it came from a newer run than the one selected.")
             ev = brief.get("evidence", {})
             st.markdown(f"#### {brief.get('title')}")
             risk = str(brief.get("risk_level") or "unknown").upper()
