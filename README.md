@@ -1,5 +1,7 @@
 # Vroomcheck
 
+[![CI](https://github.com/AkshitVerma-AV/vroomcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/AkshitVerma-AV/vroomcheck/actions/workflows/ci.yml)
+
 **Early warning for vehicle safety defects hidden in public complaint data**
 
 DAMG 6300: Gen AI with LLMs in Data Engineering, Fall 2026. Rudrang Gade, Ethan Gomes, Akshit Verma.
@@ -198,7 +200,7 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 * LLM-written cluster labels.
 * Hybrid (keyword + vector) search in Pinecone and a retrieval evaluation (top-5 accuracy on complaints that cite their recall).
 * An Investigator agent that plans its own calls over the tool library, with a Supervisor and a human approval step (in progress).
-* CI/CD: dbt build and unit tests on every push.
+* CD: CI (lint, unit tests and a dbt parse on every push, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) is in place; next is a `dbt build` against Snowflake and deployment.
 
 ## 7. How to run
 
