@@ -248,10 +248,28 @@ elif page == "Agent Console":
                    "stopped": "⏹️", "duplicate": "🔁"}
 
     # ---- top: choose an alert, run the agents or pick a past run
+    # The presentation's demo run, replayed from app/demo_run.json (scripts/save_demo_run.py): instant,
+    # no LLM tokens, and unaffected by Groq rate limits during the talk.
+    demo_file = Path(__file__).resolve().parent / "demo_run.json"
+    try:
+        demo = json.loads(demo_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        demo = None
+
+    def _play_demo():
+        st.session_state["console_alert"] = demo["cluster_id"]
+        st.session_state["console_run"] = demo["run_id"]
+
+    if demo:
+        st.button(f"⭐ Replay the demo run: {demo['label']}", on_click=_play_demo,
+                  help="A saved investigation, shown instantly from a file: no LLM tokens, no waiting.")
+
     alerts = cached("list_alerts", "EMERGING", None, 100)
     labels = {r.cluster_id: f"{r.make.title()} {r.model.title()} · {str(r.top_component).title()} "
                             f"({int(r.size)} complaints)" for r in alerts.itertuples()}
-    cid = st.selectbox("Alert", list(labels), format_func=labels.get)
+    if demo and demo["cluster_id"] not in labels:
+        labels[demo["cluster_id"]] = demo["brief"].get("vehicle", demo["cluster_id"])
+    cid = st.selectbox("Alert", list(labels), format_func=labels.get, key="console_alert")
 
     mode = st.radio("Agent", ["Investigator: chooses its own tools", "Quick brief: fixed four steps"],
                     horizontal=True)
@@ -265,18 +283,26 @@ elif page == "Agent Console":
             with st.spinner("Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
                 st.session_state["console_run"] = generate_brief(cid)["run_id"]
 
-    runs = q.list_runs(cid)
-    if runs.empty:
-        st.info("No agent runs yet for this alert. Press **Run agents** to start one.")
-        st.stop()
+    try:
+        runs = q.list_runs(cid)
+    except Exception:                       # the demo still replays if the run log cannot be read
+        runs = pd.DataFrame(columns=["run_id"])
     run_labels = {r.run_id: f"{'Investigation' if r.run_id.startswith('investigate') else 'Quick brief'} · "
                             f"{r.started_at:%d %b %Y %H:%M} · {int(r.steps)} steps · "
                             f"{int(r.tokens):,} tokens · {r.seconds:.0f} s" for r in runs.itertuples()}
+    is_demo_alert = bool(demo) and cid == demo["cluster_id"]
+    if is_demo_alert:
+        run_labels = {demo["run_id"]: f"⭐ Demo run · {demo['label']}",
+                      **{k: v for k, v in run_labels.items() if k != demo["run_id"]}}
+    if not run_labels:
+        st.info("No agent runs yet for this alert. Press **Run agents** to start one.")
+        st.stop()
     ids = list(run_labels)
     default = ids.index(st.session_state["console_run"]) if st.session_state.get("console_run") in ids else 0
     run_id = st.selectbox("Run", ids, index=default, format_func=run_labels.get,
                           help="Past runs replay instantly and spend no LLM tokens.")
-    steps = q.run_steps(run_id)
+    playing_demo = is_demo_alert and run_id == demo["run_id"]
+    steps = pd.DataFrame(demo["steps"]) if playing_demo else q.run_steps(run_id)
 
     # ---- middle: run totals and step timeline
     t1, t2, t3, t4, t5 = st.columns(5)
@@ -314,7 +340,7 @@ elif page == "Agent Console":
     # ---- right: the brief this run produced (ML.BRIEF_RUNS), else the alert's latest brief (ML.BRIEFS)
     with right:
         st.subheader("The brief")
-        brief = q.load_run_brief(run_id)
+        brief = demo["brief"] if playing_demo else q.load_run_brief(run_id)
         if not brief:
             brief = q.load_brief(cid)
             if brief and brief.get("run_id") != run_id:
