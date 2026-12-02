@@ -1,0 +1,112 @@
+"question","expected_sql","expected_answer"
+"How many complaints report a fire for the 2021 Ford Explorer?","select count(*) as fire_complaints
+from vroomcheck.marts.fct_complaints
+where make = 'FORD' and model = 'EXPLORER' and model_year = 2021 and is_fire","5"
+"How many complaints were received about the 2023 Tesla Model Y?","select count(*) as complaints
+from vroomcheck.marts.fct_complaints
+where make = 'TESLA' and model = 'MODEL Y' and model_year = 2023","1170"
+"How many complaints report a crash for the 2019 Honda Civic?","select count(*) as crash_complaints
+from vroomcheck.marts.fct_complaints
+where make = 'HONDA' and model = 'CIVIC' and model_year = 2019 and is_crash","25"
+"How many recall campaigns cover at least one model-year 2022 Hyundai?","select count(distinct campno) as recalls
+from vroomcheck.marts.bridge_recall_vehicle
+where make = 'HYUNDAI' and model_year = 2022","28"
+"How many NHTSA investigations have covered the Jeep Grand Cherokee (any model year)?","select count(distinct action_number) as investigations
+from vroomcheck.marts.bridge_investigation_vehicle
+where make = 'JEEP' and model = 'GRAND CHEROKEE'","41"
+"Top 5 components by complaints for the Tesla Model Y","select primary_component, count(*) as complaints
+from vroomcheck.marts.fct_complaints
+where make = 'TESLA' and model = 'MODEL Y'
+group by primary_component
+order by complaints desc, primary_component
+limit 5","FORWARD COLLISION AVOIDANCE: 1933; STEERING: 366; UNKNOWN OR OTHER: 323; ELECTRICAL SYSTEM: 309; SUSPENSION: 207"
+"Top 5 vehicle models by complaints received in 2025","select make || ' ' || model as vehicle, count(*) as complaints
+from vroomcheck.marts.fct_complaints
+where year(received_date) = 2025
+group by make, model
+order by complaints desc, vehicle
+limit 5","FORD F-150: 2483; FORD ESCAPE: 2108; FORD EXPLORER: 1840; CHEVROLET SILVERADO 1500: 1732; RAM 1500: 1570"
+"Top 3 makes by complaints that report a fire","select make, count(*) as fire_complaints
+from vroomcheck.marts.fct_complaints
+where is_fire
+group by make
+order by fire_complaints desc, make
+limit 3","KIA: 697; FORD: 635; HYUNDAI: 457"
+"Top 5 recalls since 1 January 2024 by number of potentially affected vehicles","select campno, potentially_affected
+from vroomcheck.marts.fct_recalls
+where recall_date >= '2024-01-01'
+order by potentially_affected desc nulls last, campno
+limit 5","26V104000: 4381878; 24V051000: 2193869; 24V031000: 1889110; 24V554000: 1849638; 24V744000: 1693199"
+"Top 5 EMERGING defect alerts by priority","select cluster_id, priority
+from vroomcheck.ml.alerts
+where status = 'EMERGING'
+order by priority desc, cluster_id
+limit 5","JEEP__WRANGLER__013: 29.968; HONDA__PROLOGUE__005: 25.906; TOYOTA__TACOMA__001: 25.54; ACURA__MDX__000: 20.153; JEEP__GRAND-CHEROKEE__002: 20.021"
+"Monthly complaints for the Honda CR-V in 2024","select to_char(received_month, 'YYYY-MM') as month, count(*) as complaints
+from vroomcheck.marts.fct_complaints
+where make = 'HONDA' and model = 'CR-V' and year(received_month) = 2024
+group by received_month
+order by received_month","2024-01: 129; 2024-02: 144; 2024-03: 107; 2024-04: 160; 2024-05: 156; 2024-06: 119; 2024-07: 83; 2024-08: 107; 2024-09: 89; 2024-10: 132; 2024-11: 103; 2024-12: 126"
+"Complaints per year for the Ford F-150 from 2020 to 2025","select year(received_date) as year, count(*) as complaints
+from vroomcheck.marts.fct_complaints
+where make = 'FORD' and model = 'F-150' and year(received_date) between 2020 and 2025
+group by year(received_date)
+order by year","2020: 654; 2021: 582; 2022: 832; 2023: 1305; 2024: 1635; 2025: 2483"
+"Complaints per quarter in 2025 for the Kia Telluride","select 'Q' || d.quarter as quarter, count(*) as complaints
+from vroomcheck.marts.fct_complaints c
+join vroomcheck.marts.dim_date d on d.date_day = c.received_date
+where c.make = 'KIA' and c.model = 'TELLURIDE' and d.year = 2025
+group by d.quarter
+order by d.quarter","Q1: 82; Q2: 67; Q3: 98; Q4: 124"
+"Which month in 2024 had the most complaints overall, and how many?","select to_char(received_month, 'YYYY-MM') as month, count(*) as complaints
+from vroomcheck.marts.fct_complaints
+where year(received_month) = 2024
+group by received_month
+order by complaints desc, received_month
+limit 1","month=2024-08, complaints=4810"
+"Monthly complaint counts for the Jeep Wrangler electric-mode cluster (JEEP__WRANGLER__013) from June to September 2026","select to_char(month, 'YYYY-MM') as month, n as complaints
+from vroomcheck.ml.cluster_monthly
+where cluster_id = 'JEEP__WRANGLER__013' and month between '2026-06-01' and '2026-09-01'
+order by month","2026-06: 4; 2026-07: 2; 2026-08: 1; 2026-09: 17"
+"Which recalls cover the 2020 Kia Telluride?","select distinct r.campno, r.recall_date
+from vroomcheck.marts.bridge_recall_vehicle b
+join vroomcheck.marts.fct_recalls r on r.campno = b.campno
+where b.make = 'KIA' and b.model = 'TELLURIDE' and b.model_year = 2020
+order by r.recall_date, r.campno","19V594000: 2019-08-13; 20V436000: 2020-07-28; 22V626000: 2022-08-15; 24V148000: 2024-02-26; 24V214000: 2024-03-20; 24V407000: 2024-06-05; 26V430000: 2026-07-02"
+"What is the recall date and the number of potentially affected vehicles for recall 26V104000?","select recall_date, potentially_affected
+from vroomcheck.marts.fct_recalls
+where campno = '26V104000'","recall_date=2026-02-20, potentially_affected=4381878"
+"Which NHTSA investigations covered the 2022 Acura MDX, and when did each open and close?","select distinct i.action_number, i.opened_date,
+       coalesce(to_char(i.closed_date, 'YYYY-MM-DD'), 'still open') as closed_date
+from vroomcheck.marts.bridge_investigation_vehicle b
+join vroomcheck.marts.fct_investigations i on i.action_number = b.action_number
+where b.make = 'ACURA' and b.model = 'MDX' and b.model_year = 2022
+order by i.opened_date, i.action_number","EA25004 | 2025-03-26 | still open; DP26001 | 2026-03-06 | 2026-08-04"
+"Which model years does the binomial test name as affected for the Toyota Tacoma door-handle cluster (TOYOTA__TACOMA__001)?","select model_year
+from vroomcheck.ml.cluster_model_years
+where cluster_id = 'TOYOTA__TACOMA__001' and is_elevated
+order by model_year","2025"
+"How many complaints cite recall campaign 25V869000 in their narrative?","select count(distinct odino) as citing_complaints
+from vroomcheck.marts.bridge_complaint_recall_citation
+where campno = '25V869000'","54"
+"Which vehicles have EMERGING defects with crashes reported?","select distinct make || ' ' || model as vehicle
+from vroomcheck.ml.alerts
+where status = 'EMERGING' and n_crash > 0
+order by vehicle","ACURA MDX; BMW X3; CHEVROLET BLAZER; CHEVROLET EQUINOX; FORD ESCAPE; FORD F-250 SD; FORD MAVERICK HYBRID; FORD MUSTANG MACH E; HONDA CLARITY PLUG-IN HYBRID; HONDA HR-V; HONDA PROLOGUE; HYUNDAI KONA; HYUNDAI TUCSON; HYUNDAI TUCSON HYBRID; INFINITI QX50; JEEP GRAND CHEROKEE; JEEP GRAND WAGONEER; LAND ROVER RANGE ROVER; LINCOLN NAUTILUS; MITSUBISHI OUTLANDER SPORT; TESLA MODEL 3; TOYOTA C-HR; TOYOTA GRAND HIGHLANDER; TOYOTA SIENNA; TOYOTA SIENNA HYBRID; VOLKSWAGEN ID.4"
+"How many defect clusters are EMERGING, RECALLED, WATCH and NON-DEFECT?","select status, count(*) as clusters
+from vroomcheck.ml.alerts
+group by status
+order by clusters desc, status","WATCH: 1039; RECALLED: 644; EMERGING: 108; NON-DEFECT: 55"
+"Which EMERGING alerts involve at least one reported death?","select cluster_id, n_deaths
+from vroomcheck.ml.alerts
+where status = 'EMERGING' and n_deaths > 0
+order by n_deaths desc, cluster_id","cluster_id=TESLA__MODEL-3__010, n_deaths=1"
+"Which Jeep Wrangler defect clusters are already linked to a recall, and which recall?","select cluster_id, matched_campno
+from vroomcheck.ml.alerts
+where make = 'JEEP' and model = 'WRANGLER' and status = 'RECALLED'
+order by cluster_id","JEEP__WRANGLER__002: 20V191000; JEEP__WRANGLER__005: 18V675000; JEEP__WRANGLER__007: 16V288000; JEEP__WRANGLER__009: 16V849000; JEEP__WRANGLER__010: 24V652000; JEEP__WRANGLER__012: 25V741000; JEEP__WRANGLER__014: 19V201000; JEEP__WRANGLER__015: 19V201000; JEEP__WRANGLER__017: 19V201000"
+"In the back-test, how many detectable past recalls were flagged before the recall date, and what was the median lead time in months?","select count_if(detectable and flagged_before_recall) as flagged_early,
+       count_if(detectable) as detectable,
+       round(median(iff(detectable and flagged_before_recall, lead_months, null)), 1) as median_lead_months
+from vroomcheck.ml.backtest_results
+where detector = 'poisson'","flagged_early=153, detectable=440, median_lead_months=9"

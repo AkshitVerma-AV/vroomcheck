@@ -59,6 +59,23 @@ def _short(t: Any, n: int = 450) -> str:
     return t if len(t) <= n else t[:n] + "..."
 
 
+def _date(d: Any) -> str | None:
+    """ISO date string, or None for a missing value (None, NaN, NaT)."""
+    if d is None or (not isinstance(d, str) and d != d):
+        return None
+    return str(d)[:10]
+
+
+def investigation_status(opened: Any, closed: Any, campno: Any) -> str:
+    """Plain-language status, so neither the drafting LLM nor the verifier can mistake a closed probe for an open one."""
+    o, c = _date(opened), _date(closed)
+    recall = campno if isinstance(campno, str) and campno.strip() else None
+    if c is None:
+        return f"Opened {o}; still open." if o else "Still open."
+    outcome = f"led to recall {recall}" if recall else "without a recall"
+    return f"Opened {o}; closed {c} {outcome}." if o else f"Closed {c} {outcome}."
+
+
 def _log(state: BriefState, msg: str) -> list[str]:
     log.info(msg)
     return state.get("trace", []) + [msg]
@@ -117,9 +134,12 @@ def retrieval_agent(state: BriefState) -> BriefState:
     # (d) NHTSA investigations on the same line (timeline check)
     inv = q.related_investigations(c["make"], c["model"], int(c["min_model_year"]), int(c["max_model_year"]))
     for r in inv.head(3).itertuples():
-        ev[f"I-{r.action_number}"] = {"type": "investigation", "opened": str(r.opened_date),
-                                      "closed": str(r.closed_date), "recall": r.campno,
-                                      "component": r.component_tops, "text": _short(r.subject, 200)}
+        status = investigation_status(r.opened_date, r.closed_date, r.campno)
+        ev[f"I-{r.action_number}"] = {"type": "investigation", "opened": _date(r.opened_date),
+                                      "closed": _date(r.closed_date), "recall": r.campno,
+                                      "status": "open" if _date(r.closed_date) is None else "closed",
+                                      "component": r.component_tops,
+                                      "text": f"{_short(r.subject, 200)}. {status}"}
     n_new = len(ev) - len(state["evidence"])
     return {"evidence": ev, "trace": _log(state, f"retrieval_agent: added {n_new} recall/TSB/investigation documents")}
 
@@ -127,6 +147,8 @@ def retrieval_agent(state: BriefState) -> BriefState:
 DRAFT_SYSTEM = """You are a vehicle-safety analyst writing an early-warning defect brief for NHTSA-style reviewers.
 Use ONLY the evidence provided. Every claim must cite one or more evidence IDs exactly as given
 (e.g. C-11234567, R-23V456000, T-10234567, I-PE23010). Do not invent IDs, numbers or facts.
+State dates and statuses exactly as the evidence gives them: call an investigation open or active only
+if its status is "open"; for a closed one say when it closed and whether it led to a recall.
 Return JSON with keys:
   title (string, <= 12 words),
   risk_level ("HIGH" | "MEDIUM" | "LOW"),
@@ -188,8 +210,37 @@ def drafting_agent(state: BriefState) -> BriefState:
 
 
 VERIFY_SYSTEM = """You check whether claims are supported by cited evidence. For each claim decide
-"supported" only if the cited evidence text directly supports it; otherwise "unsupported".
+"supported" only if the cited evidence directly supports it, including its dates, status and makes
+(a claim that an investigation is open or active is unsupported when its status is "closed");
+otherwise "unsupported".
 Return JSON: {"results": [{"index": int, "verdict": "supported"|"unsupported", "reason": string}]}"""
+
+
+_VERIFIER_FIELDS = ("type", "text", "subject", "date", "opened", "closed", "status", "recall", "led_to_recall",
+                    "makes", "model_year", "component", "consequence")
+
+
+def _verifier_record(e: dict) -> dict:
+    """The parts of an evidence record the verifier needs to check a claim (skips empty and scoring fields)."""
+    rec = {k: e[k] for k in _VERIFIER_FIELDS if e.get(k) not in (None, "", "None", "nan")}
+    if e.get("type") == "investigation" and "status" not in rec:
+        # the Investigator's tool records carry dates but no status: derive it, worded as in the quick brief
+        rec["status"] = "closed" if _date(e.get("closed")) else "open"
+        rec["status_detail"] = investigation_status(e.get("opened"), e.get("closed"),
+                                                    e.get("recall") or e.get("led_to_recall"))
+    return rec
+
+
+def final_summary(draft: dict, verification: dict) -> tuple[str | None, str | None]:
+    """The summary to publish, and why it was replaced (None if it was not).
+
+    An unverified summary is never published: after the last attempt it is rebuilt from the verified
+    claims. Shared by the quick brief and the Investigator so both publish steps follow the same rule."""
+    if verification.get("summary", {}).get("verdict") != "rejected":
+        return draft.get("summary"), None
+    verified = [x for x in verification.get("claims", []) if x["verdict"] == "verified"]
+    rebuilt = " ".join(x["text"] for x in verified[:2]) or "No claim could be verified against the cited evidence."
+    return rebuilt, verification["summary"]["reason"]
 
 
 def verifier_agent(state: BriefState) -> BriefState:
@@ -209,9 +260,17 @@ def verifier_agent(state: BriefState) -> BriefState:
             checked.append({**cl, "citations": cites, "index": i, "verdict": "pending", "reason": ""})
 
     pending = [c for c in checked if c["verdict"] == "pending"]
+    summary = (state["draft"].get("summary") or "").strip()
+    summary_check = {"verdict": "unchecked", "reason": ""}
     if pending and llm.active_provider() != "offline":
+        # the whole record (dates, status, makes), not only its text, so facts outside the text can be checked
         payload = [{"index": c["index"], "claim": c["text"],
-                    "evidence": {x: ev[x].get("text", "") for x in c["citations"]}} for c in pending]
+                    "evidence": {x: _verifier_record(ev[x]) for x in c["citations"]}} for c in pending]
+        # the summary is published too, so it is checked against everything the claims cite
+        if summary:
+            cited = sorted({x for c in pending for x in c["citations"]})
+            payload.append({"index": len(claims), "claim": summary,
+                            "evidence": {x: _verifier_record(ev[x]) for x in cited}})
         try:
             res = llm.chat_json(VERIFY_SYSTEM, json.dumps(payload), role="verify")
             verdicts = {r["index"]: r for r in res.get("results", [])}
@@ -224,6 +283,11 @@ def verifier_agent(state: BriefState) -> BriefState:
                 c.update(verdict="verified", reason=v.get("reason", ""))
             else:
                 c.update(verdict="rejected", reason=(v or {}).get("reason", "not confirmed by verifier"))
+        if summary:
+            v = verdicts.get(len(claims))
+            ok = bool(v) and v.get("verdict") == "supported"
+            summary_check = {"verdict": "verified" if ok else "rejected",
+                             "reason": (v or {}).get("reason", "not confirmed by verifier")}
     else:
         for c in pending:
             c.update(verdict="verified", reason="citations resolve to warehouse records")
@@ -231,13 +295,20 @@ def verifier_agent(state: BriefState) -> BriefState:
     rejected = [c for c in checked if c["verdict"] == "rejected"]
     rate = len(rejected) / max(len(checked), 1)
     feedback = "\n".join(f"- claim {c['index']}: {c['reason']}" for c in rejected)
-    return {"verification": {"claims": checked, "reject_rate": rate},
+    if summary_check["verdict"] == "rejected":
+        feedback += ("\n" if feedback else "") + f"- summary: {summary_check['reason']}"
+    note = ", summary rejected" if summary_check["verdict"] == "rejected" else ""
+    return {"verification": {"claims": checked, "reject_rate": rate, "summary": summary_check},
             "feedback": feedback,
-            "trace": _log(state, f"verifier_agent: {len(checked) - len(rejected)} verified, {len(rejected)} rejected")}
+            "trace": _log(state, f"verifier_agent: {len(checked) - len(rejected)} verified, "
+                                 f"{len(rejected)} rejected{note}")}
 
 
 def route_after_verify(state: BriefState) -> str:
-    if state["verification"]["reject_rate"] > MAX_REJECT_RATE and state.get("attempts", 0) < MAX_ATTEMPTS:
+    v = state["verification"]
+    needs_retry = (v["reject_rate"] > MAX_REJECT_RATE
+                   or v.get("summary", {}).get("verdict") == "rejected")
+    if needs_retry and state.get("attempts", 0) < MAX_ATTEMPTS:
         return "retry"
     return "publish"
 
@@ -245,12 +316,14 @@ def route_after_verify(state: BriefState) -> str:
 def publish(state: BriefState) -> BriefState:
     d, v, c = state["draft"], state["verification"], state["cluster"]
     verified = [x for x in v["claims"] if x["verdict"] == "verified"]
+    summary, summary_replaced = final_summary(d, v)
     brief = {
         "run_id": state.get("run_id"),
         "cluster_id": state["cluster_id"],
         "vehicle": f"{c['min_model_year']}-{c['max_model_year']} {c['make']} {c['model']}",
         "status": c["status"],
-        "title": d.get("title"), "risk_level": d.get("risk_level"), "summary": d.get("summary"),
+        "title": d.get("title"), "risk_level": d.get("risk_level"), "summary": summary,
+        "summary_replaced": summary_replaced,
         "claims": [{"text": x["text"], "citations": x["citations"]} for x in verified],
         "rejected_claims": [{"text": x["text"], "reason": x["reason"]} for x in v["claims"] if x["verdict"] == "rejected"],
         "recommended_action": d.get("recommended_action"),
@@ -306,7 +379,8 @@ def _logged(name: str, fn):
         status = "ok"
         if name == "verifier_agent":
             v = out.get("verification", {})
-            if any(c["verdict"] == "rejected" for c in v.get("claims", [])):
+            if (any(c["verdict"] == "rejected" for c in v.get("claims", []))
+                    or v.get("summary", {}).get("verdict") == "rejected"):
                 status = "retry" if route_after_verify({**state, **out}) == "retry" else "rejected_claims"
         runlog.log_step(run_id, name, tool=tool, input=_step_input(name, state), output_summary=summary,
                         tokens_in=tin, tokens_out=tout, seconds=time.perf_counter() - t0, status=status)
