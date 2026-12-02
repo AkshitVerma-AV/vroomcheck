@@ -64,7 +64,10 @@ GROQ_FAST_MODEL = os.getenv("VC_GROQ_FAST_MODEL", "openai/gpt-oss-20b")  # check
 REASONING_EFFORT = os.getenv("VC_REASONING_EFFORT", "low")              # gpt-oss hidden reasoning: low | medium | high
 LLM_MAX_WAIT_SECONDS = int(os.getenv("VC_LLM_MAX_WAIT_SECONDS", "30"))   # longest pause on a rate limit before moving on
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("VC_GEMINI_MODEL", "gemini-2.5-flash")
+# gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).
+# 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.
+GEMINI_MODEL = os.getenv("VC_GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_FALLBACK_MODEL = os.getenv("VC_GEMINI_FALLBACK_MODEL", "gemini-3.6-flash")
 
 # ---------------------------------------------------------------- snowflake (dbt target + raw loader)
 # Key-pair login when SNOWFLAKE_PRIVATE_KEY_PATH is set, otherwise password.

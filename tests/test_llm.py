@@ -79,3 +79,30 @@ def test_retry_after_parsing():
 def test_reasoning_effort_only_for_gpt_oss():
     assert "reasoning_effort" in llm._groq_kwargs("openai/gpt-oss-20b")
     assert llm._groq_kwargs("qwen/qwen3.8-27b") == {}
+
+
+def test_gemini_backs_up_groq_with_two_models(groq_only, monkeypatch):
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test")
+    monkeypatch.setattr(config, "GEMINI_MODEL", "gemini-3.8-flash")
+    monkeypatch.setattr(config, "GEMINI_FALLBACK_MODEL", "gemini-3.6-flash")
+    assert llm.candidates("draft")[2:] == [("gemini", "gemini-3.8-flash"), ("gemini", "gemini-3.6-flash")]
+
+
+def test_busy_gemini_model_is_skipped(groq_only, monkeypatch):
+    import requests
+
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test")
+    monkeypatch.setattr(config, "GEMINI_MODEL", "gemini-3.8-flash")
+    monkeypatch.setattr(config, "GEMINI_FALLBACK_MODEL", "gemini-3.6-flash")
+    monkeypatch.setattr(config, "LLM_PROVIDER", "gemini")
+    calls = []
+
+    def fake(model, *a):
+        calls.append(model)
+        if model == "gemini-3.8-flash":
+            raise requests.HTTPError("503 Server Error: high demand")
+        return {"ok": True}
+
+    monkeypatch.setitem(llm._CALLERS, "gemini", fake)
+    assert llm.chat_json("s", "u", role="draft") == {"ok": True}
+    assert calls == ["gemini-3.8-flash", "gemini-3.6-flash"]

@@ -8,10 +8,11 @@ Each agent asks for a *role*, and each role has its own model:
 
 Groq counts rate limits per model, so splitting the work across two models roughly doubles the free
 daily budget. A role can be pointed anywhere with VC_MODEL_<ROLE>=provider:model, for example
-VC_MODEL_PLAN=gemini:gemini-2.5-flash.
+VC_MODEL_PLAN=gemini:gemini-3.8-flash.
 
 On a rate limit the client waits as long as Groq asks (up to VC_LLM_MAX_WAIT_SECONDS) and retries,
-then moves on to the next model in the role's fallback list (the other Groq model, then Gemini).
+then moves on to the next model in the role's fallback list (the other Groq model, then Gemini 3.8 Flash,
+then Gemini 3.6 Flash). A busy model (Gemini's 503) is skipped straight away.
 With no API key at all the provider is `offline` and the agents use deterministic templates.
 """
 from __future__ import annotations
@@ -79,9 +80,10 @@ def candidates(role: str = "draft") -> list[tuple[str, str]]:
     override = os.getenv(f"VC_MODEL_{role.upper()}", "")
     primary = config.GROQ_FAST_MODEL if role == "verify" else config.GROQ_MODEL
     other = config.GROQ_MODEL if role == "verify" else config.GROQ_FAST_MODEL
-    order = [("groq", primary), ("groq", other), ("gemini", config.GEMINI_MODEL)]
+    gemini = [("gemini", config.GEMINI_MODEL), ("gemini", config.GEMINI_FALLBACK_MODEL)]
+    order = [("groq", primary), ("groq", other), *gemini]
     if config.LLM_PROVIDER.lower() == "gemini":
-        order = [("gemini", config.GEMINI_MODEL), ("groq", primary), ("groq", other)]
+        order = [*gemini, ("groq", primary), ("groq", other)]
     if ":" in override:
         order.insert(0, tuple(override.split(":", 1)))
     seen, out = set(), []
