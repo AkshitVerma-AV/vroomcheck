@@ -241,6 +241,8 @@ elif page == "Agent Console":
         "reflect":         ("🧭", "Reflect", "Reads the last result and decides the next tool, or to stop"),
         "tool":            ("🛠️", "Tool call", "Runs one read-only tool on the warehouse or Pinecone"),
         "writer":          ("🟠", "Writer", "Writes the brief from the gathered evidence, citing every claim"),
+        "revise":          ("↩️", "Revise", "Sends the rejected claims back to the planner with the verifier's reasons"),
+        "replan":          ("🧭", "Re-plan", "Looks for evidence that would settle the rejected claims, or stops"),
     }
     STATUS_ICON = {"ok": "✅", "retry": "⚠️", "rejected_claims": "🟡", "bad_input": "❌", "error": "❌",
                    "stopped": "⏹️", "duplicate": "🔁"}

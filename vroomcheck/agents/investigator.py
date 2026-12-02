@@ -6,8 +6,14 @@ looks at the alert, picks one of the seven tools in tools.py, reads the result, 
 verifier checks claim by claim.
 
     start ─► plan ─► act ─► reflect ─► act ─► ... ─► write ─► verify ─► publish
-                                                       ▲         │
-                                                       └ retry ──┘  (at most 2 drafts, with the reasons)
+                       ▲                                ▲         │
+                       └──── replan ◄── revise ◄────────┼─────────┘  too many claims (or the summary) rejected
+                             (up to 2 tool calls to find │
+                              evidence for them)  ───────┘
+
+When the verifier rejects claims, they go back to the planner with the verifier's reasons. It may call
+a couple more tools to find evidence that settles them, then the writer redrafts: it rewords or drops
+the rejected claims and keeps the verified ones. At most INVESTIGATOR_MAX_DRAFTS drafts.
 
 Limits (vroomcheck.config): at most INVESTIGATOR_MAX_TOOL_CALLS tool calls, INVESTIGATOR_TOKEN_BUDGET
 LLM tokens and INVESTIGATOR_TIME_LIMIT_SECONDS per run, and it stops after three failed tool calls
@@ -29,7 +35,7 @@ from langgraph.graph import END, StateGraph
 
 from vroomcheck import config
 from vroomcheck.agents import llm, runlog, tools
-from vroomcheck.agents.graph import _template_draft, final_summary, route_after_verify, verifier_agent
+from vroomcheck.agents.graph import MAX_REJECT_RATE, _template_draft, final_summary, verifier_agent
 from vroomcheck.services import queries as q
 
 log = logging.getLogger(__name__)
@@ -67,6 +73,9 @@ class InvestigationState(TypedDict, total=False):
     attempts: int
     feedback: str
     verification: dict
+    revision: int                   # revision round (0 = first draft)
+    revision_calls_left: int        # tool calls the planner may still make in this revision
+    to_settle: str                  # rejected claims, with citations and reasons, for the planner and writer
     brief: dict
     trace: list[str]
 
@@ -115,7 +124,35 @@ def _absorb(name: str, result: dict, evidence: dict, findings: dict) -> tuple[di
         if name == "p_score_history" and "months" in r:
             r["months"] = r["months"][-12:]
         findings[name] = r
+        fid, text = _finding_record(name, r)
+        evidence[fid] = {"type": "finding", "tool": name, "text": text}
     return evidence, findings
+
+
+def _finding_record(name: str, r: dict) -> tuple[str, str]:
+    """A citable ID and a plain statement of a numeric tool result, so the numbers in a brief can be
+    cited and checked like any complaint or recall."""
+    if name == "affected_model_years":
+        years = "; ".join(f"MY{y['model_year']}: {y['complaints']} complaints vs {y['expected_if_even']} expected "
+                          f"if spread evenly (p={y['p_value']}){' ELEVATED' if y['elevated'] else ''}"
+                          for y in r.get("years", []) if y.get("complaints"))
+        return "F-MODEL-YEARS", (f"Binomial model-year test for {r.get('cluster_id')}: elevated years "
+                                 f"{r.get('elevated_years') or 'none'}. {years}")
+    if name == "harm_counts":
+        return "F-HARM", (f"Harm in {r['scope']}: {r['complaints']} complaints, {r['crashes']} crashes, "
+                          f"{r['fires']} fires, {r['injured']} injured, {r['deaths']} deaths. "
+                          f"Example complaints: {', '.join(r.get('example_ids', [])) or 'none'}.")
+    comp = r.get("component")
+    if comp:
+        months = "; ".join(f"{m['month'][:7]}: {m['complaints']} complaints, share {m['share']} vs fleet "
+                           f"{m['fleet_share']}, P={m['p']}{' FLAGGED' if m['flagged'] else ''}" for m in r["months"])
+        events = "; ".join(f"{e['start'][:7]} to {e['end'][:7]} ({e['flagged_months']} flagged months)"
+                           for e in r.get("events", [])) or "none"
+        return f"F-TREND-{comp.replace(' ', '-').replace('/', '-')}", (
+            f"ESV26-289 fleet comparison for {r['vehicle']} {comp}, by month: {months}. Flagged events: {events}.")
+    top = "; ".join(f"{c['component']}: P={c['p']}{' FLAGGED' if c['flagged'] else ''}, "
+                    f"{c['complaints_12m']} complaints in 12 months" for c in r.get("latest_month_components", []))
+    return "F-TREND", f"ESV26-289 fleet comparison for {r.get('vehicle')}, latest month, by component: {top}."
 
 
 def _digest(name: str, result: dict) -> str:
@@ -175,8 +212,15 @@ def start(state: InvestigationState) -> InvestigationState:
                                     "deaths": int(r.deaths or 0), "selected_as": "typical complaint in this alert",
                                     "text": " ".join(str(r.narrative).split())[:600]}
     alert["typical_complaints"] = [f"{k} ({v['vehicle']}): {v['text'][:160]}" for k, v in evidence.items()]
+    by_month = "; ".join(f"{k[:7]}: {v}" for k, v in alert["complaints_by_month_last_12"].items())
+    evidence["A-ALERT"] = {"type": "alert_statistics", "text": (
+        f"Vroomcheck alert {cid}: {alert['size']} complaints about {alert['top_component']} on "
+        f"{alert['min_model_year']}-{alert['max_model_year']} {alert['make']} {alert['model']}; "
+        f"{alert['n_crash']} crashes, {alert['n_fire']} fires, {alert['n_injured']} injured, {alert['n_deaths']} deaths; "
+        f"status {alert['status']}; spike from {alert['first_spike_month']} to {alert['last_spike_month']}. "
+        f"Complaints by month: {by_month}.")}
     msg = f"investigator: {alert['min_model_year']}-{alert['max_model_year']} {alert['make']} {alert['model']}, " \
-          f"{alert['size']} complaints about {alert['top_component']}, {len(evidence)} typical complaints read"
+          f"{alert['size']} complaints about {alert['top_component']}, {len(evidence) - 1} typical complaints read"
     return {"alert": alert, "evidence": evidence, "findings": {}, "history": [], "tool_calls": 0, "failures": 0,
             "tokens": 0, "started": time.time(), "attempts": 0, "trace": _trace(state, msg),
             "_log": {"agent": "investigator", "tool": "warehouse", "input": {"cluster_id": cid}, "summary": msg}}
@@ -209,7 +253,10 @@ def _open_questions(history: list[dict]) -> str:
 
 
 def _limit_reached(state: InvestigationState) -> str | None:
-    if state["tool_calls"] >= config.INVESTIGATOR_MAX_TOOL_CALLS:
+    if state.get("revision"):
+        if state.get("revision_calls_left", 0) <= 0:
+            return f"used the {config.INVESTIGATOR_REVISION_TOOL_CALLS} tool calls allowed for a revision"
+    elif state["tool_calls"] >= config.INVESTIGATOR_MAX_TOOL_CALLS:
         return f"used all {config.INVESTIGATOR_MAX_TOOL_CALLS} tool calls"
     if state["tokens"] >= config.INVESTIGATOR_TOKEN_BUDGET:
         return f"token budget of {config.INVESTIGATOR_TOKEN_BUDGET:,} reached"
@@ -223,7 +270,8 @@ def _limit_reached(state: InvestigationState) -> str | None:
 def plan(state: InvestigationState) -> InvestigationState:
     """Decide the next tool call, or that the evidence is enough. The first decision is the plan;
     every later one is a reflection on the result just returned."""
-    agent = "reflect" if state["history"] else "plan"
+    revising = bool(state.get("revision"))
+    agent = "replan" if revising else ("reflect" if state["history"] else "plan")
     stop = _limit_reached(state)
     if stop:
         d = {"action": "finish", "tool": None, "args": {}, "reason": f"Stopped: {stop}."}
@@ -234,12 +282,17 @@ def plan(state: InvestigationState) -> InvestigationState:
     steps = "\n".join(f"{h['n']}. {h['tool']}({json.dumps(h['args'], default=str)}) -> {h['result']}"
                       for h in state["history"]) or "none yet"
     user = (f"ALERT:\n{json.dumps(state['alert'], default=str)}\n\nTOOLS:\n{_catalogue()}\n\n"
-            f"STEPS SO FAR:\n{steps}\n\n"
-            f"QUESTIONS STILL OPEN:\n{_open_questions(state['history'])}\n\n"
-            f"Tool calls left: {config.INVESTIGATOR_MAX_TOOL_CALLS - state['tool_calls']}.")
-    if state.get("feedback"):
-        user += (f"\n\nTHE VERIFIER REJECTED CLAIMS IN YOUR LAST BRIEF:\n{state['feedback']}\n"
-                 "Find evidence that settles them, or finish so the writer can drop them.")
+            f"STEPS SO FAR:\n{steps}\n\n")
+    if revising:
+        user += (f"THE VERIFIER REJECTED THESE CLAIMS IN THE BRIEF (claim, what it cited, why):\n"
+                 f"{state.get('to_settle')}\n\n"
+                 "Call a tool only if it can find evidence that would correctly support or correct one of them, "
+                 "for example a recall that really is about this failure, or the actual dates of an investigation. "
+                 "Otherwise finish: the writer will reword or drop them.\n"
+                 f"Tool calls left for this revision: {state.get('revision_calls_left', 0)}.")
+    else:
+        user += (f"QUESTIONS STILL OPEN:\n{_open_questions(state['history'])}\n\n"
+                 f"Tool calls left: {config.INVESTIGATOR_MAX_TOOL_CALLS - state['tool_calls']}.")
     try:
         d = llm.chat_json(PLAN_SYSTEM, user, temperature=0.2, role="plan")
     except llm.LLMUnavailable as e:
@@ -259,7 +312,8 @@ def plan(state: InvestigationState) -> InvestigationState:
         action, tool, args = "finish", None, {}
     d = {"action": action, "tool": tool, "args": args, "reason": reason}
     summary = (f"call {tool}: {reason}" if action == "call_tool" else f"finish: {reason}")
-    return {"decision": d, "stop_reason": None if action == "call_tool" else "planner judged the evidence sufficient",
+    done = "planner judged the evidence sufficient" if not revising else state.get("stop_reason")
+    return {"decision": d, "stop_reason": None if action == "call_tool" else done,
             "trace": _trace(state, f"{agent}: {summary}"),
             "_log": {"agent": agent, "tool": llm.last_model(),
                      "input": {"next": tool or "finish", **args}, "summary": summary, "status": status}}
@@ -288,7 +342,8 @@ def act(state: InvestigationState) -> InvestigationState:
     digest = _digest(str(name), result)
     history = state["history"] + [{"n": len(state["history"]) + 1, "tool": name, "args": args,
                                    "reason": d.get("reason"), "key": key, "result": digest}]
-    return {"evidence": evidence, "findings": findings, "history": history,
+    left = {"revision_calls_left": state.get("revision_calls_left", 0) - 1} if state.get("revision") else {}
+    return {"evidence": evidence, "findings": findings, "history": history, **left,
             "tool_calls": state["tool_calls"] + 1,
             "failures": state["failures"] + 1 if "error" in result else 0,
             "trace": _trace(state, f"tool {name}: {digest[:160]}")}
@@ -296,8 +351,10 @@ def act(state: InvestigationState) -> InvestigationState:
 
 WRITE_SYSTEM = """You are a vehicle-safety analyst writing an early-warning defect brief for NHTSA-style reviewers,
 from the evidence an investigation gathered. Use ONLY that evidence. Every claim must cite one or more
-evidence IDs exactly as given (C- complaint, R- recall, T- bulletin, I- investigation). Do not invent IDs,
-numbers or facts. Alert statistics and tool findings may be stated without citation.
+evidence ID listed under EVIDENCE, exactly as given: C- complaint, R- recall, T- bulletin, I- investigation,
+A-ALERT for the alert's own statistics and F- for a tool finding (model years, harm counts, fleet trend).
+Numbers must come from those records and cite them. Never cite anything else, and do not invent IDs,
+numbers or facts.
 Return JSON with keys:
   title (string, <= 12 words),
   risk_level ("HIGH" | "MEDIUM" | "LOW"),
@@ -313,13 +370,18 @@ Return JSON with keys:
 
 def write(state: InvestigationState) -> InvestigationState:
     attempts = state.get("attempts", 0) + 1
-    ev = {k: {**v, "text": str(v.get("text", ""))[:EVIDENCE_TEXT_CHARS]} for k, v in state["evidence"].items()}
-    user = (f"ALERT (may be stated without citation):\n{json.dumps(state['alert'], default=str)}\n\n"
-            f"TOOL FINDINGS (may be stated without citation):\n{json.dumps(state['findings'], default=str)}\n\n"
-            f"EVIDENCE:\n{json.dumps(ev, default=str, indent=1)}")
-    if state.get("feedback"):
-        user += f"\n\nYOUR PREVIOUS DRAFT WAS REJECTED BY THE VERIFIER:\n{state['feedback']}\n" \
-                "Reword those claims so the cited evidence supports them, or drop them."
+    # documents are trimmed; statistics (A-, F-) are kept whole, since their numbers are what gets cited
+    ev = {k: {**v, "text": str(v.get("text", ""))[:EVIDENCE_TEXT_CHARS if k[:2] not in ("A-", "F-") else 1500]}
+          for k, v in state["evidence"].items()}
+    user = f"EVIDENCE:\n{json.dumps(ev, default=str, indent=1)}"
+    if state.get("to_settle"):
+        kept = [{"text": c["text"], "citations": c["citations"]}
+                for c in state["verification"]["claims"] if c["verdict"] == "verified"]
+        user += (f"\n\nTHE VERIFIER REJECTED THESE PARTS OF YOUR LAST DRAFT (claim, what it cited, why):\n"
+                 f"{state['to_settle']}\n"
+                 "Rewrite each so its citations really support it (new evidence may have been added above), "
+                 "or drop it. Write the summary only from claims the evidence supports.\n"
+                 f"KEEP THESE VERIFIED CLAIMS (you may reword them slightly):\n{json.dumps(kept)}")
     try:
         draft = llm.chat_json(WRITE_SYSTEM, user, role="draft")
         used = llm.last_model()
@@ -329,7 +391,7 @@ def write(state: InvestigationState) -> InvestigationState:
     msg = f"writer: attempt {attempts} produced {len(draft.get('claims', []))} claims from {len(ev)} records"
     return {"draft": draft, "attempts": attempts, "draft_model": used, "trace": _trace(state, msg),
             "_log": {"agent": "writer", "tool": used,
-                     "input": {"attempt": attempts, "evidence_items": len(ev), "has_feedback": bool(state.get("feedback"))},
+                     "input": {"attempt": attempts, "evidence_items": len(ev), "has_feedback": bool(state.get("to_settle"))},
                      "summary": msg}}
 
 
@@ -339,9 +401,36 @@ def verify(state: InvestigationState) -> InvestigationState:
     rejected = sum(c["verdict"] == "rejected" for c in claims)
     status = "ok"
     if rejected or out["verification"].get("summary", {}).get("verdict") == "rejected":
-        status = "retry" if route_after_verify({**state, **out}) == "retry" else "rejected_claims"
+        status = "retry" if _after_verify({**state, **out}) == "revise" else "rejected_claims"
     return {**out, "_log": {"agent": "verifier_agent", "tool": None, "input": {"claims": len(claims)},
                             "summary": out["trace"][-1], "status": status}}
+
+
+def _after_verify(state: InvestigationState) -> str:
+    """Revise when too many claims (or the summary) were rejected and drafts and tokens remain."""
+    v = state["verification"]
+    needs = v["reject_rate"] > MAX_REJECT_RATE or v.get("summary", {}).get("verdict") == "rejected"
+    if (needs and state.get("attempts", 0) < config.INVESTIGATOR_MAX_DRAFTS
+            and state.get("tokens", 0) < config.INVESTIGATOR_TOKEN_BUDGET):
+        return "revise"
+    return "publish"
+
+
+def revise(state: InvestigationState) -> InvestigationState:
+    """Send the rejected claims back to the planner, with what they cited and why they failed."""
+    v, d = state["verification"], state["draft"]
+    rejected = [c for c in v["claims"] if c["verdict"] == "rejected"]
+    lines = [f'- "{c["text"]}" (cited {", ".join(c.get("citations") or []) or "nothing"}): {c["reason"]}'
+             for c in rejected]
+    if v.get("summary", {}).get("verdict") == "rejected":
+        lines.append(f'- the summary "{d.get("summary", "")}": {v["summary"]["reason"]}')
+    rnd = state.get("revision", 0) + 1
+    msg = (f"revise: round {rnd}, {len(rejected)} rejected claim(s)"
+           f"{' and the summary' if v.get('summary', {}).get('verdict') == 'rejected' else ''} sent back to the planner")
+    return {"to_settle": "\n".join(lines), "revision": rnd, "failures": 0,
+            "revision_calls_left": config.INVESTIGATOR_REVISION_TOOL_CALLS, "trace": _trace(state, msg),
+            "_log": {"agent": "revise", "tool": "rules", "input": {"round": rnd, "rejected_claims": len(rejected)},
+                     "summary": msg + ": " + " | ".join(c["reason"][:120] for c in rejected)}}
 
 
 def publish(state: InvestigationState) -> InvestigationState:
@@ -365,7 +454,7 @@ def publish(state: InvestigationState) -> InvestigationState:
         "generated_by": state.get("draft_model") or llm.model_name("draft"),
         "planned_by": llm.model_name("plan"),
         "verified_by": llm.model_name("verify") if llm.active_provider() != "offline" else "rules",
-        "attempts": state.get("attempts"), "tokens": state.get("tokens"),
+        "attempts": state.get("attempts"), "revisions": state.get("revision", 0), "tokens": state.get("tokens"),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "trace": state.get("trace", []) + ["publish: brief saved"],
     }
@@ -414,13 +503,15 @@ def build_graph():
     g.add_node("act", act)                    # tool calls log themselves
     g.add_node("write", _logged("writer", write))
     g.add_node("verify", _logged("verifier_agent", verify))
+    g.add_node("revise", _logged("revise", revise))
     g.add_node("publish", _logged("publish", publish))
     g.set_entry_point("start")
     g.add_edge("start", "plan")
     g.add_conditional_edges("plan", _after_plan, {"act": "act", "write": "write"})
     g.add_edge("act", "plan")
     g.add_edge("write", "verify")
-    g.add_conditional_edges("verify", route_after_verify, {"retry": "write", "publish": "publish"})
+    g.add_conditional_edges("verify", _after_verify, {"revise": "revise", "publish": "publish"})
+    g.add_edge("revise", "plan")              # the planner may gather evidence for the rejected claims
     g.add_edge("publish", END)
     return g.compile()
 

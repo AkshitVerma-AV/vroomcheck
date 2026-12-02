@@ -96,6 +96,7 @@ def test_investigator_chooses_tools_then_stops_by_itself(world, monkeypatch):
 
 def test_tool_call_limit_stops_a_planner_that_never_finishes(world, monkeypatch):
     monkeypatch.setattr(config, "INVESTIGATOR_MAX_TOOL_CALLS", 3)
+    monkeypatch.setattr(config, "INVESTIGATOR_MAX_DRAFTS", 1)       # this test is about the first phase only
     script_llm(monkeypatch, [call("search_complaints", query=f"door {i}") for i in range(10)])
     brief = inv.investigate("TOYOTA__TACOMA__001")
     assert brief["tool_calls"] == 3 and "tool calls" in brief["stop_reason"]
@@ -103,6 +104,7 @@ def test_tool_call_limit_stops_a_planner_that_never_finishes(world, monkeypatch)
 
 
 def test_repeated_failures_stop_the_investigation(world, monkeypatch):
+    monkeypatch.setattr(config, "INVESTIGATOR_MAX_DRAFTS", 1)
     script_llm(monkeypatch, [call("related_tsbs", make="TOYOTA", model="TACOMA", year_from=2015, year_to=2026,
                                   k=i) for i in range(10)])   # the fake returns an error for related_tsbs
     brief = inv.investigate("TOYOTA__TACOMA__001")
@@ -122,7 +124,8 @@ def test_repeat_calls_are_skipped_not_rerun(world, monkeypatch):
 def test_unsupported_claims_are_not_published(world, monkeypatch):
     script_llm(monkeypatch, [call("search_complaints", query="door handle")], verdict="unsupported")
     brief = inv.investigate("TOYOTA__TACOMA__001")
-    assert brief["claims"] == [] and len(brief["rejected_claims"]) == 2 and brief["attempts"] == 2
+    assert brief["claims"] == [] and len(brief["rejected_claims"]) == 2
+    assert brief["attempts"] == config.INVESTIGATOR_MAX_DRAFTS and brief["revisions"] == config.INVESTIGATOR_MAX_DRAFTS - 1
 
 
 def test_typical_complaints_are_read_first_and_open_questions_shrink(world, monkeypatch):
@@ -145,3 +148,75 @@ def test_plan_role_thinks_harder_than_the_others():
     assert llm._effort("plan") == config.REASONING_EFFORT_PLAN
     assert llm._effort("verify") == config.REASONING_EFFORT
     assert llm._groq_kwargs("openai/gpt-oss-120b", "medium") == {"reasoning_effort": "medium"}
+
+
+def test_rejected_claim_goes_back_to_the_planner_which_finds_evidence(world, monkeypatch):
+    """The verifier rejects the recall claim; the planner gets it with the reason, fetches recalls, and
+    the redraft (which keeps the verified claim) passes."""
+    plans, writer_saw, checks, fetched = [], [], [], []
+
+    def fake(system, user, temperature=0.1, role="draft"):
+        if role == "plan":
+            plans.append(user)
+            if len(plans) == 1:
+                return call("search_complaints", query="door handle")
+            if "REJECTED THESE CLAIMS" in user and not fetched:
+                fetched.append(True)
+                return call("similar_recalls", cluster_id="TOYOTA__TACOMA__001")
+            return {"action": "finish", "reason": "done"}
+        if role == "verify":
+            import json
+            items = json.loads(user)
+            checks.append(items)
+            first = len(checks) == 1
+            return {"results": [{"index": c["index"], "verdict": "unsupported" if first and "recall" in c["claim"]
+                                 else "supported", "reason": "the cited recall is about a different part"}
+                                for c in items]}
+        writer_saw.append(user)
+        return {"title": "t", "risk_level": "HIGH", "summary": "Handles break.",
+                "claims": [{"text": "Interior door handles break.", "citations": ["C-1"]},
+                           {"text": "A similar handle recall exists.", "citations": ["C-1"]}]}
+
+    monkeypatch.setattr(llm, "chat_json", fake)
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    replan = [p for p in plans if "REJECTED THESE CLAIMS" in p]
+    assert replan and "A similar handle recall exists." in replan[0] and "different part" in replan[0]
+    assert "QUESTIONS STILL OPEN" not in replan[0]                     # a revision focuses on the rejected claims
+    assert "R-20V151000" in brief["evidence"]                           # found while revising
+    assert "KEEP THESE VERIFIED CLAIMS" in writer_saw[1] and "Interior door handles break." in writer_saw[1]
+    assert brief["revisions"] == 1 and brief["attempts"] == 2 and len(brief["claims"]) == 2
+    agents = [s["agent"] for s in world]
+    assert "revise" in agents and "replan" in agents
+    assert agents.index("revise") < agents.index("replan") < len(agents) - agents[::-1].index("writer")
+
+
+def test_a_revision_has_its_own_small_tool_allowance(world, monkeypatch):
+    monkeypatch.setattr(config, "INVESTIGATOR_MAX_DRAFTS", 2)
+    monkeypatch.setattr(config, "INVESTIGATOR_REVISION_TOOL_CALLS", 2)
+    script_llm(monkeypatch, [call("search_complaints", query="door"), {"action": "finish", "reason": "ok"}]
+               + [call("search_complaints", query=f"door {i}") for i in range(10)], verdict="unsupported")
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert brief["tool_calls"] == 1 + 2 and "revision" in brief["stop_reason"]
+    assert any(s["agent"] == "replan" and s.get("status") == "stopped" for s in world)
+
+
+def test_statistics_and_findings_are_citable_evidence(world, monkeypatch):
+    """Numbers in a brief must trace to a record too: the alert's statistics are A-ALERT and each numeric
+    tool result an F- record, so the verifier can check a claim like '49 complaints vs 5.3 expected'."""
+    writer_saw = []
+    script_llm(monkeypatch, [call("affected_model_years", cluster_id="TOYOTA__TACOMA__001"),
+                             call("harm_counts", cluster_id="TOYOTA__TACOMA__001")])
+    real = llm.chat_json
+
+    def spy(system, user, temperature=0.1, role="draft"):
+        if role == "draft":
+            writer_saw.append(user)
+        return real(system, user, temperature, role)
+
+    monkeypatch.setattr(llm, "chat_json", spy)
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    ev = brief["evidence"]
+    assert "64 complaints" in ev["A-ALERT"]["text"] and "2026-09: 12" in ev["A-ALERT"]["text"]
+    assert "elevated years [2025]" in ev["F-MODEL-YEARS"]["text"]
+    assert "1 injured" in ev["F-HARM"]["text"] and ev["F-HARM"]["type"] == "finding"
+    assert '"A-ALERT"' in writer_saw[0] and '"F-HARM"' in writer_saw[0]

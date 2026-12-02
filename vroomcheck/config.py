@@ -69,6 +69,10 @@ LLM_MAX_WAIT_SECONDS = int(os.getenv("VC_LLM_MAX_WAIT_SECONDS", "30"))   # longe
 INVESTIGATOR_MAX_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_MAX_TOOL_CALLS", "8"))
 INVESTIGATOR_TOKEN_BUDGET = int(os.getenv("VC_INVESTIGATOR_TOKEN_BUDGET", "40000"))
 INVESTIGATOR_TIME_LIMIT_SECONDS = int(os.getenv("VC_INVESTIGATOR_TIME_LIMIT_SECONDS", "240"))
+# When the verifier rejects claims, the planner may look for better evidence before the brief is redrafted:
+# up to this many drafts in all (so MAX_DRAFTS - 1 revisions), each with a few extra tool calls.
+INVESTIGATOR_MAX_DRAFTS = int(os.getenv("VC_INVESTIGATOR_MAX_DRAFTS", "2"))     # 3 allows two revisions
+INVESTIGATOR_REVISION_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_REVISION_TOOL_CALLS", "2"))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).
 # 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.
