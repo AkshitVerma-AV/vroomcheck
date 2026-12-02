@@ -80,7 +80,7 @@ flowchart LR
   subgraph AI[AI engineering]
     C --> D[Detect<br/>MiniLM embeddings<br/>HDBSCAN per vehicle line<br/>causal Poisson spike test<br/>recall matching]
     D --> P[(Pinecone<br/>vector index)]
-    D --> E[Agents · LangGraph<br/>signal → retrieval RAG →<br/>drafting LLM → verifier]
+    D --> E[Agents · LangGraph<br/>Investigator: plan → tools → reflect<br/>quick brief · writer → verifier]
     P --> E
     E --> F[Deliver<br/>Streamlit dashboard<br/>MCP server · VIN check]
     C --> E
@@ -106,9 +106,24 @@ flowchart LR
 1. `signal_agent` pulls cluster statistics plus the most representative and most harmful complaints.
 2. `retrieval_agent` (RAG) asks Pinecone for the most similar past recalls from any manufacturer, then reads the full records from Snowflake by ID. It also adds recalls, TSBs and investigations on the same vehicle line.
 3. `drafting_agent` has `openai/gpt-oss-120b` (via Groq) write a JSON brief in which every claim cites typed IDs (`C-`, `R-`, `T-`, `I-`).
-4. `verifier_agent` is the guardrail. It rejects claims whose IDs are missing or unknown, and claims the LLM judge (`openai/gpt-oss-20b`) finds unsupported. If more than 30% of claims are rejected, the graph loops back to drafting with the verifier's reasons (at most 2 attempts). Only verified claims are published.
+4. `verifier_agent` is the guardrail. It rejects claims whose IDs are missing or unknown, and claims the LLM judge (`openai/gpt-oss-20b`) finds unsupported, checking each record's dates, status and makes as well as its text (a closed investigation can't be called active). It checks the summary too. If more than 30% of claims, or the summary, are rejected, the graph loops back to drafting with the verifier's reasons (at most 2 attempts). Only verified claims are published, and a summary that still fails is rebuilt from them.
 
 With no API key, drafting falls back to a deterministic template and the verifier still runs.
+
+**Defect Investigator (`vroomcheck/agents/investigator.py`, LangGraph).** An agent that decides for itself how to investigate an alert, instead of always running the same four steps:
+1. **Start**: it reads the alert's statistics and its three most typical complaints, so the planner knows what owners actually report.
+2. **Plan, act, reflect**: `openai/gpt-oss-120b`, at medium reasoning effort, picks one of the seven tools and says why. The tool runs on the read-only role, then the planner reads the result and picks the next tool, or stops. Each turn it sees the questions no tool has been tried for yet: affected model years, severity, similar past recalls, NHTSA investigations, service bulletins, the fleet trend, and other owner reports.
+3. **Write and verify**: the writer drafts a cited brief with the failing component, affected model years and severity, and the verifier checks every claim and the summary.
+4. **Revise**: if too many claims, or the summary, are rejected, they go back to the planner with what they cited and why they failed. It may make up to two more tool calls to find evidence that settles them. Then the writer redrafts, keeping the verified claims.
+
+Safeguards:
+* **Numbers are citable.** The alert's statistics are the record `A-ALERT`, and each numeric tool result is an `F-` record (`F-MODEL-YEARS`, `F-HARM`, `F-TREND-…`), so every figure in a brief traces to a record the verifier checks.
+* **Limits**: at most 8 tool calls, 40K tokens and 4 minutes per run; one revision (`VC_INVESTIGATOR_MAX_DRAFTS`); a stop after three failed calls in a row; repeat calls skipped.
+* **Guardrail**: below 4 tool calls (`VC_INVESTIGATOR_MIN_TOOL_CALLS`), a "finish" while basic checks are untried is replaced by the next check. In testing the planner sometimes claimed "all questions addressed" without having called a tool.
+* **Safe recommendations**: actions are regulator-style (a preliminary evaluation, manufacturer field and warranty data, an existing recall remedy). A check before publishing replaces any action that tells owners to disable or switch off a safety system.
+* **Traceable**: every plan, tool call, reflection and revision is logged with its reason, and the Agent Console replays the run.
+
+Run it from *Agent Console* (choose *Investigator*, then *Run agents*), or with `python -m vroomcheck.agents.investigator TOYOTA__TACOMA__001`. A run takes about 21–24K tokens and about a minute.
 
 **Models (`vroomcheck/agents/llm.py`).** Each role has its own model: planning and drafting use `openai/gpt-oss-120b`, verifying uses the faster `openai/gpt-oss-20b`. Groq counts rate limits per model, so the split roughly doubles the free daily budget. On a rate limit the client waits briefly, then falls back to the other Groq model, then Gemini 3.8 Flash and Gemini 3.6 Flash. Any role can be pointed at another model with `VC_MODEL_<ROLE>=provider:model`. A brief takes about 13K tokens and 10 to 25 seconds.
 
@@ -124,7 +139,7 @@ With no API key, drafting falls back to a deterministic template and the verifie
 | Warehouse | Snowflake, Iceberg | Snowflake ✅: RAW, REF, STAGING, MARTS, ML and ML_BEFORE in database `VROOMCHECK`, X-Small warehouse `VROOMCHECK_WH` (`VC_BACKEND=snowflake`, the default). A local DuckDB target is kept only for offline dbt development |
 | Transform | dbt Core | dbt Core 1.12 with dbt-snowflake: 18 models (4 staging views, 14 mart tables), 5 seeds, 64 tests ✅ |
 | Embeddings | sentence-transformers, HDBSCAN | sentence-transformers 6.2 + scikit-learn HDBSCAN ✅ |
-| Agents and RAG | LangGraph | LangGraph 1.2 ✅: signal → retrieval → drafting → verifier graph, a 7-tool library, the read-only `VROOMCHECK_READER` role, the `ML.AGENT_RUNS` run log with per-run briefs, and the Agent Console page. RAG retrieves from Pinecone, then reads the records from Snowflake by ID |
+| Agents and RAG | LangGraph | LangGraph 1.2 ✅: the Defect Investigator (plans its own tool calls, reflects, revises rejected claims), the quick signal → retrieval → drafting → verifier graph, a 7-tool library, the read-only `VROOMCHECK_READER` role, the `ML.AGENT_RUNS` run log with per-run briefs, and the Agent Console page. RAG retrieves from Pinecone, then reads the records from Snowflake by ID |
 | Vector database | Pinecone | Pinecone ✅: serverless index `vroomcheck` (384-d, cosine) with namespaces `complaints` (351,157) and `recalls` (5,405), synced incrementally from Snowflake by `scripts/sync_pinecone.py` (pipeline step `pinecone`). It serves semantic search to the agents, dashboard and MCP tools. On 20 test queries it returned the same top 10 as Snowflake's exact search, with a median of 0.07 s against 0.56 s. Snowflake stays the system of record and the automatic fallback (`VC_VECTOR_STORE=pinecone\|snowflake`) |
 | LLMs | Llama (Groq), Gemini | Groq ✅: `openai/gpt-oss-120b` (planning, drafting) and `openai/gpt-oss-20b` (verifier). Groq retired Llama 3.3 70B on 16 Aug 2026, and gpt-oss-120b is its replacement. Gemini 3.8 Flash and 3.6 Flash are the backup ✅. **Needs `GROQ_API_KEY` in `.env`** |
 | Integration | MCP server | `mcp_server/server.py`, 6 tools ✅ |
@@ -157,6 +172,18 @@ With no API key, drafting falls back to a deterministic template and the verifie
 Tuning history:
 * Spike test: going from thresholds 6 / 2.5 / 1e-3 to 4 / 2.0 / 1e-2 raised coverage from 29% to about 51% when any earlier alert counted.
 * With the stricter rule that an alert must fall within the 24 months before the recall, coverage is 35%.
+
+**Defect Investigator: five test investigations (2 Dec 2026).**
+
+| Alert | Risk | Key finding | Tool calls | Claims verified | Tokens · time |
+|---|---|---|---:|---:|---|
+| Toyota Tacoma | HIGH | Interior door handles break and trap the driver; MY2025 has 49 complaints against 5.3 expected (p = 6×10⁻⁴⁰) | 6 | 6 of 6 | 21K · 49 s |
+| Jeep Wrangler 4xe | MEDIUM | Power loss and mode switching that began after Jeep's own 68C software recall | 6 | 5 of 5 | 23K · 63 s |
+| Honda Prologue | HIGH | Phantom automatic braking; MY2024 elevated (p = 0.004); a similar Mazda recall, 24V349000 | 6 | 6 of 6 | 21K · 65 s |
+| VW ID.4 | HIGH | Unintended acceleration while parking; 75 crashes and 45 injured; MY2023 elevated (p = 2.5×10⁻¹⁰); a similar Hyundai recall, 23V589000 | 7 | 6 of 6 | 24K · 75 s |
+| Hyundai Santa Fe Hybrid | MEDIUM | Loss of propulsion at highway speed; MY2025 has 41 complaints against 14.2 expected; similar Honda and Toyota recalls | 7 | 5 of 5 | 24K · 64 s |
+
+Testing found and fixed four problems: numbers with nothing to cite, a planner that stopped early with a false reason (the guardrail stepped in on three of the five alerts), NHTSA investigations never being checked, and one brief advising owners to disable automatic braking. The main remaining weak point is that the verifier checks whether a claim is supported, not whether its evidence is about the same failure: the VW ID.4 brief cites bulletins about unwanted braking for a defect of unwanted acceleration.
 
 **Known limitations.** Clusters are built on the full history, so cluster membership uses some post-recall information. The spike test itself is strictly causal. Clusters cover about 28% of complaints; the rest is HDBSCAN noise.
 
@@ -199,7 +226,8 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 * Use a recall's affected-population size (POTAFF) to normalise rates.
 * LLM-written cluster labels.
 * Hybrid (keyword + vector) search in Pinecone and a retrieval evaluation (top-5 accuracy on complaints that cite their recall).
-* An Investigator agent that plans its own calls over the tool library, with a Supervisor and a human approval step (in progress).
+* A Supervisor agent and a human approval step on top of the Investigator.
+* A relevance check in the verifier: a claim's evidence must be about the same failure, not only support the wording.
 * CD: CI (lint, unit tests and a dbt parse on every push, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) is in place; next is a `dbt build` against Snowflake and deployment.
 
 ## 7. How to run
@@ -277,7 +305,7 @@ Step timings on an RTX 3060 laptop:
 2. **Model**: walk through [docs/data_model.md](docs/data_model.md) and the dbt lineage (`dbt docs generate && dbt docs serve` in `dbt/vroomcheck`).
 3. **Pipeline**: show [airflow/dags/vroomcheck_dag.py](airflow/dags/vroomcheck_dag.py), then run `scripts/run_pipeline.py --from detect` live.
 4. **Detect**: open *Emerging defects* and pick the Jeep Wrangler cluster. Show the spike chart, the representative complaints and the similar past recalls.
-5. **Explain**: open *Agent Console*, pick the Jeep Wrangler alert and press *Run agents*. Walk through the steps (signal → retrieval → drafting → verifier) with their model, time and tokens, open a citation to show the real complaint behind a claim, then pick the Toyota Tacoma run to show the verifier rejecting a claim and sending the draft back.
+5. **Explain**: open *Agent Console* and press *⭐ Replay the demo run* (the VW ID.4 investigation, replayed from `app/demo_run.json`, so it spends no tokens and doesn't depend on Groq). Walk through how the Investigator chose its tools and why, the guardrail step, and the verified claims; open a citation to show the real complaint, or `F-MODEL-YEARS` for the model-year test. If time allows, run the *Quick brief* live for comparison.
 6. **Check a vehicle**: enter a VIN.
 7. **Prove it**: open *Back-test*, show the lead-time histogram and pick a recall to see its alert timeline. Then run the before vs after queries live in Snowsight from [docs/Vroomcheck_Demo_Worksheet.sql](docs/Vroomcheck_Demo_Worksheet.sql) (model years, a merged event, the four-detector back-test, the overlap and the alert workload).
 8. **Integration**: call the MCP tools from any MCP-compatible client, e.g. `check_vin`.
@@ -290,9 +318,10 @@ dbt/vroomcheck/   dbt project: staging, marts, seeds (component ontology, vehicl
 airflow/          DAG + docker-compose
 mcp_server/       MCP server
 app/              Streamlit dashboard (7 views, including the Agent Console)
-scripts/          local pipeline runner, Pinecone sync, Snowflake migration
+scripts/          local pipeline runner, Pinecone sync, Snowflake migration, demo-run saver, Ask Vroomcheck answer check
 tests/            unit tests (spike causality, ESV26-289 indicator and model years, verifier guardrail, cleaning,
-                  LLM fallback, agent tools, vector store, run log, Snowflake reconnects)
+                  LLM fallback, agent tools, the Investigator loop and guardrails, vector store, run log,
+                  Snowflake reconnects, Ask Vroomcheck test questions)
 docs/             data model, NHTSA field layouts, architecture diagrams, Snowflake setup and demo SQL,
                   presentation deck (v3) and speaker guides
 ```
