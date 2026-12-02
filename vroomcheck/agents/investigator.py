@@ -29,7 +29,7 @@ from langgraph.graph import END, StateGraph
 
 from vroomcheck import config
 from vroomcheck.agents import llm, runlog, tools
-from vroomcheck.agents.graph import _template_draft, route_after_verify, verifier_agent
+from vroomcheck.agents.graph import _template_draft, final_summary, route_after_verify, verifier_agent
 from vroomcheck.services import queries as q
 
 log = logging.getLogger(__name__)
@@ -338,7 +338,7 @@ def verify(state: InvestigationState) -> InvestigationState:
     claims = out["verification"]["claims"]
     rejected = sum(c["verdict"] == "rejected" for c in claims)
     status = "ok"
-    if rejected:
+    if rejected or out["verification"].get("summary", {}).get("verdict") == "rejected":
         status = "retry" if route_after_verify({**state, **out}) == "retry" else "rejected_claims"
     return {**out, "_log": {"agent": "verifier_agent", "tool": None, "input": {"claims": len(claims)},
                             "summary": out["trace"][-1], "status": status}}
@@ -347,10 +347,12 @@ def verify(state: InvestigationState) -> InvestigationState:
 def publish(state: InvestigationState) -> InvestigationState:
     d, v, a = state["draft"], state["verification"], state["alert"]
     verified = [x for x in v["claims"] if x["verdict"] == "verified"]
+    summary, summary_replaced = final_summary(d, v)     # never publish an unverified summary
     brief = {
         "run_id": state["run_id"], "agent": "investigator", "cluster_id": state["cluster_id"],
         "vehicle": f"{a['min_model_year']}-{a['max_model_year']} {a['make']} {a['model']}", "status": a["status"],
-        "title": d.get("title"), "risk_level": d.get("risk_level"), "summary": d.get("summary"),
+        "title": d.get("title"), "risk_level": d.get("risk_level"), "summary": summary,
+        "summary_replaced": summary_replaced,
         "component": d.get("component"), "affected_model_years": d.get("affected_model_years"),
         "severity": d.get("severity"),
         "claims": [{"text": x["text"], "citations": x["citations"]} for x in verified],

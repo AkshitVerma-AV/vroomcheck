@@ -216,13 +216,31 @@ otherwise "unsupported".
 Return JSON: {"results": [{"index": int, "verdict": "supported"|"unsupported", "reason": string}]}"""
 
 
-_VERIFIER_FIELDS = ("type", "text", "date", "opened", "closed", "status", "recall", "makes",
-                    "model_year", "component", "consequence")
+_VERIFIER_FIELDS = ("type", "text", "subject", "date", "opened", "closed", "status", "recall", "led_to_recall",
+                    "makes", "model_year", "component", "consequence")
 
 
 def _verifier_record(e: dict) -> dict:
     """The parts of an evidence record the verifier needs to check a claim (skips empty and scoring fields)."""
-    return {k: e[k] for k in _VERIFIER_FIELDS if e.get(k) not in (None, "", "None", "nan")}
+    rec = {k: e[k] for k in _VERIFIER_FIELDS if e.get(k) not in (None, "", "None", "nan")}
+    if e.get("type") == "investigation" and "status" not in rec:
+        # the Investigator's tool records carry dates but no status: derive it, worded as in the quick brief
+        rec["status"] = "closed" if _date(e.get("closed")) else "open"
+        rec["status_detail"] = investigation_status(e.get("opened"), e.get("closed"),
+                                                    e.get("recall") or e.get("led_to_recall"))
+    return rec
+
+
+def final_summary(draft: dict, verification: dict) -> tuple[str | None, str | None]:
+    """The summary to publish, and why it was replaced (None if it was not).
+
+    An unverified summary is never published: after the last attempt it is rebuilt from the verified
+    claims. Shared by the quick brief and the Investigator so both publish steps follow the same rule."""
+    if verification.get("summary", {}).get("verdict") != "rejected":
+        return draft.get("summary"), None
+    verified = [x for x in verification.get("claims", []) if x["verdict"] == "verified"]
+    rebuilt = " ".join(x["text"] for x in verified[:2]) or "No claim could be verified against the cited evidence."
+    return rebuilt, verification["summary"]["reason"]
 
 
 def verifier_agent(state: BriefState) -> BriefState:
@@ -298,12 +316,7 @@ def route_after_verify(state: BriefState) -> str:
 def publish(state: BriefState) -> BriefState:
     d, v, c = state["draft"], state["verification"], state["cluster"]
     verified = [x for x in v["claims"] if x["verdict"] == "verified"]
-    summary, summary_replaced = d.get("summary"), None
-    if v.get("summary", {}).get("verdict") == "rejected":
-        # never publish an unverified summary: rebuild it from the verified claims instead
-        summary_replaced = v["summary"]["reason"]
-        summary = (" ".join(x["text"] for x in verified[:2])
-                   or "No claim could be verified against the cited evidence.")
+    summary, summary_replaced = final_summary(d, v)
     brief = {
         "run_id": state.get("run_id"),
         "cluster_id": state["cluster_id"],

@@ -195,6 +195,47 @@ def test_unsupported_summary_is_retried_then_replaced(monkeypatch):
     assert "active" not in brief["summary"] and brief["summary_replaced"]
 
 
+def test_verifier_record_derives_status_for_investigator_records():
+    """The Investigator's tool records carry dates and led_to_recall but no status; the verifier still gets one."""
+    closed = graph._verifier_record({"type": "investigation", "opened": "2026-03-06", "closed": "2026-08-04",
+                                     "led_to_recall": None, "subject": "All wheel drive allegation",
+                                     "text": "Summary of the probe", "similarity": 0.4})
+    assert closed["status"] == "closed"
+    assert closed["status_detail"] == "Opened 2026-03-06; closed 2026-08-04 without a recall."
+    assert closed["subject"] == "All wheel drive allegation" and "similarity" not in closed
+
+    led = graph._verifier_record({"type": "investigation", "opened": "2024-01-10", "closed": "2024-09-01",
+                                  "led_to_recall": "R-24V500000", "text": "x"})
+    assert led["led_to_recall"] == "R-24V500000" and led["status_detail"].endswith("led to recall R-24V500000.")
+
+    still_open = graph._verifier_record({"type": "investigation", "opened": "2026-05-01", "closed": None, "text": "x"})
+    assert still_open["status"] == "open" and still_open["status_detail"] == "Opened 2026-05-01; still open."
+
+    quick = graph._verifier_record({"type": "investigation", "status": "closed", "closed": "2026-08-04", "text": "x"})
+    assert quick["status"] == "closed" and "status_detail" not in quick      # quick-brief records keep theirs
+
+
+def test_investigator_publish_never_publishes_unverified_summary(monkeypatch):
+    from vroomcheck.agents import investigator as inv
+
+    saved = {}
+    monkeypatch.setattr(inv.q, "save_brief", lambda cid, b: saved.update(b))
+    state = {
+        "run_id": "investigate-test", "cluster_id": "ACURA__MDX__000",
+        "alert": {"min_model_year": 2022, "max_model_year": 2023, "make": "ACURA", "model": "MDX",
+                  "status": "EMERGING"},
+        "draft": {"title": "t", "summary": "The issue is under active NHTSA investigation.", "claims": []},
+        "verification": {"claims": [{"text": "The transfer-case shaft shears.", "citations": ["C-1"],
+                                     "verdict": "verified", "reason": "ok"}],
+                         "reject_rate": 0.0,
+                         "summary": {"verdict": "rejected", "reason": "DP26001 is closed"}},
+        "evidence": {}, "findings": {}, "history": [], "tool_calls": 0, "attempts": 2,
+    }
+    brief = inv.publish(state)["brief"]
+    assert brief["summary"] == "The transfer-case shaft shears."
+    assert brief["summary_replaced"] == "DP26001 is closed" and saved["summary"] == brief["summary"]
+
+
 def test_graph_retries_when_too_many_claims_rejected():
     assert graph.route_after_verify({"verification": {"reject_rate": 0.6}, "attempts": 1}) == "retry"
     assert graph.route_after_verify({"verification": {"reject_rate": 0.6}, "attempts": 2}) == "publish"
