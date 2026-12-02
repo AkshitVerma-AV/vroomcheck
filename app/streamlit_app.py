@@ -1,6 +1,7 @@
 """Vroomcheck dashboard.   streamlit run app/streamlit_app.py"""
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -24,7 +25,8 @@ def cached(fn_name: str, *args, **kw):
 st.sidebar.title("Vroomcheck")
 st.sidebar.caption("Early warning for vehicle safety defects hidden in public complaint data")
 page = st.sidebar.radio("View", ["Emerging defects", "Check a vehicle (VIN)", "Back-test",
-                                 "Paper method (ESV26-289)", "Search complaints", "Data & pipeline"])
+                                 "Paper method (ESV26-289)", "Search complaints", "Data & pipeline",
+                                 "Agent Console"])
 st.sidebar.markdown(f"**LLM:** `{llm.model_name('draft')}` · verifier `{llm.model_name('verify')}` "
                     f"({llm.active_provider()})")
 
@@ -222,6 +224,108 @@ elif page == "Paper method (ESV26-289)":
         st.dataframe(acc, hide_index=True, use_container_width=True)
         st.caption("Scored against the model years each matched recall actually covers (MY2015+). "
                    "precision = share of named years the recall covers; recall = share of the recall's years named.")
+
+elif page == "Agent Console":
+    st.header("Agent Console")
+    st.caption("Run the AI agents on an alert and follow every step: what each agent did, "
+               "which model or tool it used, how long it took and what it cost.")
+
+    AGENT_INFO = {   # one colour and plain-English name per agent
+        "signal_agent":    ("🔵", "Signal agent", "Collects the alert's statistics and key complaints"),
+        "retrieval_agent": ("🟣", "Retrieval agent", "Finds similar past recalls, bulletins and investigations"),
+        "drafting_agent":  ("🟠", "Drafting agent", "Writes the brief, citing evidence for every claim"),
+        "verifier_agent":  ("🟢", "Verifier agent", "Checks each claim against its cited evidence"),
+        "publish":         ("⚫", "Publish", "Saves the verified brief"),
+    }
+    STATUS_ICON = {"ok": "✅", "retry": "⚠️", "rejected_claims": "🟡", "bad_input": "❌", "error": "❌"}
+
+    # ---- top: choose an alert, run the agents or pick a past run
+    alerts = cached("list_alerts", "EMERGING", None, 100)
+    labels = {r.cluster_id: f"{r.make.title()} {r.model.title()} · {str(r.top_component).title()} "
+                            f"({int(r.size)} complaints)" for r in alerts.itertuples()}
+    cid = st.selectbox("Alert", list(labels), format_func=labels.get)
+
+    if st.button("▶ Run agents", type="primary"):
+        from vroomcheck.agents.graph import generate_brief
+        with st.spinner("Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
+            st.session_state["console_run"] = generate_brief(cid)["run_id"]
+
+    runs = q.list_runs(cid)
+    if runs.empty:
+        st.info("No agent runs yet for this alert. Press **Run agents** to start one.")
+        st.stop()
+    run_labels = {r.run_id: f"{r.started_at:%d %b %Y %H:%M} · {int(r.steps)} steps · "
+                            f"{int(r.tokens):,} tokens · {r.seconds:.0f} s" for r in runs.itertuples()}
+    ids = list(run_labels)
+    default = ids.index(st.session_state["console_run"]) if st.session_state.get("console_run") in ids else 0
+    run_id = st.selectbox("Run", ids, index=default, format_func=run_labels.get,
+                          help="Past runs replay instantly and spend no LLM tokens.")
+    steps = q.run_steps(run_id)
+
+    # ---- middle: run totals and step timeline
+    t1, t2, t3, t4 = st.columns(4)
+    t1.metric("Steps", len(steps))
+    t2.metric("Tokens", f"{int(steps.tokens_in.sum() + steps.tokens_out.sum()):,}")
+    t3.metric("Time", f"{steps.seconds.sum():.1f} s")
+    t4.metric("Verifier retries", int((steps.status == "retry").sum()))
+
+    left, right = st.columns([1, 1])
+    with left:
+        st.subheader("What the agents did")
+        for s in steps.itertuples():
+            dot, name, purpose = AGENT_INFO.get(s.agent, ("⚪", s.agent, ""))
+            title = f"{STATUS_ICON.get(s.status, '•')} {dot} **{s.step}. {name}** · `{s.tool}` · {s.seconds:.1f} s"
+            with st.expander(title, expanded=s.status not in ("ok",)):
+                st.caption(purpose)
+                summary, error, raw_input = (v if isinstance(v, str) else "" for v in
+                                             (s.output_summary, s.error, s.input))   # empty cells arrive as NaN
+                if summary:
+                    st.write(summary.split(": ", 1)[-1])
+                if s.tokens_in or s.tokens_out:
+                    st.caption(f"{int(s.tokens_in):,} tokens in · {int(s.tokens_out):,} tokens out")
+                if s.status == "retry":
+                    st.warning("The verifier rejected too many claims and sent the draft back to be rewritten.")
+                if error:
+                    st.error(error)
+                inp = json.loads(raw_input) if raw_input else {}
+                if inp:
+                    st.caption("Input: " + " · ".join(f"{k} = {v}" for k, v in inp.items()))
+
+    # ---- right: the brief (ML.BRIEFS keeps the latest brief for each alert)
+    with right:
+        st.subheader("The brief")
+        brief = q.load_brief(cid)
+        if not brief:
+            st.caption("No brief saved for this alert yet.")
+        else:
+            if brief.get("run_id") and brief["run_id"] != run_id:
+                st.caption("This is the latest brief for the alert; it came from a newer run than the one selected.")
+            ev = brief.get("evidence", {})
+            st.markdown(f"#### {brief.get('title')}")
+            risk = str(brief.get("risk_level") or "unknown").upper()
+            colour = {"HIGH": "red", "MEDIUM": "orange", "LOW": "green"}.get(risk, "gray")
+            st.markdown(f"Risk level: :{colour}-badge[{risk}]")     # a badge never gets cut off like a metric
+            r2, r3 = st.columns(2)
+            r2.metric("Verified claims", len(brief.get("claims", [])))
+            r3.metric("Rejected", len(brief.get("rejected_claims", [])))
+            st.write(brief.get("summary"))
+            for cl in brief.get("claims", []):
+                st.success(cl["text"], icon="✅")
+                cites = cl.get("citations", [])[:6]
+                for row in range(0, len(cites), 2):               # two citation buttons per row stay readable
+                    for col, cit in zip(st.columns(2), cites[row:row + 2]):
+                        with col.popover(cit, width="stretch"):
+                            e = ev.get(cit, {})
+                            facts = [f"{k.replace('_', ' ')}: {v}" for k, v in e.items()
+                                     if k not in ("text", "selected_as") and str(v) not in ("", "None", "False", "0")]
+                            st.caption(" · ".join(facts))
+                            st.write(e.get("text") or "No text stored for this record.")
+            for r in brief.get("rejected_claims", []):
+                st.markdown(f"<div style='color:#888'>✖ {r['text']}<br>"
+                            f"<small><i>Verifier: {r['reason']}</i></small></div>", unsafe_allow_html=True)
+            if brief.get("recommended_action"):
+                st.info(f"**Recommended action:** {brief['recommended_action']}")
+            st.caption(f"Written by `{brief.get('generated_by')}` · checked by `{brief.get('verified_by')}`")
 
 elif page == "Search complaints":
     st.header("Semantic search over owner narratives")

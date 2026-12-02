@@ -340,3 +340,24 @@ def save_brief(cluster_id: str, brief: dict) -> None:
                        when not matched then insert (cluster_id, brief, saved_at)
                                              values (s.cluster_id, s.brief, current_timestamp())""",
                     [cluster_id, json.dumps(brief, default=str)])
+
+
+# ------------------------------------------------------------------ agent runs (Agent Console)
+def list_runs(cluster_id: str, limit: int = 20) -> pd.DataFrame:
+    """Past agent runs for one alert, newest first, with their total tokens and seconds."""
+    with ro() as con:
+        return con.execute(f"""
+            select run_id, min(created_at) as started_at, count(*) as steps,
+                   sum(tokens_in + tokens_out) as tokens, round(sum(seconds), 1) as seconds
+            from ml.agent_runs
+            where run_id in (select run_id from ml.agent_runs
+                             where step = 1 and input:cluster_id::string = ?)
+            group by run_id order by started_at desc limit {int(limit)}""", [cluster_id]).df()
+
+
+def run_steps(run_id: str) -> pd.DataFrame:
+    """Every logged step of one agent run, in order."""
+    with ro() as con:
+        return con.execute("""select step, agent, tool, input, output_summary, tokens_in, tokens_out,
+                                     seconds, status, error, created_at
+                              from ml.agent_runs where run_id = ? order by step""", [run_id]).df()
