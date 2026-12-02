@@ -48,6 +48,7 @@ def world(monkeypatch):
     monkeypatch.setattr(llm, "active_provider", lambda: "groq")
     monkeypatch.setattr(llm, "take_usage", lambda: (100, 20))
     monkeypatch.setattr(inv, "_GRAPH", None)
+    monkeypatch.setattr(config, "INVESTIGATOR_MIN_TOOL_CALLS", 0)   # tests of the guardrail switch it on
     return steps
 
 
@@ -220,3 +221,16 @@ def test_statistics_and_findings_are_citable_evidence(world, monkeypatch):
     assert "elevated years [2025]" in ev["F-MODEL-YEARS"]["text"]
     assert "1 injured" in ev["F-HARM"]["text"] and ev["F-HARM"]["type"] == "finding"
     assert '"A-ALERT"' in writer_saw[0] and '"F-HARM"' in writer_saw[0]
+
+
+def test_guardrail_keeps_a_planner_from_stopping_before_the_basic_checks(world, monkeypatch):
+    """In testing the planner claimed 'all questions addressed' without calling a tool. Below the minimum,
+    the guardrail runs the next untried check itself; the planner's own choices resume afterwards."""
+    monkeypatch.setattr(config, "INVESTIGATOR_MIN_TOOL_CALLS", 3)
+    script_llm(monkeypatch, [{"action": "finish", "reason": "all open questions addressed"}] * 4)
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    tools_run = [s["tool"] for s in brief["investigation"]]
+    assert tools_run[:3] == ["affected_model_years", "harm_counts", "similar_recalls"]   # guardrail, in order
+    guarded = [s for s in world if s.get("status") == "guardrail"]
+    assert len(guarded) == 3 and "all open questions addressed" in guarded[0]["output_summary"]
+    assert tools_run[3:] == []          # minimum reached: the planner's next finish is accepted

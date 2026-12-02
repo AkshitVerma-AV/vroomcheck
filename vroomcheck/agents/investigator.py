@@ -47,11 +47,15 @@ QUESTIONS = [
     ("how severe it is (crashes, fires, injuries, deaths)", {"harm_counts"}),
     ("whether similar defects were recalled before, by any manufacturer", {"similar_recalls"}),
     ("whether the manufacturer issued service bulletins, or NHTSA opened an investigation",
-     {"related_tsbs", "related_investigations"}),
+     {"related_investigations", "related_tsbs"}),
     ("whether this vehicle's complaint share for the component is rising against the fleet", {"p_score_history"}),
     ("what else owners report beyond the typical complaints (conditions, mileage, model years)",
      {"search_complaints"}),
 ]
+# The call the guardrail makes for a question the planner tried to skip (first tool of the question).
+_GUARDRAIL_TOOL = {"which model years": "affected_model_years", "how severe": "harm_counts",
+                   "whether similar": "similar_recalls", "whether the manufacturer": "related_investigations",
+                   "whether this vehicle": "p_score_history", "what else owners": "search_complaints"}
 EVIDENCE_TEXT_CHARS = 300   # per record, in the writer's prompt
 
 
@@ -217,7 +221,8 @@ def start(state: InvestigationState) -> InvestigationState:
         f"Vroomcheck alert {cid}: {alert['size']} complaints about {alert['top_component']} on "
         f"{alert['min_model_year']}-{alert['max_model_year']} {alert['make']} {alert['model']}; "
         f"{alert['n_crash']} crashes, {alert['n_fire']} fires, {alert['n_injured']} injured, {alert['n_deaths']} deaths; "
-        f"status {alert['status']}; spike from {alert['first_spike_month']} to {alert['last_spike_month']}. "
+        f"status {alert['status']}; spike from {str(alert['first_spike_month'])[:7]} to "
+        f"{str(alert['last_spike_month'])[:7]}. "
         f"Complaints by month: {by_month}.")}
     msg = f"investigator: {alert['min_model_year']}-{alert['max_model_year']} {alert['make']} {alert['model']}, " \
           f"{alert['size']} complaints about {alert['top_component']}, {len(evidence) - 1} typical complaints read"
@@ -245,11 +250,33 @@ Reply with JSON only:
  "reason": "<one sentence: what you need and why this tool>"}"""
 
 
+def _open_list(history: list[dict]) -> list[str]:
+    """The investigation questions no tool call has been tried for yet (a failed call counts as tried)."""
+    tried = {h["tool"] for h in history}
+    return [f"- {text} (tools: {', '.join(sorted(names))})" for text, names in QUESTIONS if not names & tried]
+
+
+def _guardrail_call(history: list[dict], alert: dict) -> tuple[str, str, dict] | None:
+    """The first untried question, and a standard call that answers it from the alert's own details."""
+    tried = {h["tool"] for h in history}
+    for text, names in QUESTIONS:
+        if names & tried:
+            continue
+        tool = next(v for k, v in _GUARDRAIL_TOOL.items() if text.startswith(k))
+        cid, mk, md = alert["cluster_id"], alert["make"], alert["model"]
+        y0, y1 = int(alert["min_model_year"]), int(alert["max_model_year"])
+        args = {"affected_model_years": {"cluster_id": cid}, "harm_counts": {"cluster_id": cid},
+                "similar_recalls": {"cluster_id": cid},
+                "related_investigations": {"make": mk, "model": md, "year_from": y0, "year_to": y1},
+                "p_score_history": {"make": mk, "model": md, "component": alert["top_component"]},
+                "search_complaints": {"query": str(alert.get("keywords") or alert["top_component"]),
+                                      "make": mk, "model": md}}[tool]
+        return text, tool, args
+    return None
+
+
 def _open_questions(history: list[dict]) -> str:
-    """The investigation questions no successful tool call has answered yet."""
-    done = {h["tool"] for h in history if not str(h["result"]).startswith("ERROR")}
-    open_ = [f"- {text} (tools: {', '.join(sorted(names))})" for text, names in QUESTIONS if not names & done]
-    return "\n".join(open_) or "none: every question has been looked into"
+    return "\n".join(_open_list(history)) or "none: every question has been looked into"
 
 
 def _limit_reached(state: InvestigationState) -> str | None:
@@ -311,6 +338,15 @@ def plan(state: InvestigationState) -> InvestigationState:
     elif action != "call_tool":
         action, tool, args = "finish", None, {}
     d = {"action": action, "tool": tool, "args": args, "reason": reason}
+    guard = _guardrail_call(state["history"], state["alert"]) if action == "finish" and not revising else None
+    if guard and state["tool_calls"] < config.INVESTIGATOR_MIN_TOOL_CALLS:
+        # The planner wanted to stop before trying the basic checks (in testing it claimed "all questions
+        # addressed" without calling a tool). The guardrail runs the next untried check instead.
+        question, tool, args = guard
+        action, status = "call_tool", "guardrail"
+        reason = (f"Guardrail: the planner tried to stop after {state['tool_calls']} tool call(s) without checking "
+                  f"{question}, so {tool} runs next. The planner said: {reason}")[:400]
+        d = {"action": action, "tool": tool, "args": args, "reason": reason}
     summary = (f"call {tool}: {reason}" if action == "call_tool" else f"finish: {reason}")
     done = "planner judged the evidence sufficient" if not revising else state.get("stop_reason")
     return {"decision": d, "stop_reason": None if action == "call_tool" else done,
