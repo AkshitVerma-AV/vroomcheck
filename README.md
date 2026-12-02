@@ -29,6 +29,7 @@ Statistics detect, AI explains, and a verifier checks every claim.
 | ML | `VEHICLE_COMPONENT_INDICATOR` / `INDICATOR_EVENTS` (ESV26-289) | 520,629 / 2,518 |
 
 Freshness: latest complaint received 2026-10-19, latest recall 2026-10-14.
+Pinecone index `vroomcheck` (serverless, AWS us-east-1): 351,157 complaint vectors and the 5,405 in-scope recall vectors, in sync with Snowflake (checked 1 Dec 2026).
 Stored in Snowflake: about 1.2 GB (RAW 382 MB, MARTS 216 MB, ML 559 MB). Raw downloads are 3.8 GB.
 
 ## 2. Data sources and how they are collected
@@ -75,7 +76,9 @@ flowchart LR
   end
   subgraph AI[AI engineering]
     C --> D[Detect<br/>MiniLM embeddings<br/>HDBSCAN per vehicle line<br/>causal Poisson spike test<br/>recall matching]
+    D --> P[(Pinecone<br/>vector index)]
     D --> E[Agents · LangGraph<br/>signal → retrieval RAG →<br/>drafting LLM → verifier]
+    P --> E
     E --> F[Deliver<br/>Streamlit dashboard<br/>MCP server · VIN check]
     C --> E
     C --> F
@@ -98,11 +101,17 @@ flowchart LR
 
 **Agents (`vroomcheck/agents/graph.py`, LangGraph)**
 1. `signal_agent` pulls cluster statistics plus the most representative and most harmful complaints.
-2. `retrieval_agent` (RAG) finds the most similar past recalls from any manufacturer, plus recalls, TSBs and investigations on the same vehicle line.
-3. `drafting_agent` has Llama 3.3 70B (via Groq) or Gemini write a JSON brief in which every claim cites typed IDs (`C-`, `R-`, `T-`, `I-`).
-4. `verifier_agent` is the guardrail. It rejects claims whose IDs are missing or unknown, and claims the LLM judge finds unsupported. If more than 30% of claims are rejected, the graph loops back to drafting (at most 2 attempts). Only verified claims are published.
+2. `retrieval_agent` (RAG) asks Pinecone for the most similar past recalls from any manufacturer, then reads the full records from Snowflake by ID. It also adds recalls, TSBs and investigations on the same vehicle line.
+3. `drafting_agent` has `openai/gpt-oss-120b` (via Groq) write a JSON brief in which every claim cites typed IDs (`C-`, `R-`, `T-`, `I-`).
+4. `verifier_agent` is the guardrail. It rejects claims whose IDs are missing or unknown, and claims the LLM judge (`openai/gpt-oss-20b`) finds unsupported. If more than 30% of claims are rejected, the graph loops back to drafting with the verifier's reasons (at most 2 attempts). Only verified claims are published.
 
 With no API key, drafting falls back to a deterministic template and the verifier still runs.
+
+**Models (`vroomcheck/agents/llm.py`).** Each role has its own model: planning and drafting use `openai/gpt-oss-120b`, verifying uses the faster `openai/gpt-oss-20b`. Groq counts rate limits per model, so the split roughly doubles the free daily budget. On a rate limit the client waits briefly, then falls back to the other Groq model, then Gemini 3.8 Flash and Gemini 3.6 Flash. Any role can be pointed at another model with `VC_MODEL_<ROLE>=provider:model`. A brief takes about 13K tokens and 10 to 25 seconds.
+
+**Tool library (`vroomcheck/agents/tools.py`).** Seven read-only tools for the Investigator agent and LLM function calling: `search_complaints`, `similar_recalls`, `p_score_history`, `affected_model_years`, `related_tsbs`, `related_investigations` and `harm_counts`. Inputs are validated, results are capped at 20 rows and 300 characters of text, and every record comes back with its citation ID.
+
+**Guardrails and audit.** Agent queries run as the read-only Snowflake role `VROOMCHECK_READER`: it can read MARTS and ML and write only briefs and run logs, so no agent or tool can change or delete warehouse data. Every step (agent, model or tool, tokens, seconds, status) is logged to `ML.AGENT_RUNS` under the run ID printed on the brief.
 
 ## 5. Tech stack
 
@@ -112,9 +121,9 @@ With no API key, drafting falls back to a deterministic template and the verifie
 | Warehouse | Snowflake, Iceberg | Snowflake ✅: RAW, REF, STAGING, MARTS, ML and ML_BEFORE in database `VROOMCHECK`, X-Small warehouse `VROOMCHECK_WH` (`VC_BACKEND=snowflake`, the default). A local DuckDB target is kept only for offline dbt development |
 | Transform | dbt Core | dbt Core 1.12 with dbt-snowflake: 18 models (4 staging views, 14 mart tables), 5 seeds, 64 tests ✅ |
 | Embeddings | sentence-transformers, HDBSCAN | sentence-transformers 6.2 + scikit-learn HDBSCAN ✅ |
-| Agents and RAG | LangGraph | LangGraph 1.2, with RAG via Snowflake `VECTOR(FLOAT, 384)` and `VECTOR_COSINE_SIMILARITY` ✅ |
-| Vector database | Pinecone | In progress: a serverless Pinecone index (384-d, cosine) with `complaints` and `recalls` namespaces, synced from Snowflake after the embed step, serves semantic retrieval to the agents, dashboard search and MCP tools. Snowflake stays the system of record and the fallback (`VC_VECTOR_STORE=pinecone\|snowflake`) |
-| LLMs | Llama (Groq), Gemini | Groq and Gemini clients ✅. **Needs `GROQ_API_KEY` in `.env`** |
+| Agents and RAG | LangGraph | LangGraph 1.2 ✅: signal → retrieval → drafting → verifier graph, a 7-tool library, the read-only `VROOMCHECK_READER` role and the `ML.AGENT_RUNS` run log. RAG retrieves from Pinecone, then reads the records from Snowflake by ID |
+| Vector database | Pinecone | Pinecone ✅: serverless index `vroomcheck` (384-d, cosine) with namespaces `complaints` (351,157) and `recalls` (5,405), synced incrementally from Snowflake by `scripts/sync_pinecone.py` (pipeline step `pinecone`). It serves semantic search to the agents, dashboard and MCP tools. On 20 test queries it returned the same top 10 as Snowflake's exact search, with a median of 0.07 s against 0.56 s. Snowflake stays the system of record and the automatic fallback (`VC_VECTOR_STORE=pinecone\|snowflake`) |
+| LLMs | Llama (Groq), Gemini | Groq ✅: `openai/gpt-oss-120b` (planning, drafting) and `openai/gpt-oss-20b` (verifier). Groq retired Llama 3.3 70B on 16 Aug 2026, and gpt-oss-120b is its replacement. Gemini 3.8 Flash and 3.6 Flash are the backup ✅. **Needs `GROQ_API_KEY` in `.env`** |
 | Integration | MCP server | `mcp_server/server.py`, 6 tools ✅ |
 | Interface | Streamlit | `app/streamlit_app.py`, 6 views ✅ |
 
@@ -186,8 +195,8 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 * Rolling (time-sliced) re-clustering to remove the post-recall leakage above.
 * Use a recall's affected-population size (POTAFF) to normalise rates.
 * LLM-written cluster labels.
-* Pinecone as the vector database for retrieval, with metadata filters, hybrid (keyword + vector) search and a retrieval evaluation (top-5 accuracy on complaints that cite their recall).
-* An agentic investigator that chooses its own retrieval tools, with a human approval step.
+* Hybrid (keyword + vector) search in Pinecone and a retrieval evaluation (top-5 accuracy on complaints that cite their recall).
+* An Investigator agent that plans its own calls over the tool library, with a Supervisor and a human approval step (in progress).
 * CI/CD: dbt build and unit tests on every push.
 
 ## 7. How to run
@@ -196,16 +205,19 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
 # optional GPU: .venv/Scripts/python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
-cp .env.example .env            # add GROQ_API_KEY for LLM briefs
+cp .env.example .env            # add GROQ_API_KEY for LLM briefs; GEMINI_API_KEY and PINECONE_API_KEY are optional
 .venv/Scripts/python scripts/run_pipeline.py              # full pipeline, ~25 min on GPU
 .venv/Scripts/python scripts/run_pipeline.py --from detect # re-score only
 .venv/Scripts/streamlit run app/streamlit_app.py           # dashboard at http://localhost:8501
 .venv/Scripts/python -m pytest -q tests                    # unit tests
+.venv/Scripts/python scripts/sync_pinecone.py --check     # compare Pinecone with Snowflake (the pipeline syncs new vectors itself)
 ```
+
+Without `PINECONE_API_KEY`, semantic search uses Snowflake's `VECTOR_COSINE_SIMILARITY` instead, with the same results.
 
 On macOS or Linux, use `.venv/bin/` in place of `.venv/Scripts/` (for example `.venv/bin/streamlit run app/streamlit_app.py`).
 
-**Setting up Snowflake.** In a new Snowflake account, run [docs/Vroomcheck_New_Account_Setup.sql](docs/Vroomcheck_New_Account_Setup.sql) in a Snowsight worksheet as ACCOUNTADMIN. It creates the X-Small warehouse `VROOMCHECK_WH` (auto-suspend after 60 s), the `VROOMCHECK` database, the `TRANSFORMER` role, the `RAW` schema and the key-pair service user `VROOMCHECK_DBT`. Then set these in `.env`:
+**Setting up Snowflake.** In a new Snowflake account, run [docs/Vroomcheck_New_Account_Setup.sql](docs/Vroomcheck_New_Account_Setup.sql) in a Snowsight worksheet as ACCOUNTADMIN. It creates the X-Small warehouse `VROOMCHECK_WH` (auto-suspend after 60 s), the `VROOMCHECK` database, the `TRANSFORMER` role, the `RAW` schema, the key-pair service user `VROOMCHECK_DBT` and the read-only agent role `VROOMCHECK_READER`. Then set these in `.env`:
 
 ```bash
 SNOWFLAKE_ACCOUNT=<orgname-accountname>
@@ -262,7 +274,7 @@ Step timings on an RTX 3060 laptop:
 2. **Model**: walk through [docs/data_model.md](docs/data_model.md) and the dbt lineage (`dbt docs generate && dbt docs serve` in `dbt/vroomcheck`).
 3. **Pipeline**: show [airflow/dags/vroomcheck_dag.py](airflow/dags/vroomcheck_dag.py), then run `scripts/run_pipeline.py --from detect` live.
 4. **Detect**: open *Emerging defects* and pick the Jeep Wrangler cluster. Show the spike chart, the representative complaints and the similar past recalls.
-5. **Explain**: click *Generate brief*. Show the agent trace, the cited evidence and the rejected claims.
+5. **Explain**: click *Generate brief*. Show the agent trace, the cited evidence, the rejected claims and the run's steps in `ML.AGENT_RUNS`.
 6. **Check a vehicle**: enter a VIN.
 7. **Prove it**: open *Back-test*, show the lead-time histogram and pick a recall to see its alert timeline. Then run the before vs after queries live in Snowsight from [docs/Vroomcheck_Demo_Worksheet.sql](docs/Vroomcheck_Demo_Worksheet.sql) (model years, a merged event, the four-detector back-test, the overlap and the alert workload).
 8. **Integration**: call the MCP tools from any MCP-compatible client, e.g. `check_vin`.
@@ -275,8 +287,9 @@ dbt/vroomcheck/   dbt project: staging, marts, seeds (component ontology, vehicl
 airflow/          DAG + docker-compose
 mcp_server/       MCP server
 app/              Streamlit dashboard
-scripts/          local pipeline runner
-tests/            unit tests (spike causality, ESV26-289 indicator and model years, verifier guardrail, cleaning)
+scripts/          local pipeline runner, Pinecone sync, Snowflake migration
+tests/            unit tests (spike causality, ESV26-289 indicator and model years, verifier guardrail, cleaning,
+                  LLM fallback, agent tools, vector store, run log, Snowflake reconnects)
 docs/             data model, NHTSA field layouts, architecture diagrams, Snowflake setup and demo SQL,
                   presentation deck (v3) and speaker guides
 ```
