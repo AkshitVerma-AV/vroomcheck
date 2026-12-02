@@ -351,7 +351,7 @@ else:
       subgraph cluster_de { label="DATA ENGINEERING"; style=dashed;
         src [label="NHTSA flat files\\ncomplaints · recalls\\ninvestigations · TSBs"];
         ing [label="Ingest (Python)\\nETag-incremental download\\nraw load + DQ gate"];
-        wh  [label="Warehouse (DuckDB / Snowflake)\\ndbt: staging → marts\\ncomponent ontology"]; }
+        wh  [label="Snowflake warehouse\\nRAW · STAGING · MARTS · ML\\ndbt: staging → marts"]; }
       subgraph cluster_ai { label="AI ENGINEERING"; style=dashed;
         det [label="Detect\\nMiniLM embeddings\\nHDBSCAN clusters\\nPoisson spike test\\nESV26-289 indicator"];
         ag  [label="Agents (LangGraph)\\nsignal → RAG → draft\\n→ verifier guardrail"];
