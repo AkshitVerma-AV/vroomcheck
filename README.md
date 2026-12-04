@@ -257,7 +257,7 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 * Hybrid (keyword + vector) search in Pinecone and a retrieval evaluation (top-5 accuracy on complaints that cite their recall).
 * Return more recall candidates (8–10) and let the planner compare their causes with the complaints, for the recalls still missed.
 * Show the newest *approved* brief as the published one when a newer draft is waiting, and let the Supervisor skip approved alerts until new complaints arrive.
-* CD: CI (lint, unit tests and a dbt parse on every push, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) is in place; next is a `dbt build` against Snowflake and deployment.
+* Hosting the dashboard (CI and CD for the warehouse models and the Airflow image are in place; see *Continuous deployment* below).
 
 ## 7. How to run
 
@@ -336,6 +336,29 @@ The DAG starts **paused**, so nothing runs until you switch it on. Turn on the `
 * the project's packages live in their own virtualenv inside the image, so they can't break Airflow's dependencies
 
 Each run brings in the complaints, recalls, bulletins and investigations NHTSA published since the last one (NHTSA's files trail by a day or two), re-clusters with stable IDs, re-scores the alerts, and sends at most 5 new investigations a day to the Review queue.
+
+**Continuous deployment (CD).** CI ([`ci.yml`](.github/workflows/ci.yml)) checks every push: lint, the unit tests and a `dbt parse`. Two CD workflows then ship what reaches `main`:
+
+| Workflow | On a merge into `main` | On a push to `Ethan` | Needs |
+|---|---|---|---|
+| [`cd-dbt.yml`](.github/workflows/cd-dbt.yml) (when files under `dbt/` change) | `dbt build --target snowflake`: seeds, the 18 models and the 64 tests, in Snowflake | `dbt debug` and `dbt compile` only: checks the login and the SQL, builds nothing | Three repository secrets (below) |
+| [`cd-images.yml`](.github/workflows/cd-images.yml) (when the Airflow image's files change) | Builds the Airflow image and pushes it to `ghcr.io/<owner>/vroomcheck-airflow` (`latest` and the commit) | Builds it only, to check it still builds | Nothing: GitHub's built-in token |
+
+Both also have a *Run workflow* button on `main`. Snowflake deploys run one at a time, so two quick merges never rebuild the same tables in parallel. `cd-dbt.yml` rebuilds the models, not the ML layer: clusters and alerts catch up at the next pipeline run.
+
+To switch on the dbt deploy, the repository owner adds three secrets under *Settings → Secrets and variables → Actions*: `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` and `SNOWFLAKE_PRIVATE_KEY` (the whole private key file, including the BEGIN and END lines). Until then the workflow skips its steps with a notice instead of failing. Use a key made only for CD, never a teammate's own key: the owner generates it and keeps the private half in GitHub, and a Snowflake admin registers the public half on a CD user, for example:
+
+```sql
+-- in Snowsight, as ACCOUNTADMIN: a login used only by GitHub Actions
+CREATE USER IF NOT EXISTS VROOMCHECK_CD TYPE = SERVICE DEFAULT_ROLE = TRANSFORMER DEFAULT_WAREHOUSE = VROOMCHECK_WH
+  RSA_PUBLIC_KEY = '<public key, without the BEGIN/END lines>';
+GRANT ROLE TRANSFORMER TO USER VROOMCHECK_CD;
+```
+
+```bash
+openssl genrsa 2048 | openssl pkcs8 -topk8 -nocrypt -out cd_key.p8   # private half: paste into the secret, then delete the file
+openssl rsa -in cd_key.p8 -pubout -out cd_key.pub                      # public half: goes into the SQL above
+```
 
 Step timings on an RTX 3060 laptop:
 
