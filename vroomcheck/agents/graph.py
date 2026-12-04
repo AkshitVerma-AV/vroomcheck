@@ -265,7 +265,10 @@ _VERIFIER_FIELDS = ("type", "text", "subject", "date", "opened", "closed", "stat
                     "makes", "model_year", "component", "consequence",
                     # complaint facts kept outside the narrative (the evaluation found a correct "65,000 miles"
                     # claim rejected because the verifier saw only the text)
-                    "vehicle", "received", "miles", "crash", "fire", "injured", "deaths")
+                    "vehicle", "received", "miles", "crash", "fire", "injured", "deaths",
+                    # a recall's covered model years and size (the evaluation found correct claims about the right
+                    # recall rejected as "does not list covered model years": the field was never shown)
+                    "model_years", "models", "vehicles_affected")
 
 
 def _verifier_record(e: dict) -> dict:

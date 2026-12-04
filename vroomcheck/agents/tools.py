@@ -307,7 +307,7 @@ def vehicle_recalls(make: str, model: str, year_from: int, year_to: int, query: 
         return json.loads(v) if isinstance(v, str) else list(v or [])
 
     return {"recalls": [{"id": f"R-{r['campno']}", **({"similarity": r["similarity"]} if "similarity" in r else {}),
-                         "date": _iso(r["recall_date"]), "makes": mk, "component": r["component_tops"],
+                         "date": _iso(r["recall_date"]), "makes": mk, "models": md, "component": r["component_tops"],
                          "model_years": years(r["years"]),
                          "vehicles_affected": None if r["potentially_affected"] is None
                          or np.isnan(r["potentially_affected"]) else int(r["potentially_affected"]),

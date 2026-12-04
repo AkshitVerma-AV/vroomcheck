@@ -388,10 +388,15 @@ def evaluate(new_runs: bool = True, recalled_n: int = 8, rerun_recalled: bool = 
                "judged_claims": judged_claims(briefs, prev.get("judged_claims", {}).get("claims")),
                "verifier_catch": catch,
                "recalled_alerts": recalled}
+    history = list(prev.get("recalled_alerts_history", []))       # every earlier round, oldest first
     if rerun_recalled and prev.get("recalled_alerts"):
+        if prev.get("recalled_alerts_before"):                       # keep the round that is about to drop off
+            history.append(prev["recalled_alerts_before"])
         results["recalled_alerts_before"] = prev["recalled_alerts"]
     elif prev.get("recalled_alerts_before"):
         results["recalled_alerts_before"] = prev["recalled_alerts_before"]
+    if history:
+        results["recalled_alerts_history"] = history
     rec = results["recalled_alerts"].get("cases", [])
     new_ids = {c.get("run_id") for c in rec if c.get("new_run")}     # runs made in this round, not reused ones
     run_cost_new = sum(r["cost"] for r in results["cost_speed"]["runs"] if r["run_id"] in new_ids)

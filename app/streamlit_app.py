@@ -217,13 +217,28 @@ def compare_runs(run_a: str, run_b: str, labels: dict, demo: dict | None) -> Non
 EVAL_COLORS = {"light": ("#257de0", "#f47230"), "dark": ("#338ced", "#e76624")}
 
 
+ROUND_NAMES = {"before vehicle_recalls tool": "Before the vehicle_recalls tool",
+               "with vehicle_recalls tool (component as a ranking bonus)": "With the vehicle_recalls tool",
+               "10 candidates, 0.25 cut-off": "10 candidates, 0.25 cut-off"}
+
+
+def round_name(r: dict) -> str:
+    """A recall round's display name, from the label saved with it."""
+    label = str(r.get("label") or "earlier round")
+    return ROUND_NAMES.get(label, label[:1].upper() + label[1:])
+
+
 def before_after_chart(labels: list[str], before: list[float], after: list[float],
-                       before_name: str, after_name: str, title: str) -> go.Figure:
-    """Grouped bars of rates (0-1) before and after a change, with the value on each bar."""
+                       before_name: str, after_name: str, title: str,
+                       earlier: list[tuple[str, list[float]]] | None = None) -> go.Figure:
+    """Grouped bars of rates (0-1) before and after a change, with the value on each bar; any earlier rounds
+    come first, in grey."""
     dark = getattr(getattr(st.context, "theme", None), "type", "dark") == "dark"
     c_before, c_after = EVAL_COLORS["dark" if dark else "light"]
+    grey = "#7d8590" if dark else "#a3abb5"
     fig = go.Figure()
-    for name, vals, color in ((before_name, before, c_before), (after_name, after, c_after)):
+    series = [(n, v, grey) for n, v in (earlier or [])] + [(before_name, before, c_before), (after_name, after, c_after)]
+    for name, vals, color in series:
         fig.add_bar(name=name, x=labels, y=[v * 100 for v in vals], marker_color=color, marker_cornerradius=4,
                     text=[f"{v:.0%}" for v in vals], textposition="outside", cliponaxis=False,
                     hovertemplate="%{x}<br>" + name + ": %{y:.0f}%<extra></extra>")
@@ -759,16 +774,16 @@ elif page == "Evaluation":
     st.caption(f"{n} alerts that NHTSA later recalled were investigated **without telling the agent which recall**. "
                "Did it find and cite that recall, and name the model years the recall covers?")
     if rb:
+        rates = lambda r: [r.get("recall_found_rate", 0), r.get("recall_cited_rate", 0)]   # noqa: E731
         st.plotly_chart(before_after_chart(
-            ["Actual recall found", "Actual recall cited in the brief"],
-            [rb.get("recall_found_rate", 0), rb.get("recall_cited_rate", 0)],
-            [ra.get("recall_found_rate", 0), ra.get("recall_cited_rate", 0)],
-            "Before the vehicle_recalls tool", "With the vehicle_recalls tool", "Finding the recall that followed"),
+            ["Actual recall found", "Actual recall cited in the brief"], rates(rb), rates(ra),
+            round_name(rb), round_name(ra), "Finding the recall that followed",
+            earlier=[(round_name(h), rates(h)) for h in ev.get("recalled_alerts_history", [])]),
             width="stretch")
     before_cases = {c["cluster_id"]: c for c in rb.get("cases", [])}
     st.dataframe(pd.DataFrame([{
         "alert": c["cluster_id"], "recall": c["campno"], "brief": c["title"],
-        "found (before)": before_cases.get(c["cluster_id"], {}).get("recall_found"), "found": c["recall_found"],
+        "found (previous round)": before_cases.get(c["cluster_id"], {}).get("recall_found"), "found": c["recall_found"],
         "cited": c["recall_cited"], "recall's model years": ", ".join(map(str, c["recall_years"])),
         "brief's model years": ", ".join(map(str, c["investigator"]["years"]))} for c in ra.get("cases", [])]),
         hide_index=True, width="stretch")
@@ -779,10 +794,7 @@ elif page == "Evaluation":
                                                  ("binomial", "Binomial test (ESV26-289)"),
                                                  ("investigator", "Investigator brief"))]),
                  hide_index=True, width="stretch")
-    st.caption("The Investigator names the binomial test's years, so it scores the same: far more precise than the "
-               "whole span, but it misses some years the recall covers. Of the three recalls still not found, two "
-               "describe an internal cause (connecting-rod bearings, piston oil rings) that owners report only as "
-               "stalling, which matching by meaning cannot link; the third ranked just outside the top five.")
+    st.caption("With 10 candidates and a 0.25 cut-off the Investigator found the actual recall for all 8 alerts. In three briefs the writer cited the right recall but the verifier rejected the claim: for the Ram 2500 and the Hyundai Tucson it was not shown which model years and models a recall covers (fixed since; re-checked, the Ram claim now passes, while the Tucson claim is still rejected for not citing the complaints that report stalling). For the Kia Soul the writer chose an older Kia recall for other model years. The Investigator names the statistical test's model years, so it scores the same as the test: far more precise than the whole span, but it misses some years the recall covers.")
 
     # ---- 4. cost and speed
     st.subheader("4 · What does an investigation cost?")

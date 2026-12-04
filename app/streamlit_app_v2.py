@@ -1140,11 +1140,24 @@ def page_review():
             st.dataframe(hist, hide_index=True, width="stretch")
 
 
-def eval_chart(labels, before, after, before_name, after_name):
+ROUND_NAMES = {"before vehicle_recalls tool": "Before the vehicle_recalls tool",
+               "with vehicle_recalls tool (component as a ranking bonus)": "With the vehicle_recalls tool",
+               "10 candidates, 0.25 cut-off": "10 candidates, 0.25 cut-off"}
+
+
+def round_name(r: dict) -> str:
+    """A recall round's display name, from the label saved with it."""
+    label = str(r.get("label") or "earlier round")
+    return ROUND_NAMES.get(label, label[:1].upper() + label[1:])
+
+
+def eval_chart(labels, before, after, before_name, after_name, earlier=None):
     dark = getattr(getattr(st.context, "theme", None), "type", "dark") == "dark"
     cb, ca = EVAL_COLORS["dark" if dark else "light"]
+    grey = "#7d8590" if dark else "#a3abb5"
     fig = go.Figure()
-    for name, vals, colour in ((before_name, before, cb), (after_name, after, ca)):
+    series = [(n, v, grey) for n, v in (earlier or [])] + [(before_name, before, cb), (after_name, after, ca)]
+    for name, vals, colour in series:
         fig.add_bar(name=name, x=labels, y=[v * 100 for v in vals], marker_color=colour, marker_cornerradius=4,
                     text=[f"{v:.0%}" for v in vals], textposition="outside", cliponaxis=False,
                     hovertemplate="%{x}<br>" + name + ": %{y:.0f}%<extra></extra>")
@@ -1172,13 +1185,15 @@ def page_evaluation():
     catch = vc.get("OpenAI verifier") or next((v for k, v in vc.items() if k != "rows"), {})
     n = ra.get("sample", 0)
     found, found_before = round(ra.get("recall_found_rate", 0) * n), round(rb.get("recall_found_rate", 0) * n)
+    hist = ev.get("recalled_alerts_history", [])
+    was = f"was {found_before} of {n}" + (f", and {round(hist[0].get('recall_found_rate', 0) * n)} at first" if hist else "")
     Hs(f"""<h2 style="margin-top:6px">How good are the AI agents?</h2><p class="sub">Saved results from <code>scripts/evaluate_agents.py</code>
     ({esc(ev.get("generated_at", "")[:16].replace("T", " "))} UTC). This page reads a file: it makes no LLM calls and costs nothing to show.</p>
     <div class="grid" style="grid-template-columns:repeat(5,1fr)">
     <div class="card stat"><div class="v">{_pct(aj.get("supported_rate"))}</div><div class="l">published claims backed by their evidence (was {_pct(bj.get("supported_rate"))})</div></div>
     <div class="card stat"><div class="v">{_pct(aj.get("relevant_rate"))}</div><div class="l">cited records about the alert's failure (was {_pct(bj.get("relevant_rate"))})</div></div>
     <div class="card stat"><div class="v">{_pct(catch.get("catch_rate"))}</div><div class="l">planted mistakes the verifier rejected</div></div>
-    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later-recalled alerts where the agent found that recall (was {found_before} of {n})</div></div>
+    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later-recalled alerts where the agent found that recall ({was})</div></div>
     <div class="card stat"><div class="v">${sol.get("mean_cost", 0):.2f}</div><div class="l">per investigation on OpenAI, {sol.get("median_seconds", 0):.0f} s median</div></div></div>""")
 
     Hs(f"""<h2>1 · Are the published claims true and on-topic?</h2><p class="sub">An independent, stronger model ({esc(jc.get("judge_model"))}) re-read every
@@ -1210,24 +1225,22 @@ def page_evaluation():
     Hs(f"""<h2>3 · Does the Investigator find the recall that actually followed?</h2><p class="sub">{n} alerts that NHTSA later recalled were investigated
     <b>without telling the agent which recall</b>. Did it find and cite that recall, and name the model years it covers?</p>""")
     if rb:
-        eval_chart(["Actual recall found", "Actual recall cited in the brief"],
-                   [rb.get("recall_found_rate", 0), rb.get("recall_cited_rate", 0)], [ra.get("recall_found_rate", 0), ra.get("recall_cited_rate", 0)],
-                   "Before the vehicle_recalls tool", "With the vehicle_recalls tool")
+        rates = lambda r: [r.get("recall_found_rate", 0), r.get("recall_cited_rate", 0)]   # noqa: E731
+        eval_chart(["Actual recall found", "Actual recall cited in the brief"], rates(rb), rates(ra), round_name(rb), round_name(ra),
+                   earlier=[(round_name(h), rates(h)) for h in hist])
     before_cases = {c["cluster_id"]: c for c in rb.get("cases", [])}
     yes = lambda b: _pc("green", "yes") if b else _pc("gray", "no")   # noqa: E731
     rows = "".join(f'<tr><td>{esc(c["cluster_id"])}<br><small style="opacity:.6">{esc(c["title"])}</small></td><td>{esc(c["campno"])}</td>'
                    f'<td>{yes(before_cases.get(c["cluster_id"], {}).get("recall_found"))}</td><td>{yes(c["recall_found"])}</td><td>{yes(c["recall_cited"])}</td>'
                    f'<td>{esc(", ".join(map(str, c["recall_years"])))}</td><td>{esc(", ".join(map(str, c["investigator"]["years"])))}</td></tr>'
                    for c in ra.get("cases", []))
-    Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found before</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
+    Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found (previous round)</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
     rows = "".join(f'<tr class="{"me" if key == "investigator" else ""}"><td>{name}</td><td>{ra.get(key, {}).get("years_named", 0):.1f}</td>'
                    f'<td>{_pct(ra.get(key, {}).get("precision"))}</td><td>{_pct(ra.get(key, {}).get("recall"))}</td><td>{_pct(ra.get(key, {}).get("jaccard"))}</td></tr>'
                    for key, name in (("cluster_span", "Whole year span of the pattern"), ("binomial", "Statistical test (ESV26-289)"), ("investigator", "Investigator brief")))
     Hs(f"""<h3 style="margin:16px 0 6px;font-size:1rem">Model years named, against the years the recall covers</h3>
     <div class="card"><table class="cmp"><tr><th>Method</th><th>Years named</th><th>Of those named, right</th><th>Of the true years, found</th><th>Overlap</th></tr>{rows}</table></div>
-    <p class="sub" style="margin-top:10px">The Investigator names the statistical test's years, so it scores the same: far more precise than the whole span, but it misses
-    some years the recall covers. Of the recalls still not found, two describe an internal cause (connecting-rod bearings, piston oil rings) that owners report only as
-    stalling, which matching by meaning cannot link; the third ranked just outside the top five.</p>""")
+    <p class="sub" style="margin-top:10px">With 10 candidates and a 0.25 cut-off the Investigator found the actual recall for all 8 alerts. In three briefs the writer cited the right recall but the verifier rejected the claim: for the Ram 2500 and the Hyundai Tucson it was not shown which model years and models a recall covers (fixed since; re-checked, the Ram claim now passes, while the Tucson claim is still rejected for not citing the complaints that report stalling). For the Kia Soul the writer chose an older Kia recall for other model years. The Investigator names the statistical test's model years, so it scores the same as the test: far more precise than the whole span, but it misses some years the recall covers.</p>""")
 
     rows = "".join(f'<tr><td>{"Free (Groq gpt-oss, Gemini)" if k == "free" else "OpenAI gpt-6.2-sol"}</td><td>{v.get("investigations")}</td>'
                    f'<td>{v.get("median_seconds", 0):.0f} s</td><td>{v.get("median_tokens", 0):,}</td><td>${v.get("mean_cost", 0):.3f}</td>'

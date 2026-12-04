@@ -287,3 +287,13 @@ def test_no_matching_vehicle_recall_becomes_a_citable_finding(world, monkeypatch
     brief = inv.investigate("TOYOTA__TACOMA__001")
     assert "no recall covers it yet" in brief["evidence"]["F-VEHICLE-RECALLS"]["text"]
     assert brief["findings"]["vehicle_recalls"]["note"] == note
+
+
+def test_verifier_sees_a_recalls_model_years():
+    from vroomcheck.agents.graph import _verifier_record
+
+    rec = _verifier_record({"type": "recall", "text": "connecting rod bearings may wear. Consequence: engine stall",
+                            "date": "2021-09-17", "model_years": [2017], "vehicles_affected": 137000,
+                            "similarity": 0.27, "makes": "HYUNDAI", "models": "TUCSON"})
+    assert rec["model_years"] == [2017] and rec["vehicles_affected"] == 137000 and rec["models"] == "TUCSON"
+    assert "similarity" not in rec                     # scoring fields stay out
