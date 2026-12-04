@@ -140,7 +140,7 @@ Run it from the Review queue (*▶ Run the Supervisor*), or with `python -m vroo
 
 Each decision is a row in `ML.BRIEF_REVIEWS` and a step in `ML.AGENT_RUNS`, so the chain Supervisor → Investigator → analyst → follow-up can be traced.
 
-**Ask Vroomcheck (`vroomcheck/agents/ask.py`, Akshit).** Answers a plain-English question about the warehouse with one read-only SQL query: the LLM writes a single SELECT, guardrails check it, it runs on the read-only role, and the LLM writes the answer from the rows. Guardrails, parsed with `sqlglot` rather than a regex: exactly one SELECT or WITH statement, MARTS and ML tables only (no RAW, STAGING or system views), and at most 200 rows. A rejected query or a Snowflake error is sent back to the LLM (at most 2 retries); a question the tables can't answer gets "no matching data", never a guess. A test set of 25 questions with known answers is in `tests/ask_vroomcheck_questions.csv` (`scripts/score_ask_vroomcheck.py` scores the agent on it). Try it with `python -m vroomcheck.agents.ask "How many EMERGING alerts are there?"`; a dashboard page and an MCP tool are in progress.
+**Ask Vroomcheck (`vroomcheck/agents/ask.py`, Akshit).** Answers a plain-English question about the warehouse with one read-only SQL query: the LLM writes a single SELECT, guardrails check it, it runs on the read-only role, and the LLM writes the answer from the rows. Guardrails, parsed with `sqlglot` rather than a regex: exactly one SELECT or WITH statement, MARTS and ML tables only (no RAW, STAGING or system views), and at most 200 rows. A rejected query or a Snowflake error is sent back to the LLM (at most 2 retries); a question the tables can't answer gets "no matching data", never a guess. A test set of 25 questions with known answers is in `tests/ask_vroomcheck_questions.csv` (`scripts/score_ask_vroomcheck.py` scores the agent on it). A request to change data is refused. It is on both dashboards (v1: the **Ask Vroomcheck** page; v2: **Agents → Ask Vroomcheck**), which also replay the last 10 questions from the run log without calling the LLM, and it is the MCP tool `ask_vroomcheck`. Try it with `python -m vroomcheck.agents.ask "How many EMERGING alerts are there?"`.
 
 **Models (`vroomcheck/agents/llm.py`).** Each role (plan, draft, verify) has its own model list. With `OPENAI_API_KEY` set, OpenAI **`gpt-6.2-sol`** comes first for the roles in `VC_OPENAI_ROLES` (default: all three). It is paid from prepaid credit, so it is used where quality matters: on the evaluation it never needed the planner guardrail (the free models needed it in 54% of runs), and as verifier it caught an off-topic citation that the free `gpt-oss-20b` passed. Behind it come the free models: Groq `openai/gpt-oss-120b` (plan, draft) and `openai/gpt-oss-20b` (verify), then Gemini 3.8 Flash and 3.6 Flash. On a rate limit, an error or exhausted credit, the client moves to the next model; with no key at all, drafting falls back to a template. Any role can be pointed at another model with `VC_MODEL_<ROLE>=provider:model`. Token prices are in `config.MODEL_PRICES`, so every run's cost can be worked out from `ML.AGENT_RUNS`.
 
@@ -159,7 +159,7 @@ Each decision is a row in `ML.BRIEF_REVIEWS` and a step in `ML.AGENT_RUNS`, so t
 | Agents and RAG | LangGraph | LangGraph 1.2 ✅: the Supervisor, the Defect Investigator (plans its own tool calls, reflects, revises rejected claims), the quick signal → retrieval → drafting → verifier graph, Ask Vroomcheck (guarded text-to-SQL), an 8-tool library, a verifier that checks support and relevance, human approval, the read-only `VROOMCHECK_READER` role, the `ML.AGENT_RUNS` run log with per-run briefs, and an evaluation (`scripts/evaluate_agents.py`). RAG retrieves from Pinecone, then reads the records from Snowflake by ID |
 | Vector database | Pinecone | Pinecone ✅: serverless index `vroomcheck` (384-d, cosine) with namespaces `complaints` (351,157) and `recalls` (5,405), synced incrementally from Snowflake by `scripts/sync_pinecone.py` (pipeline step `pinecone`). It serves semantic search to the agents, dashboard and MCP tools. On 20 test queries it returned the same top 10 as Snowflake's exact search, with a median of 0.07 s against 0.56 s. Snowflake stays the system of record and the automatic fallback (`VC_VECTOR_STORE=pinecone\|snowflake`) |
 | LLMs | Llama (Groq), Gemini | OpenAI `gpt-6.2-sol` ✅ first for planning, drafting and verifying (prepaid credit, about $0.10 per investigation), `gpt-6.2-astra` as the evaluation judge. Groq ✅: `openai/gpt-oss-120b` and `openai/gpt-oss-20b` (free; Groq retired Llama 3.3 70B on 16 Aug 2026, and gpt-oss-120b is its replacement). Gemini 3.8 Flash and 3.6 Flash ✅ as the last backup. **Needs `GROQ_API_KEY` in `.env`; `OPENAI_API_KEY` optional** |
-| Integration | MCP server | `mcp_server/server.py`, 6 tools ✅; `get_defect_brief` says whether an analyst approved the brief |
+| Integration | MCP server | `mcp_server/server.py`, 9 tools ✅; `get_defect_brief` says whether an analyst approved the brief, `ask_vroomcheck` answers plain-English questions with guarded SQL |
 | Interface | Streamlit | Two dashboards ✅: `app/streamlit_app.py` (9 views, including the Agent Console, Review queue and Evaluation) and the redesigned `app/streamlit_app_v2.py` (Rudrang: Overview, Vehicles, VIN check, Search, Proof, Method, and an Agents tab with the same three agent pages) |
 
 ## 6. Current results
@@ -257,7 +257,6 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 * Hybrid (keyword + vector) search in Pinecone and a retrieval evaluation (top-5 accuracy on complaints that cite their recall).
 * Return more recall candidates (8–10) and let the planner compare their causes with the complaints, for the recalls still missed.
 * Show the newest *approved* brief as the published one when a newer draft is waiting, and let the Supervisor skip approved alerts until new complaints arrive.
-* An Ask Vroomcheck page and MCP tool.
 * CD: CI (lint, unit tests and a dbt parse on every push, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) is in place; next is a `dbt build` against Snowflake and deployment.
 
 ## 7. How to run
@@ -320,6 +319,9 @@ The MCP server is registered in [.mcp.json](.mcp.json) and starts with `python -
 * `similar_past_recalls`
 * `backtest_summary`
 * `search_complaints`
+* `ask_vroomcheck`: a plain-English question answered with one guarded, read-only SQL query; returns the answer, status, SQL, columns, up to 50 rows, attempts and run ID
+* `review_queue`: AI briefs waiting for an analyst's review
+* `evaluation_summary`: the headline numbers from the last agent evaluation (`app/eval_results.json`)
 
 Step timings on an RTX 3060 laptop:
 
