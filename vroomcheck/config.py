@@ -76,6 +76,10 @@ INVESTIGATOR_MIN_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_MIN_TOOL_CALLS", "4
 # up to this many drafts in all (so MAX_DRAFTS - 1 revisions), each with a few extra tool calls.
 INVESTIGATOR_MAX_DRAFTS = int(os.getenv("VC_INVESTIGATOR_MAX_DRAFTS", "2"))     # 3 allows two revisions
 INVESTIGATOR_REVISION_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_REVISION_TOOL_CALLS", "2"))
+# Supervisor: how many alerts it investigates per run and per day, and how long a brief stays fresh
+SUPERVISOR_BATCH = int(os.getenv("VC_SUPERVISOR_BATCH", "3"))
+SUPERVISOR_DAILY_INVESTIGATIONS = int(os.getenv("VC_SUPERVISOR_DAILY_INVESTIGATIONS", "5"))
+SUPERVISOR_FRESH_DAYS = int(os.getenv("VC_SUPERVISOR_FRESH_DAYS", "7"))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).
 # 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.

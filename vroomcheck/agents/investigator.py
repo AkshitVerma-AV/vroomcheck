@@ -82,6 +82,8 @@ class InvestigationState(TypedDict, total=False):
     revision: int                   # revision round (0 = first draft)
     revision_calls_left: int        # tool calls the planner may still make in this revision
     to_settle: str                  # rejected claims, with citations and reasons, for the planner and writer
+    guidance: str                   # a note from whoever asked for the investigation (Supervisor or reviewer)
+    requested_by: str               # the Supervisor run (or review) that asked for it, if any
     brief: dict
     trace: list[str]
 
@@ -230,7 +232,9 @@ def start(state: InvestigationState) -> InvestigationState:
           f"{alert['size']} complaints about {alert['top_component']}, {len(evidence) - 1} typical complaints read"
     return {"alert": alert, "evidence": evidence, "findings": {}, "history": [], "tool_calls": 0, "failures": 0,
             "tokens": 0, "started": time.time(), "attempts": 0, "trace": _trace(state, msg),
-            "_log": {"agent": "investigator", "tool": "warehouse", "input": {"cluster_id": cid}, "summary": msg}}
+            "_log": {"agent": "investigator", "tool": "warehouse", "summary": msg,
+                     "input": {"cluster_id": cid,
+                               **{k: state[k] for k in ("requested_by", "guidance") if state.get(k)}}}}
 
 
 PLAN_SYSTEM = """You are a vehicle-safety defect investigator. You investigate ONE alert by calling tools, one at a
@@ -312,8 +316,10 @@ def plan(state: InvestigationState) -> InvestigationState:
 
     steps = "\n".join(f"{h['n']}. {h['tool']}({json.dumps(h['args'], default=str)}) -> {h['result']}"
                       for h in state["history"]) or "none yet"
-    user = (f"ALERT:\n{json.dumps(state['alert'], default=str)}\n\nTOOLS:\n{_catalogue()}\n\n"
-            f"STEPS SO FAR:\n{steps}\n\n")
+    user = f"ALERT:\n{json.dumps(state['alert'], default=str)}\n\n"
+    if state.get("guidance"):
+        user += f"NOTE FROM WHOEVER ASKED FOR THIS INVESTIGATION (take it into account):\n{state['guidance']}\n\n"
+    user += f"TOOLS:\n{_catalogue()}\n\nSTEPS SO FAR:\n{steps}\n\n"
     if revising:
         user += (f"THE VERIFIER REJECTED THESE CLAIMS IN THE BRIEF (claim, what it cited, why):\n"
                  f"{state.get('to_settle')}\n\n"
@@ -498,6 +504,7 @@ def publish(state: InvestigationState) -> InvestigationState:
         "planned_by": llm.model_name("plan"),
         "verified_by": llm.model_name("verify") if llm.active_provider() != "offline" else "rules",
         "attempts": state.get("attempts"), "revisions": state.get("revision", 0), "tokens": state.get("tokens"),
+        "guidance": state.get("guidance"), "requested_by": state.get("requested_by"),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "trace": state.get("trace", []) + ["publish: brief saved"],
     }
@@ -562,11 +569,13 @@ def build_graph():
 _GRAPH = None
 
 
-def investigate(cluster_id: str) -> dict:
-    """Investigate one alert and return the published brief (also saved to ML.BRIEFS and ML.BRIEF_RUNS)."""
+def investigate(cluster_id: str, guidance: str | None = None, requested_by: str | None = None) -> dict:
+    """Investigate one alert and return the published brief (also saved to ML.BRIEFS and ML.BRIEF_RUNS).
+    guidance is a note for the planner, from the Supervisor or a reviewer who sent a brief back."""
     global _GRAPH
     _GRAPH = _GRAPH or build_graph()
-    state = {"cluster_id": cluster_id, "run_id": runlog.new_run_id("investigate")}
+    state = {"cluster_id": cluster_id, "run_id": runlog.new_run_id("investigate"),
+             **({"guidance": guidance} if guidance else {}), **({"requested_by": requested_by} if requested_by else {})}
     return _GRAPH.invoke(state, {"recursion_limit": 100})["brief"]
 
 

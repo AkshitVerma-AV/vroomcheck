@@ -11,6 +11,7 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
+from vroomcheck import config  # noqa: E402
 from vroomcheck.agents import llm  # noqa: E402
 from vroomcheck.services import queries as q  # noqa: E402
 
@@ -527,6 +528,41 @@ elif page == "Review queue":
             "approval step: Approve publishes the brief, Reject keeps it out with the reason, and "
             "Send back re-runs the investigation with the reviewer's comment.", icon="🚧")
 
+    with st.expander("🧭 Supervisor: which alerts to investigate next"):
+        from vroomcheck.agents import supervisor as sup
+        done_today = q.investigations_today()
+        ranked = sup.rank_alerts(cached("list_alerts", "EMERGING", None, 500), q.latest_brief_times())
+        picks, cap_note = sup.choose(ranked, config.SUPERVISOR_BATCH, done_today)
+        st.caption(f"Ranked by fixed rules, so a serious alert is never skipped: **safety tier** first "
+                   f"(1 = deaths, fires, or 5+ injuries or crashes; 2 = some harm; 3 = none reported), then the "
+                   f"alert's **priority** (complaints × spike strength × harm rate × component severity). Alerts "
+                   f"with a brief from the last {config.SUPERVISOR_FRESH_DAYS} days are skipped, and at most "
+                   f"{config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations run a day ({done_today} so far today).")
+        table = pd.DataFrame(ranked[:15])[["rank", "vehicle", "component", "tier", "harm", "priority",
+                                           "last_spike", "fresh_brief"]]
+        table["next"] = table["rank"].isin([p["rank"] for p in picks]).map({True: "▶ next", False: ""})
+        st.dataframe(table.rename(columns={"fresh_brief": "fresh brief", "last_spike": "last spike"}),
+                     hide_index=True, width="stretch")
+        if cap_note:
+            st.caption(f"⏸ {cap_note}.")
+        n = st.number_input("Alerts to investigate now", min_value=1, max_value=max(1, len(picks)),
+                            value=max(1, len(picks)), disabled=not picks)
+        if st.button("▶ Run the Supervisor", type="primary", disabled=not picks,
+                     help="It briefs the Investigator on each chosen alert (about a minute and 20–25K tokens each); "
+                          "the new briefs then wait below for review."):
+            with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
+                rep = sup.supervise(int(n))
+            for r in rep["results"]:
+                if r["status"] == "ok":
+                    st.success(f"{r['cluster_id']}: \"{r['title']}\", {r['verified']} verified claims", icon="✅")
+                else:
+                    st.error(f"{r['cluster_id']}: the investigation failed ({r.get('error', '')[:120]})")
+        last = q.supervisor_runs(1)
+        if not last.empty:
+            st.markdown("**Last Supervisor run**")
+            for s in last.sort_values("step").itertuples():
+                st.caption(f"{s.step}. {s.agent} · {s.output_summary}")
+
     queue = q.review_queue()
     if queue.empty:
         st.caption("No briefs yet. Run the agents from the Agent Console.")
@@ -550,6 +586,8 @@ elif page == "Review queue":
                        f"{r.generated_by} · {pd.Timestamp(r.saved_at):%d %b %Y %H:%M}")
             if r.summary:
                 st.write(r.summary)
+            if isinstance(r.requested_by, str) and r.requested_by.startswith("supervise"):
+                st.caption(f"🧭 Requested by the Supervisor · {_md(str(r.guidance or ''))}")
             with st.expander("Read the claims and the recommended action"):
                 for c in json.loads(r.claims or "[]"):
                     st.markdown(f"✓ {_md(c['text'])}  \n<small>evidence: {', '.join(c.get('citations', []))}</small>",

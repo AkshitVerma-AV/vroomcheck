@@ -378,10 +378,39 @@ def review_queue(limit: int = 30) -> pd.DataFrame:
                    brief:vehicle::string as vehicle, coalesce(brief:agent::string, 'quick brief') as agent,
                    brief:summary::string as summary, brief:recommended_action::string as recommended_action,
                    to_json(brief:claims) as claims, array_size(brief:claims) as verified,
-                   array_size(brief:rejected_claims) as rejected, brief:generated_by::string as generated_by
+                   array_size(brief:rejected_claims) as rejected, brief:generated_by::string as generated_by,
+                   brief:requested_by::string as requested_by, brief:guidance::string as guidance
             from ml.brief_runs
             qualify row_number() over (partition by cluster_id order by saved_at desc) = 1
             order by saved_at desc limit {int(limit)}""").df()
+
+
+def latest_brief_times() -> dict[str, pd.Timestamp]:
+    """When each alert's newest brief was saved (the Supervisor skips alerts with a fresh one)."""
+    with ro() as con:
+        _ensure_brief_runs(con)
+        df = con.execute("select cluster_id, max(saved_at) as saved_at from ml.brief_runs group by cluster_id").df()
+    return dict(zip(df.cluster_id, pd.to_datetime(df.saved_at)))
+
+
+def investigations_today() -> int:
+    """Investigations started since midnight (warehouse time), for the Supervisor's daily cap."""
+    with ro() as con:
+        return int(con.execute("""select count(distinct run_id) from ml.agent_runs
+                                  where step = 1 and run_id like 'investigate-%'
+                                    and created_at >= current_date()""").fetchone()[0])
+
+
+def supervisor_runs(limit: int = 5) -> pd.DataFrame:
+    """The latest Supervisor runs, newest first, with each run's steps as rows."""
+    with ro() as con:
+        return con.execute(f"""
+            select run_id, step, agent, tool, input, output_summary, tokens_in, tokens_out, seconds, status,
+                   created_at
+            from ml.agent_runs
+            where run_id in (select run_id from ml.agent_runs where run_id like 'supervise-%'
+                             group by run_id order by max(created_at) desc limit {int(limit)})
+            order by created_at desc, step""").df()
 
 
 # ------------------------------------------------------------------ agent runs (Agent Console)
