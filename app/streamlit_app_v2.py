@@ -6,6 +6,7 @@ overview, gives every vehicle line its own page, and has a Proof page for the ba
 from __future__ import annotations
 
 import html
+import json
 import sys
 from pathlib import Path
 
@@ -15,6 +16,9 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
+from vroomcheck import config  # noqa: E402
+from vroomcheck.agents import llm  # noqa: E402
+from vroomcheck.services import queries as q  # noqa: E402
 from vroomcheck.services import ui_data as ui  # noqa: E402
 
 st.set_page_config(page_title="Vroomcheck", page_icon="🚗", layout="wide", initial_sidebar_state="collapsed")
@@ -72,6 +76,17 @@ CSS = """
 .vc .cmp tr.me td{background:rgba(79,124,247,.12);font-weight:650}
 .vc .brief{background:rgba(128,128,128,.1);border-radius:12px;padding:12px 16px;margin-top:10px}
 .vc .brief li{margin:4px 0}
+.vc .pill.violet{background:rgba(124,92,230,.16);color:#7c5ce6}
+.vc .meta{opacity:.65;font-size:.85rem}
+.vc details.sd{border-bottom:1px solid var(--line);padding:7px 0}.vc details.sd:last-child{border-bottom:0}
+.vc details.sd summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;list-style:none}
+.vc details.sd summary::-webkit-details-marker{display:none}.vc details.sd .t{margin-left:auto;opacity:.6;font-size:.82rem}
+.vc details.sd .body{padding:6px 0 2px 4px;font-size:.9rem;opacity:.9}
+.vc .claim{border-left:3px solid #12a06b;padding:6px 12px;margin:10px 0 6px;background:rgba(18,160,107,.07);border-radius:0 10px 10px 0}
+.vc .claim.rej{border-left-color:rgba(128,128,128,.6);background:rgba(128,128,128,.08);opacity:.75}
+.vc .claim small{display:block;opacity:.75;margin-top:3px}
+.vc .ev{padding:10px 0 4px;border-top:1px solid var(--line);font-size:.92rem}
+[class*="st-key-v2top"] div[data-testid="stHorizontalBlock"]{align-items:flex-start}
 div[data-testid="stHorizontalBlock"]{align-items:center}
 @media(max-width:800px){.vc .steps,.vc .kv{grid-template-columns:1fr 1fr}}
 </style>
@@ -749,6 +764,503 @@ def page_method():
           '<p class="sub" style="margin-top:10px">The statistical test is conservative: it names fewer model years, and more of them are right.</p>')
 
 
+# ------------------------------------------------------------------ AI agents: Agent Console, Review queue, Evaluation
+# The same features as the original dashboard's agent pages, drawn in this dashboard's style.
+
+def Hs(markup: str) -> None:
+    """Like H, but keeps a space where a line breaks, so wrapped sentences stay readable."""
+    body = " ".join(line.strip() for line in markup.strip().splitlines())
+    st.markdown(f'<div class="vc">{body}</div>', unsafe_allow_html=True)
+
+INVESTIGATION_TYPES = {"PE": "Preliminary evaluation", "EA": "Engineering analysis", "RQ": "Recall query",
+                       "DP": "Defect petition", "AQ": "Audit query"}
+EVIDENCE_KINDS = [("R-", "Similar recalls", "No similar recall was found."),
+                  ("T-", "Service bulletins", "No matching manufacturer bulletin was found."),
+                  ("I-", "NHTSA investigations", "No NHTSA investigation was found for this vehicle.")]
+STEP_INFO = {   # pill colour, name, what the step does
+    "investigator": ("blue", "Investigator", "Reads the alert and its typical complaints."),
+    "plan": ("blue", "Plan", "Decides which tool to use first, and why."),
+    "reflect": ("blue", "Reflect", "Reads the last result and decides the next tool, or to stop."),
+    "replan": ("blue", "Re-plan", "Looks for evidence that would settle the rejected claims, or stops."),
+    "tool": ("violet", "Tool", "Runs one read-only tool on the warehouse or Pinecone."),
+    "writer": ("amber", "Writer", "Writes the brief from the gathered evidence, citing every claim."),
+    "revise": ("amber", "Revise", "Sends the rejected claims back to the planner with the verifier's reasons."),
+    "verifier_agent": ("green", "Verifier", "Checks each claim against its cited evidence."),
+    "publish": ("gray", "Publish", "Saves the verified brief."),
+    "signal_agent": ("blue", "Signal", "Collects the alert's statistics and key complaints."),
+    "retrieval_agent": ("violet", "Retrieval", "Finds similar past recalls, bulletins and investigations."),
+    "drafting_agent": ("amber", "Drafting", "Writes the brief, citing evidence for every claim."),
+}
+STEP_STATUS = {"ok": ("green", "ok"), "retry": ("amber", "sent back"), "rejected_claims": ("amber", "claims rejected"),
+               "bad_input": ("red", "bad input"), "error": ("red", "error"), "stopped": ("gray", "stopped"),
+               "duplicate": ("gray", "repeat skipped"), "guardrail": ("amber", "guardrail")}
+RISK = {"HIGH": "red", "MEDIUM": "amber", "LOW": "green"}
+REVIEW = {"waiting": ("blue", "Waiting for review"), "approved": ("green", "Approved · published"),
+          "rejected": ("red", "Rejected"), "sent_back": ("violet", "Sent back")}
+EVAL_COLORS = {"light": ("#257de0", "#f47230"), "dark": ("#338ced", "#e76624")}   # validated categorical pair
+
+
+def _plain(v) -> str | None:
+    s = "" if v is None else str(v).strip()
+    return None if s in ("", "None", "nan", "NaT", "False") else s
+
+
+def _pc(colour: str, text) -> str:
+    return f'<span class="pill {colour}">{esc(text)}</span>'
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def d_alerts():
+    return q.list_alerts("EMERGING", None, 500)
+
+
+def _demo() -> dict | None:
+    try:
+        return json.loads((Path(__file__).resolve().parent / "demo_run.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _load_run(run_id: str, demo: dict | None):
+    if demo and run_id == demo["run_id"]:
+        return pd.DataFrame(demo["steps"]), demo["brief"]
+    return q.run_steps(run_id), q.load_run_brief(run_id)
+
+
+def _evidence_line(rid: str, e: dict) -> tuple[str, str]:
+    if rid.startswith("R-"):
+        n = _plain(e.get("vehicles_affected"))
+        bits = [dfull((_plain(e.get("date")) or "")[:10] or None), nice(_plain(e.get("makes")) or ""),
+                nice(_plain(e.get("component")) or ""), f"{int(float(n)):,} vehicles" if n else None]
+        desc = _plain(e.get("defect")) or _plain(e.get("text")) or ""
+    elif rid.startswith("T-"):
+        bits = [dfull((_plain(e.get("date")) or "")[:10] or None), nice(_plain(e.get("component")) or "")]
+        desc = _plain(e.get("text")) or ""
+    else:
+        from vroomcheck.agents.graph import investigation_status
+        recall = _plain(e.get("led_to_recall") or e.get("recall"))
+        recall = recall[2:] if recall and recall.startswith("R-") else recall
+        status = investigation_status(_plain(e.get("opened")), _plain(e.get("closed")), recall)
+        bits = [INVESTIGATION_TYPES.get(rid[2:4], "Investigation"), nice(_plain(e.get("component")) or ""), status]
+        desc = (_plain(e.get("subject")) or _plain(e.get("text")) or "").replace(status, "").strip(" .")
+    desc = desc if len(desc) <= 160 else desc[:157].rstrip() + "…"
+    return " · ".join(b for b in bits if b and b != "–"), desc
+
+
+def _record_popover(rid: str, e: dict, label: str, width="content"):
+    with st.popover(label, width=width):
+        st.caption(" · ".join(f"{k.replace('_', ' ')}: {v}" for k, v in e.items()
+                              if k not in ("text", "type", "selected_as") and _plain(v)))
+        st.write(_plain(e.get("text")) or "No text stored for this record.")
+
+
+def ag_timeline(steps: pd.DataFrame) -> None:
+    rows = []
+    for s in steps.itertuples():
+        colour, name, purpose = STEP_INFO.get(s.agent, ("gray", s.agent, ""))
+        sc, sl = STEP_STATUS.get(s.status, ("gray", s.status))
+        summary, error, raw = (v if isinstance(v, str) else "" for v in (s.output_summary, s.error, s.input))
+        inp = json.loads(raw) if raw else {}
+        tool = esc(s.tool) if s.agent == "tool" else f'<code>{esc(s.tool)}</code>'
+        tokens = f"{int(s.tokens_in):,} in · {int(s.tokens_out):,} out tokens" if (s.tokens_in or s.tokens_out) else ""
+        body = "".join(x for x in (
+            f"<div>{esc(purpose)}</div>",
+            f"<div style='margin-top:4px'>{esc(summary.split(': ', 1)[-1])}</div>" if summary else "",
+            f"<div class='meta'>{tokens}</div>" if tokens else "",
+            f"<div class='meta' style='color:#e5484d'>{esc(error)}</div>" if error else "",
+            "<div class='meta'>Input: " + esc(" · ".join(f"{k} = {v}" for k, v in inp.items())) + "</div>" if inp else ""))
+        rows.append(f"""<details class="sd" {"open" if s.status != "ok" else ""}><summary>{_pc(colour, name)}<b>{s.step}.</b> {tool}
+        {_pc(sc, sl) if s.status != "ok" else ""}<span class="t">{s.seconds:.1f} s</span></summary><div class="body">{body}</div></details>""")
+    Hs('<div class="card">' + "".join(rows) + "</div>")
+
+
+def ag_brief(brief: dict) -> None:
+    ev = brief.get("evidence") or {}
+    risk = str(brief.get("risk_level") or "unknown").upper()
+    years = " ".join(_pc("blue", y) for y in brief.get("affected_model_years") or [])
+    sev = brief.get("severity") if isinstance(brief.get("severity"), dict) else {}
+    stop = (f'<p class="sub" style="font-size:.85rem;margin:6px 0 0">Investigation: {brief.get("tool_calls")} tool calls, '
+            f'stopped because {esc(brief["stop_reason"])}.</p>') if brief.get("stop_reason") else ""
+    Hs(f"""<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{_pc(RISK.get(risk, "gray"), risk + " risk")}
+    {_pc("green", f"{len(brief.get('claims', []))} verified")}{_pc("gray", f"{len(brief.get('rejected_claims', []))} rejected")}</div>
+    <h3 style="margin:10px 0 6px;font-size:1.15rem;padding:0">{esc(brief.get("title"))}</h3><p style="margin:0;opacity:.85">{esc(brief.get("summary"))}</p>
+    {f'<div style="margin-top:10px"><span class="eyebrow">Affected model years</span> {years}</div>' if years else ""}
+    {('<div class="kv">' + "".join(f"<div><small>{esc(k)}</small><b>{esc(v)}</b></div>" for k, v in sev.items()) + "</div>") if sev else ""}{stop}</div>""")
+    Hs('<h3 style="margin:16px 0 4px;font-size:1rem">Verified claims</h3>')
+    for i, cl in enumerate(brief.get("claims", [])):
+        Hs(f'<div class="claim">{esc(cl["text"])}</div>')
+        cites = cl.get("citations", [])[:6]
+        for row in range(0, len(cites), 3):
+            for col, cit in zip(st.columns(3), cites[row:row + 3]):
+                with col:
+                    _record_popover(cit, ev.get(cit, {}), cit, width="stretch")
+    if brief.get("rejected_claims"):
+        Hs('<h3 style="margin:16px 0 4px;font-size:1rem">Rejected by the verifier</h3>' + "".join(
+            f'<div class="claim rej">{esc(r["text"])}<small>Verifier: {esc(r["reason"])}</small></div>' for r in brief["rejected_claims"]))
+    if brief.get("recommended_action"):
+        Hs(f'<div class="win" style="margin-top:14px"><b>Suggested action</b>&nbsp;{esc(brief["recommended_action"])}</div>')
+    cited = {c for cl in brief.get("claims", []) for c in cl.get("citations", [])}
+    Hs('<h3 style="margin:18px 0 4px;font-size:1rem">Evidence the agents found</h3>')
+
+    def order(k):
+        try:
+            sim = float(ev[k].get("similarity") or 0)
+        except (TypeError, ValueError):
+            sim = 0.0
+        return (k not in cited, -sim, k)
+
+    groups = {pre: sorted((k for k in ev if k.startswith(pre)), key=order) for pre, _, _ in EVIDENCE_KINDS}
+    for tab, (pre, _, empty) in zip(st.tabs([f"{lab} ({len(groups[pre])})" for pre, lab, _ in EVIDENCE_KINDS]), EVIDENCE_KINDS):
+        with tab:
+            if not groups[pre]:
+                Hs(f'<p class="sub">{empty}</p>')
+            for rid in groups[pre]:
+                head, desc = _evidence_line(rid, ev[rid])
+                used = _pc("green", "cited in the brief") if rid in cited else _pc("gray", "found, not used")
+                Hs(f'<div class="ev">{used} <b>{esc(rid)}</b> <span class="meta">· {esc(head)}</span><div style="opacity:.8">{esc(desc)}</div></div>')
+                _record_popover(rid, ev[rid], f"Open {rid}")
+    Hs(f'<p class="sub" style="font-size:.82rem;margin-top:12px">Written by <code>{esc(brief.get("generated_by"))}</code> · '
+      f'checked by <code>{esc(brief.get("verified_by"))}</code></p>')
+
+
+def ag_compare(run_a: str, run_b: str, labels: dict, demo: dict | None) -> None:
+    def facts(run_id, steps, b):
+        b, none = b or {}, "brief not kept"
+        return {"Agent": "Investigator" if run_id.startswith("investigate") else "Quick brief", "Steps": len(steps),
+                "Tool calls": int((steps.agent == "tool").sum()), "Guardrail steps": int((steps.status == "guardrail").sum()),
+                "Revisions": int((steps.agent == "revise").sum()),
+                "Tokens": f"{int(steps.tokens_in.sum() + steps.tokens_out.sum()):,}", "Time": f"{steps.seconds.sum():.0f} s",
+                "Risk level": b.get("risk_level") or (none if not b else "–"),
+                "Model years": ", ".join(str(y) for y in b.get("affected_model_years") or []) or "–",
+                "Verified claims": len(b.get("claims", [])) if b else none,
+                "Rejected claims": len(b.get("rejected_claims", [])) if b else none}
+
+    (sa, ba), (sb, bb) = _load_run(run_a, demo), _load_run(run_b, demo)
+    fa, fb = facts(run_a, sa, ba), facts(run_b, sb, bb)
+    rows = "".join(f'<tr class="{"me" if str(fa[k]) != str(fb[k]) else ""}"><td>{esc(k)}</td><td>{esc(fa[k])}</td><td>{esc(fb[k])}</td></tr>' for k in fa)
+    Hs(f"""<p class="sub" style="font-size:.85rem"><b>This run:</b> {esc(labels.get(run_a, run_a))}<br><b>Compared run:</b> {esc(labels.get(run_b, run_b))}</p>
+    <div class="card"><table class="cmp"><tr><th></th><th>This run</th><th>Compared run</th></tr>{rows}</table>
+    <p class="sub" style="font-size:.8rem;margin:8px 0 0">Highlighted rows differ.</p></div>""")
+    cols = st.container(key="v2top_compare").columns(2)
+    for col, steps, b, name in ((cols[0], sa, ba, "This run"), (cols[1], sb, bb, "Compared run")):
+        rows_, used = list(steps.itertuples()), []
+        for j, s in enumerate(rows_):
+            if s.agent == "tool":
+                forced = j > 0 and rows_[j - 1].status == "guardrail"
+                used.append(f"{len(used) + 1}. {esc(s.tool)}{' (guardrail)' if forced else ''}")
+        claims = "".join(f"<li>{esc(c['text'])}</li>" for c in (b or {}).get("claims", []))
+        with col:
+            Hs(f"""<div class="card"><div class="eyebrow">{name}: tools, in order</div><p style="margin:6px 0 10px">{"<br>".join(used) or "No tool calls (the quick brief always retrieves the same evidence)."}</p>
+            <div class="eyebrow">Verified claims</div><ul style="margin:6px 0 0">{claims or "<li>None kept.</li>"}</ul></div>""")
+
+
+def page_console():
+    demo = _demo()
+    Hs("""<h2 style="margin-top:6px">Agent Console</h2><p class="sub">Run the AI agents on an alert and follow every step: what each agent did,
+    which model or tool it used, how long it took and what it cost. Past runs replay instantly and spend no LLM tokens.</p>""")
+
+    def play_demo():
+        st.session_state["v2_console_alert"] = demo["cluster_id"]
+        st.session_state["v2_console_run"] = demo["run_id"]
+
+    if demo:
+        st.button(f"★ Replay the demo run: {demo['label']}", on_click=play_demo,
+                  help="A saved investigation, shown instantly from a file: no LLM tokens, no waiting.")
+    alerts = d_alerts()
+    labels = {r.cluster_id: f"{vlabel(r.make, r.model)} · {nice(r.top_component)} ({int(r.size)} complaints)" for r in alerts.itertuples()}
+    if demo and demo["cluster_id"] not in labels:
+        labels[demo["cluster_id"]] = demo["brief"].get("vehicle", demo["cluster_id"])
+    c1, c2, c3 = st.columns([3.2, 2.4, 1.2])
+    cid = c1.selectbox("Alert", list(labels), format_func=labels.get, key="v2_console_alert", label_visibility="collapsed")
+    mode = c2.segmented_control("Agent", ["Investigator", "Quick brief"], default="Investigator", key="v2_console_mode",
+                                label_visibility="collapsed", help="Investigator: chooses its own tools. Quick brief: four fixed steps.")
+    if c3.button("▶ Run", type="primary", width="stretch", help="Runs a new investigation (about a minute; uses LLM credit)."):
+        with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)" if mode != "Quick brief"
+                        else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
+            if mode == "Quick brief":
+                from vroomcheck.agents.graph import generate_brief
+                st.session_state["v2_console_run"] = generate_brief(cid)["run_id"]
+            else:
+                from vroomcheck.agents.investigator import investigate
+                st.session_state["v2_console_run"] = investigate(cid)["run_id"]
+    try:
+        runs = q.list_runs(cid)
+    except Exception:                       # the demo still replays if the run log cannot be read
+        runs = pd.DataFrame(columns=["run_id"])
+    run_labels = {r.run_id: f"{'Investigation' if r.run_id.startswith('investigate') else 'Quick brief'} · "
+                            f"{r.started_at:%d %b %Y %H:%M} · {int(r.steps)} steps · {int(r.tokens):,} tokens · {r.seconds:.0f} s"
+                  for r in runs.itertuples()}
+    is_demo_alert = bool(demo) and cid == demo["cluster_id"]
+    if is_demo_alert:
+        run_labels = {demo["run_id"]: f"★ Demo run · {demo['label']}", **{k: v for k, v in run_labels.items() if k != demo["run_id"]}}
+    if not run_labels:
+        Hs('<div class="brief" style="opacity:.75">No agent runs yet for this alert. Press <b>▶ Run</b> to start one.</div>')
+        return
+    ids = list(run_labels)
+    run_id = st.selectbox("Run", ids, index=ids.index(st.session_state["v2_console_run"]) if st.session_state.get("v2_console_run") in ids else 0,
+                          format_func=run_labels.get, key="v2_console_runbox")
+    playing_demo = is_demo_alert and run_id == demo["run_id"]
+    steps, brief = _load_run(run_id, demo if playing_demo else None)
+    Hs(f"""<div class="kv" style="grid-template-columns:repeat(5,1fr)"><div><small>Steps</small><b>{len(steps)}</b></div>
+    <div><small>Tool calls</small><b>{int((steps.agent == "tool").sum())}</b></div>
+    <div><small>Tokens</small><b>{int(steps.tokens_in.sum() + steps.tokens_out.sum()):,}</b></div>
+    <div><small>Time</small><b>{steps.seconds.sum():.0f} s</b></div><div><small>Retries</small><b>{int((steps.status == "retry").sum())}</b></div></div>""")
+    others = [r for r in ids if r != run_id]
+    if others:
+        with st.expander("Compare with another run of this alert"):
+            other = st.selectbox("Compare with", others, format_func=run_labels.get, key="v2_compare_run")
+            ag_compare(run_id, other, run_labels, demo)
+    left, right = st.container(key="v2top_console").columns([1, 1.15])
+    with left:
+        Hs('<div class="eyebrow" style="margin:8px 0 6px">What the agents did</div>')
+        ag_timeline(steps)
+    with right:
+        Hs('<div class="eyebrow" style="margin:8px 0 6px">The brief</div>')
+        if not brief:
+            brief = q.load_brief(cid)
+            if brief and brief.get("run_id") != run_id:
+                Hs('<p class="sub" style="font-size:.85rem">This run\'s own brief was not kept (runs before 2 Dec 2026 saved only the latest), so this is the alert\'s latest brief.</p>')
+        if brief:
+            ag_brief(brief)
+        else:
+            Hs('<div class="brief" style="opacity:.7">No brief saved for this alert yet.</div>')
+
+
+def page_review():
+    Hs("""<h2 style="margin-top:6px">Review queue</h2><p class="sub">An AI brief only counts as published once an analyst has read and approved it.
+    The newest brief for each alert waits here. <b>Approve</b> publishes it, <b>Reject</b> keeps it out (a reason is required), and
+    <b>Send back</b> runs the Investigator again with your comment as guidance.</p>""")
+    reviewer = st.text_input("Your name (recorded with each decision)", key="v2_reviewer", placeholder="Your name, recorded with each decision")
+    for kind, text in st.session_state.pop("v2_review_messages", []):
+        (st.success if kind == "ok" else st.error)(text)
+
+    with st.expander("Supervisor: which alerts to investigate next"):
+        from vroomcheck.agents import supervisor as sup
+        done_today = q.investigations_today()
+        ranked = sup.rank_alerts(d_alerts(), q.latest_brief_times())
+        picks, cap_note = sup.choose(ranked, config.SUPERVISOR_BATCH, done_today)
+        nxt = {p["rank"] for p in picks}
+        rows = "".join(f'<tr class="{"me" if r["rank"] in nxt else ""}"><td>{r["rank"]}. {esc(nice(r["vehicle"]))}</td><td>{esc(nice(r["component"]))}</td>'
+                       f'<td>{_pc("red" if r["tier"] == 1 else "amber" if r["tier"] == 2 else "gray", "tier " + str(r["tier"]))}</td>'
+                       f'<td>{esc(r["harm"])}</td><td>{r["priority"]:.1f}</td><td>{"fresh brief" if r["fresh_brief"] else ("next" if r["rank"] in nxt else "")}</td></tr>'
+                       for r in ranked[:12])
+        Hs(f"""<p class="sub" style="font-size:.88rem">Ranked by fixed rules, so a serious alert is never skipped: <b>safety tier</b> first
+        (1 = deaths, fires, or 5+ injuries or crashes; 2 = some harm; 3 = none reported), then the alert's <b>priority</b>. Alerts with a brief
+        from the last {config.SUPERVISOR_FRESH_DAYS} days are skipped, and at most {config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations run
+        a day ({done_today} so far today). Highlighted rows are next.</p>
+        <div class="card"><table class="cmp"><tr><th>Alert</th><th>Component</th><th>Tier</th><th>Harm</th><th>Priority</th><th></th></tr>{rows}</table></div>""")
+        if cap_note:
+            Hs(f'<p class="sub">Paused: {esc(cap_note)}.</p>')
+        a, b = st.columns([1, 2])
+        n = a.number_input("Alerts to investigate now", min_value=1, max_value=max(1, len(picks)), value=max(1, len(picks)), disabled=not picks)
+        b.write("")
+        if b.button("▶ Run the Supervisor", type="primary", disabled=not picks,
+                    help="Briefs the Investigator on each chosen alert (about a minute each, uses LLM credit); the new briefs then wait below."):
+            with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
+                rep = sup.supervise(int(n))
+            for r in rep["results"]:
+                (st.success if r["status"] == "ok" else st.error)(
+                    f"{r['cluster_id']}: \"{r.get('title')}\", {r.get('verified')} verified claims" if r["status"] == "ok"
+                    else f"{r['cluster_id']}: the investigation failed")
+        last = q.supervisor_runs(1)
+        if not last.empty:
+            Hs('<div class="eyebrow" style="margin-top:12px">Last Supervisor run</div>' + "".join(
+                f'<div class="meta">{s.step}. {esc(s.agent)} · {esc(s.output_summary)}</div>' for s in last.sort_values("step").itertuples()))
+
+    queue = q.review_queue()
+    if queue.empty:
+        Hs('<div class="brief" style="opacity:.75">No briefs yet. Run the agents from the Agent Console or the Supervisor.</div>')
+        return
+    waiting = queue.review_status == "waiting"
+    Hs(f"""<div class="grid" style="grid-template-columns:repeat(4,1fr);margin:14px 0">
+    <div class="card stat"><div class="v">{int(waiting.sum())}</div><div class="l">waiting for review</div></div>
+    <div class="card stat hot"><div class="v">{int((waiting & (queue.risk_level.str.upper() == "HIGH")).sum())}</div><div class="l">high risk waiting</div></div>
+    <div class="card stat"><div class="v">{int((queue.review_status == "approved").sum())}</div><div class="l">approved and published</div></div>
+    <div class="card stat"><div class="v">{int((queue.review_status == "rejected").sum())}</div><div class="l">rejected</div></div></div>""")
+    f1, f2 = st.columns(2)
+    status_pick = f1.segmented_control("Status", ["Waiting", "Approved", "Rejected", "All"], default="Waiting", key="v2_rq_status")
+    risk_pick = f2.segmented_control("Risk", ["All", "HIGH", "MEDIUM", "LOW"], default="All", key="v2_rq_risk")
+    shown = queue if risk_pick in (None, "All") else queue[queue.risk_level.str.upper() == risk_pick]
+    if status_pick not in (None, "All"):
+        shown = shown[shown.review_status == status_pick.lower()]
+    if shown.empty:
+        Hs('<p class="sub">Nothing here with these filters.</p>')
+    for r in shown.itertuples():
+        risk = str(r.risk_level or "unknown").upper()
+        sc, sl = REVIEW.get(r.review_status, ("gray", r.review_status))
+        origin = ""
+        if isinstance(r.requested_by, str) and r.requested_by.startswith("supervise"):
+            origin = f'<p class="sub" style="font-size:.85rem;margin:6px 0 0"><b>Requested by the Supervisor.</b> {esc(r.guidance or "")}</p>'
+        elif isinstance(r.requested_by, str) and r.requested_by.startswith("review"):
+            origin = f'<p class="sub" style="font-size:.85rem;margin:6px 0 0"><b>Re-investigated after an analyst sent the previous brief back.</b> {esc(r.guidance or "")}</p>'
+        with st.container(border=True):
+            Hs(f"""<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{_pc(RISK.get(risk, "gray"), risk + " risk")}{_pc(sc, sl)}
+            {_pc("gray", "Investigator" if r.agent == "investigator" else "Quick brief")}</div>
+            <h3 style="margin:10px 0 4px;font-size:1.1rem;padding:0">{esc(r.title or r.cluster_id)}</h3>
+            <p class="sub" style="font-size:.86rem;margin:0 0 8px">{esc(nice(r.vehicle or r.cluster_id))} · {int(r.verified or 0)} verified claims{f", {int(r.rejected)} rejected" if r.rejected else ""}
+            · written by {esc(r.generated_by)} · {pd.Timestamp(r.saved_at):%d %b %Y %H:%M}</p><p style="margin:0">{esc(r.summary or "")}</p>{origin}""")
+            with st.expander("Read the claims and the suggested action"):
+                claims = "".join(f"<li>{esc(c['text'])} <small style='opacity:.55'>{esc(', '.join(c.get('citations', [])))}</small></li>"
+                                 for c in json.loads(r.claims or "[]"))
+                Hs(f'<ul style="margin:0">{claims}</ul>' + (f'<div class="win"><b>Suggested action</b>&nbsp;{esc(r.recommended_action)}</div>' if r.recommended_action else "")
+                  + f'<p class="sub" style="font-size:.8rem;margin-top:8px">Full brief and agent steps: Agent Console → this alert → run <code>{esc(r.run_id)}</code>.</p>')
+            if r.review_status != "waiting":
+                when = "" if pd.isna(r.reviewed_at) else f" on {pd.Timestamp(r.reviewed_at):%d %b %Y %H:%M}"
+                Hs(f'<p class="sub" style="margin:4px 0 0">Decided by <b>{esc(r.reviewer)}</b>{when}'
+                  + (f": {esc(r.review_comment)}" if isinstance(r.review_comment, str) else "") + "</p>")
+                continue
+            with st.form(key=f"v2_review_form_{r.run_id}", border=False):
+                comment = st.text_area("Reviewer comment", height=68, key=f"v2_review_comment_{r.run_id}",
+                                       placeholder="Why you approve, reject or send it back (required to reject or send back)")
+                b1, b2, b3 = st.columns(3)
+                clicked = {"approve": b1.form_submit_button("Approve", type="primary", width="stretch"),
+                           "reject": b2.form_submit_button("Reject", width="stretch"),
+                           "send_back": b3.form_submit_button("Send back", width="stretch", help="Runs the Investigator again with your comment (about two minutes)")}
+            choice = next((k for k, v in clicked.items() if v), None)
+            if choice:
+                from vroomcheck.agents.review import ReviewError, decide, status_label
+                try:
+                    with st.spinner("Re-investigating with your comment … (about two minutes)" if choice == "send_back" else "Saving your decision …"):
+                        rec = decide(r.run_id, r.cluster_id, choice, reviewer, comment)
+                    text = f"{r.title}: {status_label(rec['decision'])}."
+                    if rec.get("follow_up_run_id"):
+                        text += f" The new brief, \"{rec.get('follow_up_title')}\", is waiting for review."
+                    st.session_state["v2_review_messages"] = [("ok", text)]
+                    st.rerun()
+                except ReviewError as e:
+                    st.error(str(e))
+    with st.expander("Decision history"):
+        hist = q.review_history()
+        if hist.empty:
+            Hs('<p class="sub">No decisions yet.</p>')
+        else:
+            st.dataframe(hist, hide_index=True, width="stretch")
+
+
+def eval_chart(labels, before, after, before_name, after_name):
+    dark = getattr(getattr(st.context, "theme", None), "type", "dark") == "dark"
+    cb, ca = EVAL_COLORS["dark" if dark else "light"]
+    fig = go.Figure()
+    for name, vals, colour in ((before_name, before, cb), (after_name, after, ca)):
+        fig.add_bar(name=name, x=labels, y=[v * 100 for v in vals], marker_color=colour, marker_cornerradius=4,
+                    text=[f"{v:.0%}" for v in vals], textposition="outside", cliponaxis=False,
+                    hovertemplate="%{x}<br>" + name + ": %{y:.0f}%<extra></extra>")
+    fig.update_layout(barmode="group", bargap=.35, bargroupgap=.08, height=300, margin=dict(l=0, r=0, t=10, b=0),
+                      plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=-0.18),
+                      yaxis=dict(range=[0, 115], ticksuffix="%", gridcolor="rgba(128,128,128,.18)", zeroline=False, fixedrange=True),
+                      xaxis=dict(fixedrange=True), dragmode=False)
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+
+
+def _pct(v) -> str:
+    return "–" if v is None or (isinstance(v, float) and pd.isna(v)) else f"{float(v):.0%}"
+
+
+def page_evaluation():
+    try:
+        ev = json.loads((Path(__file__).resolve().parent / "eval_results.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        Hs('<div class="brief">No evaluation yet. Run <code>python scripts/evaluate_agents.py</code> to create app/eval_results.json.</div>')
+        return
+    jc, vc, ra = ev.get("judged_claims", {}), ev.get("verifier_catch", {}), ev.get("recalled_alerts", {})
+    rb, cs = ev.get("recalled_alerts_before", {}), ev.get("cost_speed", {})
+    aj, bj = jc.get("after relevance check", {}), jc.get("before relevance check", {})
+    sol = cs.get("openai") or cs.get("free") or {}
+    catch = vc.get("OpenAI verifier") or next((v for k, v in vc.items() if k != "rows"), {})
+    n = ra.get("sample", 0)
+    found, found_before = round(ra.get("recall_found_rate", 0) * n), round(rb.get("recall_found_rate", 0) * n)
+    Hs(f"""<h2 style="margin-top:6px">How good are the AI agents?</h2><p class="sub">Saved results from <code>scripts/evaluate_agents.py</code>
+    ({esc(ev.get("generated_at", "")[:16].replace("T", " "))} UTC). This page reads a file: it makes no LLM calls and costs nothing to show.</p>
+    <div class="grid" style="grid-template-columns:repeat(5,1fr)">
+    <div class="card stat"><div class="v">{_pct(aj.get("supported_rate"))}</div><div class="l">published claims backed by their evidence (was {_pct(bj.get("supported_rate"))})</div></div>
+    <div class="card stat"><div class="v">{_pct(aj.get("relevant_rate"))}</div><div class="l">cited records about the alert's failure (was {_pct(bj.get("relevant_rate"))})</div></div>
+    <div class="card stat"><div class="v">{_pct(catch.get("catch_rate"))}</div><div class="l">planted mistakes the verifier rejected</div></div>
+    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later-recalled alerts where the agent found that recall (was {found_before} of {n})</div></div>
+    <div class="card stat"><div class="v">${sol.get("mean_cost", 0):.2f}</div><div class="l">per investigation on OpenAI, {sol.get("median_seconds", 0):.0f} s median</div></div></div>""")
+
+    Hs(f"""<h2>1 · Are the published claims true and on-topic?</h2><p class="sub">An independent, stronger model ({esc(jc.get("judge_model"))}) re-read every
+    published claim with the evidence it cites, and judged whether the evidence supports it and whether every cited recall, bulletin or
+    investigation is about the alert's failure.</p>""")
+    if aj and bj:
+        eval_chart(["Claims supported by their evidence", "Cited records on-topic"],
+                   [bj["supported_rate"], bj.get("relevant_rate") or 0], [aj["supported_rate"], aj.get("relevant_rate") or 0],
+                   "Before the relevance check", "After the relevance check")
+    rows = "".join(f'<tr class="{"me" if k.startswith("after") else ""}"><td>{esc(k.capitalize())}</td><td>{v.get("briefs")}</td><td>{v.get("claims")}</td>'
+                   f'<td>{_pct(v.get("supported_rate"))}</td><td>{v.get("record_claims")}</td><td>{_pct(v.get("relevant_rate"))}</td></tr>'
+                   for k, v in jc.items() if isinstance(v, dict))
+    Hs(f'<div class="card"><table class="cmp"><tr><th></th><th>Briefs</th><th>Claims</th><th>Supported</th><th>Claims citing records</th><th>On-topic</th></tr>{rows}</table></div>')
+    with st.expander("Claims the judge did not accept"):
+        bad = [c for c in jc.get("claims", []) if not c["supported"] or not c["relevant"]]
+        if bad:
+            st.dataframe(pd.DataFrame(bad)[["era", "cluster_id", "claim", "supported", "relevant", "note"]], hide_index=True, width="stretch")
+
+    Hs("""<h2>2 · Does the verifier catch mistakes?</h2><p class="sub">Real verified claims were altered on purpose (a wrong number, an invented recall,
+    an off-topic record) and given to the verifier with the unaltered claims as controls.</p>""")
+    kinds = sorted({k for name, v in vc.items() if name != "rows" for k in (v.get("by_kind") or {})})
+    rows = "".join(f'<tr><td>{esc(name)}</td><td>{v.get("planted")}</td><td>{_pct(v.get("catch_rate"))}</td>'
+                   + "".join(f'<td>{_pct((v.get("by_kind") or {}).get(k))}</td>' for k in kinds)
+                   + f'<td>{_pct(v.get("false_rejection_rate"))}</td></tr>' for name, v in vc.items() if name != "rows")
+    Hs(f"""<div class="card"><table class="cmp"><tr><th>Verifier</th><th>Planted</th><th>Caught</th>{"".join(f"<th>{esc(k)}</th>" for k in kinds)}<th>Correct claims wrongly rejected</th></tr>{rows}</table></div>
+    <p class="sub" style="margin-top:10px">These planted mistakes are blunt, and both verifiers caught all of them. On a real, subtler case (the VW ID.4 brief citing
+    <i>unwanted braking</i> bulletins for an <i>acceleration</i> defect) only the OpenAI verifier caught it, which is why it is the default.</p>""")
+
+    Hs(f"""<h2>3 · Does the Investigator find the recall that actually followed?</h2><p class="sub">{n} alerts that NHTSA later recalled were investigated
+    <b>without telling the agent which recall</b>. Did it find and cite that recall, and name the model years it covers?</p>""")
+    if rb:
+        eval_chart(["Actual recall found", "Actual recall cited in the brief"],
+                   [rb.get("recall_found_rate", 0), rb.get("recall_cited_rate", 0)], [ra.get("recall_found_rate", 0), ra.get("recall_cited_rate", 0)],
+                   "Before the vehicle_recalls tool", "With the vehicle_recalls tool")
+    before_cases = {c["cluster_id"]: c for c in rb.get("cases", [])}
+    yes = lambda b: _pc("green", "yes") if b else _pc("gray", "no")   # noqa: E731
+    rows = "".join(f'<tr><td>{esc(c["cluster_id"])}<br><small style="opacity:.6">{esc(c["title"])}</small></td><td>{esc(c["campno"])}</td>'
+                   f'<td>{yes(before_cases.get(c["cluster_id"], {}).get("recall_found"))}</td><td>{yes(c["recall_found"])}</td><td>{yes(c["recall_cited"])}</td>'
+                   f'<td>{esc(", ".join(map(str, c["recall_years"])))}</td><td>{esc(", ".join(map(str, c["investigator"]["years"])))}</td></tr>'
+                   for c in ra.get("cases", []))
+    Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found before</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
+    rows = "".join(f'<tr class="{"me" if key == "investigator" else ""}"><td>{name}</td><td>{ra.get(key, {}).get("years_named", 0):.1f}</td>'
+                   f'<td>{_pct(ra.get(key, {}).get("precision"))}</td><td>{_pct(ra.get(key, {}).get("recall"))}</td><td>{_pct(ra.get(key, {}).get("jaccard"))}</td></tr>'
+                   for key, name in (("cluster_span", "Whole year span of the pattern"), ("binomial", "Statistical test (ESV26-289)"), ("investigator", "Investigator brief")))
+    Hs(f"""<h3 style="margin:16px 0 6px;font-size:1rem">Model years named, against the years the recall covers</h3>
+    <div class="card"><table class="cmp"><tr><th>Method</th><th>Years named</th><th>Of those named, right</th><th>Of the true years, found</th><th>Overlap</th></tr>{rows}</table></div>
+    <p class="sub" style="margin-top:10px">The Investigator names the statistical test's years, so it scores the same: far more precise than the whole span, but it misses
+    some years the recall covers. Of the recalls still not found, two describe an internal cause (connecting-rod bearings, piston oil rings) that owners report only as
+    stalling, which matching by meaning cannot link; the third ranked just outside the top five.</p>""")
+
+    rows = "".join(f'<tr><td>{"Free (Groq gpt-oss, Gemini)" if k == "free" else "OpenAI gpt-6.2-sol"}</td><td>{v.get("investigations")}</td>'
+                   f'<td>{v.get("median_seconds", 0):.0f} s</td><td>{v.get("median_tokens", 0):,}</td><td>${v.get("mean_cost", 0):.3f}</td>'
+                   f'<td>{v.get("mean_tool_calls", 0):.1f}</td><td>{_pct(v.get("guardrail_rate"))}</td><td>{_pct(v.get("revision_rate"))}</td></tr>'
+                   for k, v in cs.items() if k in ("free", "openai"))
+    Hs(f"""<h2>4 · What does an investigation cost?</h2><div class="card"><table class="cmp"><tr><th>Models</th><th>Runs</th><th>Median time</th><th>Median tokens</th>
+    <th>Mean cost</th><th>Tool calls</th><th>Planner stopped early</th><th>Needed a revision</th></tr>{rows}</table></div>
+    <p class="sub" style="margin-top:10px">On the free models the planner tried to stop before the basic checks in about half the runs (the guardrail stepped in);
+    on gpt-6.2-sol it never did. The stricter OpenAI verifier sends more drafts back for revision, which is most of the extra tokens.
+    A full evaluation round costs about $1 in OpenAI credit.</p>""")
+    with st.expander("Every investigation"):
+        st.dataframe(pd.DataFrame(cs.get("runs", [])), hide_index=True, width="stretch")
+
+
+AGENT_TABS = {"Agent Console": "console", "Review queue": "review", "Evaluation": "evaluation"}
+
+
+def page_agents():
+    writer, checker = (llm.candidates(r)[:1] or [("offline", "template")] for r in ("draft", "verify"))
+    Hs(f"""<div class="eyebrow">AI agents</div><h1>Investigate, check, approve</h1>
+    <p class="lede">A Supervisor picks which alerts to investigate, an Investigator chooses its own tools and writes a cited brief, a verifier rejects any claim
+    its evidence does not support, and an analyst approves the brief before it counts as published.</p>
+    <p class="sub" style="font-size:.85rem">Models: writer <code>{esc(writer[0][1])}</code> ({esc(writer[0][0])}) · verifier <code>{esc(checker[0][1])}</code> ({esc(checker[0][0])})</p>""")
+    if st.session_state.get("v2_agent_tab") not in AGENT_TABS:
+        st.session_state["v2_agent_tab"] = next((k for k, v in AGENT_TABS.items() if v == st.query_params.get("tab")), "Agent Console")
+
+    def tab_changed():
+        if st.session_state.get("v2_agent_tab"):
+            st.query_params["tab"] = AGENT_TABS[st.session_state["v2_agent_tab"]]
+
+    st.segmented_control("Section", list(AGENT_TABS), key="v2_agent_tab", on_change=tab_changed, label_visibility="collapsed")
+    sub = AGENT_TABS.get(st.session_state.get("v2_agent_tab") or "Agent Console")
+    {"console": page_console, "review": page_review, "evaluation": page_evaluation}[sub]()
+
+
+
 # ------------------------------------------------------------------ shell
 st.markdown(CSS, unsafe_allow_html=True)
 qp = st.query_params
@@ -767,9 +1279,9 @@ def search_changed():
 
 veh = d_vehicles()
 choices = list(zip(veh.make, veh.model))
-b1, b2, b3 = st.columns([1.2, 4, 2.2])
+b1, b2, b3 = st.columns([1.1, 4.5, 2])
 b1.markdown('<div class="vc"><b style="font-size:1.15rem">🚗 Vroomcheck</b></div>', unsafe_allow_html=True)
-nav = {"Overview": "home", "Vehicles": "vehicles", "VIN check": "vin", "Search": "search", "Proof": "proof", "Method": "method"}
+nav = {"Overview": "home", "Vehicles": "vehicles", "VIN check": "vin", "Search": "search", "Proof": "proof", "Method": "method", "Agents": "agents"}
 
 
 def nav_changed():
@@ -797,6 +1309,8 @@ elif page == "search":
     page_search()
 elif page == "method":
     page_method()
+elif page == "agents":
+    page_agents()
 else:
     page_home()
 st.caption("Built on public NHTSA data. Alerts are statistical signals for analyst review, not safety verdicts.")
