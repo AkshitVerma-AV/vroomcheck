@@ -21,6 +21,7 @@ torch==2.14.1
 
 # Agents, LLMs, integration, UI
 langgraph==1.2.16
+sqlglot==30.24.0               # Ask Vroomcheck parses every generated query before it runs
 groq==1.7.0
 mcp[cli]==2.3.0
 streamlit==1.66.1
