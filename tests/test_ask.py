@@ -1,10 +1,15 @@
 """Ask Vroomcheck: guardrails, row limit, self-correction and logging, with a fake LLM and database (no keys)."""
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import pytest
 
-from vroomcheck.agents import ask as ask_mod
-from vroomcheck.agents.ask import GuardrailError, validate_sql
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from vroomcheck.agents import ask as ask_mod  # noqa: E402
+from vroomcheck.agents.ask import GuardrailError, validate_sql  # noqa: E402
 
 
 # ---------------------------------------------------------------- guardrails
