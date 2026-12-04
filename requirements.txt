@@ -9,6 +9,7 @@ pyarrow==26.0.0
 numpy==2.5.4
 requests==2.34.2
 python-dotenv==1.2.4
+pinecone==10.3.0               # vector database (semantic search); optional, falls back to Snowflake
 
 # Detection
 scikit-learn==1.9.1
@@ -20,6 +21,7 @@ torch==2.14.1
 
 # Agents, LLMs, integration, UI
 langgraph==1.2.16
+sqlglot==30.24.0               # Ask Vroomcheck parses every generated query before it runs
 groq==1.7.0
 mcp[cli]==2.3.0
 streamlit==1.66.1

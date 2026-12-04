@@ -1,0 +1,801 @@
+{
+ "run_id": "investigate-20261202T060726-196753",
+ "cluster_id": "VOLKSWAGEN__ID-4__001",
+ "label": "VW ID.4: unintended acceleration",
+ "saved_at": "2026-12-02T06:12:32+00:00",
+ "steps": [
+  {
+   "step": 1,
+   "agent": "investigator",
+   "tool": "warehouse",
+   "input": "{\n  \"cluster_id\": \"VOLKSWAGEN__ID-4__001\"\n}",
+   "output_summary": "investigator: 2021-2025 VOLKSWAGEN ID.4, 118 complaints about FORWARD COLLISION AVOIDANCE, 3 typical complaints read",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 5.131,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 2,
+   "agent": "plan",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"cluster_id\": \"VOLKSWAGEN__ID-4__001\",\n  \"next\": \"affected_model_years\"\n}",
+   "output_summary": "call affected_model_years: Need to know which model years the defect is concentrated in",
+   "tokens_in": 1389,
+   "tokens_out": 111,
+   "seconds": 0.823,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 3,
+   "agent": "tool",
+   "tool": "affected_model_years",
+   "input": "{\n  \"cluster_id\": \"VOLKSWAGEN__ID-4__001\"\n}",
+   "output_summary": "6 items",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.429,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 4,
+   "agent": "reflect",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"cluster_id\": \"VOLKSWAGEN__ID-4__001\",\n  \"component\": \"FORWARD COLLISION AVOIDANCE\",\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"next\": \"harm_counts\"\n}",
+   "output_summary": "call harm_counts: Need crash, fire, injury, death counts for this defect to assess severity",
+   "tokens_in": 1403,
+   "tokens_out": 173,
+   "seconds": 0.772,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 5,
+   "agent": "tool",
+   "tool": "harm_counts",
+   "input": "{\n  \"cluster_id\": \"VOLKSWAGEN__ID-4__001\",\n  \"component\": \"FORWARD COLLISION AVOIDANCE\",\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\"\n}",
+   "output_summary": "5 items",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.302,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 6,
+   "agent": "reflect",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"cluster_id\": \"VOLKSWAGEN__ID-4__001\",\n  \"next\": \"similar_recalls\"\n}",
+   "output_summary": "call similar_recalls: Guardrail: the planner tried to stop after 2 tool call(s) without checking whether similar defects were recalled before, by any manufacturer, so similar_recalls runs next. The planner said: All open questions addressed with tool calls; no further calls will change the brief",
+   "tokens_in": 1452,
+   "tokens_out": 750,
+   "seconds": 2.017,
+   "status": "guardrail",
+   "error": null
+  },
+  {
+   "step": 7,
+   "agent": "tool",
+   "tool": "similar_recalls",
+   "input": "{\n  \"cluster_id\": \"VOLKSWAGEN__ID-4__001\"\n}",
+   "output_summary": "5 items",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 1.053,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 8,
+   "agent": "reflect",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"component\": \"FORWARD COLLISION AVOIDANCE\",\n  \"k\": 5,\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"next\": \"related_tsbs\",\n  \"query\": \"unexpected acceleration while braking or parking, forward collision avoidance system\",\n  \"year_from\": 2021,\n  \"year_to\": 2025\n}",
+   "output_summary": "call related_tsbs: to determine if VW issued any service bulletins addressing the unintended acceleration/forward collision avoidance issue",
+   "tokens_in": 1598,
+   "tokens_out": 289,
+   "seconds": 1.015,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 9,
+   "agent": "tool",
+   "tool": "related_tsbs",
+   "input": "{\n  \"component\": \"FORWARD COLLISION AVOIDANCE\",\n  \"k\": 5,\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"query\": \"unexpected acceleration while braking or parking, forward collision avoidance system\",\n  \"year_from\": 2021,\n  \"year_to\": 2025\n}",
+   "output_summary": "3 items",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 5.103,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 10,
+   "agent": "reflect",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"k\": 5,\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"next\": \"related_investigations\",\n  \"year_from\": 2021,\n  \"year_to\": 2025\n}",
+   "output_summary": "call related_investigations: to determine if NHTSA has opened any investigations for the ID.4 and their status",
+   "tokens_in": 1734,
+   "tokens_out": 365,
+   "seconds": 1.009,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 11,
+   "agent": "tool",
+   "tool": "related_investigations",
+   "input": "{\n  \"k\": 5,\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"year_from\": 2021,\n  \"year_to\": 2025\n}",
+   "output_summary": "2 items",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.68,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 12,
+   "agent": "reflect",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"component\": \"FORWARD COLLISION AVOIDANCE\",\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"months\": 12,\n  \"next\": \"p_score_history\"\n}",
+   "output_summary": "call p_score_history: Need to see if complaint share for forward collision avoidance is rising versus fleet",
+   "tokens_in": 1813,
+   "tokens_out": 306,
+   "seconds": 1.078,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 13,
+   "agent": "tool",
+   "tool": "p_score_history",
+   "input": "{\n  \"component\": \"FORWARD COLLISION AVOIDANCE\",\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"months\": 12\n}",
+   "output_summary": "13 items",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.603,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 14,
+   "agent": "reflect",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"k\": 5,\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"model_year\": 2023,\n  \"next\": \"search_complaints\",\n  \"query\": \"unexpected acceleration while braking or parking, forward collision avoidance system activation\"\n}",
+   "output_summary": "call search_complaints: to gather additional owner reports on conditions, mileage, and model years beyond the typical complaints",
+   "tokens_in": 1896,
+   "tokens_out": 235,
+   "seconds": 17.451,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 15,
+   "agent": "tool",
+   "tool": "search_complaints",
+   "input": "{\n  \"k\": 5,\n  \"make\": \"VOLKSWAGEN\",\n  \"model\": \"ID.4\",\n  \"model_year\": 2023,\n  \"query\": \"unexpected acceleration while braking or parking, forward collision avoidance system activation\"\n}",
+   "output_summary": "5 items",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.437,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 16,
+   "agent": "reflect",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"next\": \"finish\"\n}",
+   "output_summary": "finish: All open investigation questions have been addressed with the available tool data",
+   "tokens_in": 2104,
+   "tokens_out": 95,
+   "seconds": 11.04,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 17,
+   "agent": "writer",
+   "tool": "openai/gpt-oss-120b",
+   "input": "{\n  \"attempt\": 1,\n  \"evidence_items\": 21,\n  \"has_feedback\": false\n}",
+   "output_summary": "writer: attempt 1 produced 6 claims from 21 records",
+   "tokens_in": 4154,
+   "tokens_out": 527,
+   "seconds": 22.647,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 18,
+   "agent": "verifier_agent",
+   "tool": "openai/gpt-oss-20b",
+   "input": "{\n  \"claims\": 6\n}",
+   "output_summary": "verifier_agent: 6 verified, 0 rejected",
+   "tokens_in": 2950,
+   "tokens_out": 426,
+   "seconds": 1.129,
+   "status": "ok",
+   "error": null
+  },
+  {
+   "step": 19,
+   "agent": "publish",
+   "tool": "warehouse",
+   "input": "{}",
+   "output_summary": "brief saved with 6 verified claims",
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 1.986,
+   "status": "ok",
+   "error": null
+  }
+ ],
+ "brief": {
+  "affected_model_years": [
+   2023
+  ],
+  "agent": "investigator",
+  "attempts": 1,
+  "citation_coverage": 1,
+  "claims": [
+   {
+    "citations": [
+     "C-11595607",
+     "C-11738431",
+     "C-11592927"
+    ],
+    "text": "Complaints report the vehicle accelerating on its own despite the driver pressing the brake pedal."
+   },
+   {
+    "citations": [
+     "C-11738431",
+     "C-11671183"
+    ],
+    "text": "The problem occurs primarily in low\u2011speed situations such as parking maneuvers."
+   },
+   {
+    "citations": [
+     "A-ALERT",
+     "F-HARM"
+    ],
+    "text": "These unintended accelerations have led to crashes, accounting for 75 reported incidents and 45 injuries across 2021\u20112025 models."
+   },
+   {
+    "citations": [
+     "F-MODEL-YEARS"
+    ],
+    "text": "Statistical analysis shows a significant elevation of complaints in MY2023 (54 complaints, p=2.54e-10)."
+   },
+   {
+    "citations": [
+     "R-23V589000"
+    ],
+    "text": "A similar defect was recalled by another manufacturer for software\u2011induced unintended acceleration (R\u201123V589000)."
+   },
+   {
+    "citations": [
+     "T-11030842",
+     "T-10216555"
+    ],
+    "text": "Service bulletins document unwarranted Autonomous Emergency Braking activations for this component (T\u201111030842, T\u201110216555)."
+   }
+  ],
+  "cluster_id": "VOLKSWAGEN__ID-4__001",
+  "component": "Forward Collision Avoidance / Autonomous Emergency Braking system",
+  "evidence": {
+   "A-ALERT": {
+    "text": "Vroomcheck alert VOLKSWAGEN__ID-4__001: 118 complaints about FORWARD COLLISION AVOIDANCE on 2021-2025 VOLKSWAGEN ID.4; 75 crashes, 0 fires, 45 injured, 0 deaths; status EMERGING; spike from 2024-06 to 2026-07. Complaints by month: 2025-10: 3; 2025-11: 0; 2025-12: 3; 2026-01: 1; 2026-02: 2; 2026-03: 1; 2026-04: 3; 2026-05: 5; 2026-06: 3; 2026-07: 5; 2026-08: 1; 2026-09: 3.",
+    "type": "alert_statistics"
+   },
+   "C-11592927": {
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "component": "FORWARD COLLISION AVOIDANCE",
+    "crash": true,
+    "deaths": 0,
+    "fire": false,
+    "injured": 0,
+    "miles": null,
+    "received": "2024-06-06",
+    "similarity": 0.601,
+    "text": "I was halfway into a parking stall. There was a cement sign post at the end of the stall and a truck facing me opposite. About six feet from the post the car accelerated and glanced off the post and hit the truck slightly. It happened very fast but I am 99% sure the car accelerated on its own. We di...",
+    "type": "complaint",
+    "vehicle": "2023 VOLKSWAGEN ID.4"
+   },
+   "C-11595607": {
+    "component": "FORWARD COLLISION AVOIDANCE",
+    "crash": true,
+    "deaths": 0,
+    "fire": false,
+    "injured": 0,
+    "received": "2024-06-20",
+    "selected_as": "typical complaint in this alert",
+    "text": "The first time I was stopped at an intersection. Luckily there was no one in front of me as the car, without warning, accelerated at full throttle. Although my foot was on the brake, and I was braking as hard as I could, the car continued to lunge forward. It finally stopped and I backed up to my original position in the intersection. The second time it happened I was pulling into a parking spot in a busy shopping center. Without warning, the car accelerated out of control, and, although I was braking as hard as I could the car continued to accelerate forward. It jumped the curb, crossed the s",
+    "type": "complaint",
+    "vehicle": "2021 VOLKSWAGEN ID.4"
+   },
+   "C-11603151": {
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "component": "VEHICLE SPEED CONTROL",
+    "crash": true,
+    "deaths": 0,
+    "fire": false,
+    "injured": 2,
+    "miles": null,
+    "received": "2024-07-18",
+    "similarity": 0.595,
+    "text": "On 7/4/2024 at approximately 6pm, I disconnected my 2023 VW ID4 from an electrical charging station. I moved my vehicle 2 blocks away to an apartment building parking lot, which I had parked in previously. While pulling into the parking spot, I was coming to a complete stop, perhaps going 1-2 miles ...",
+    "type": "complaint",
+    "vehicle": "2023 VOLKSWAGEN ID.4"
+   },
+   "C-11624260": {
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "component": "FORWARD COLLISION AVOIDANCE",
+    "crash": false,
+    "deaths": 0,
+    "fire": false,
+    "injured": 10,
+    "miles": null,
+    "received": "2024-11-08",
+    "similarity": 0.592,
+    "text": "I was arriving for an appointment and preparing to parallel park on the street. I was parking on a street in front of the office building, which is located on a corner. I observed the second and third vehicles parked from the corner were preparing to depart. I moved my vehicle slightly to the should...",
+    "type": "complaint",
+    "vehicle": "2023 VOLKSWAGEN ID.4"
+   },
+   "C-11671183": {
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "component": "FORWARD COLLISION AVOIDANCE",
+    "crash": false,
+    "deaths": 0,
+    "fire": false,
+    "injured": 0,
+    "miles": null,
+    "received": "2025-07-03",
+    "similarity": 0.594,
+    "text": "When driving at low speed in a parking log, vehicle began to accelerate suddenly. Driver was able to brake to avoid collision. Seemed to be due toaccidental touch of capacitive touch RES button on left side of steering wheel, which resumed previous ACC speed. ACC had not been use for several days pr...",
+    "type": "complaint",
+    "vehicle": "2023 VOLKSWAGEN ID.4"
+   },
+   "C-11674313": {
+    "component": "BACK OVER PREVENTION",
+    "crash": true,
+    "deaths": 0,
+    "fire": false,
+    "injured": 0,
+    "received": "2025-07-17",
+    "selected_as": "typical complaint in this alert",
+    "text": "The incident occurred on May 24, 2025, while preparing to park the 2023 VW ID4. I had two occupants in the car with me. At the time of the incident, I was moving very slow with my foot on the brake, just about ready to stop and put the car in the park position, when the ID4 suddenly violently lurched forward. The car went over a cement parking stop continuing forward on to a sidewalk and then hit a building. I tried to stop the vehicle as quickly as I could. No collision lights, none of the usual sensors, and no automatic Collison braking came on. The only braking was by me. If someone would h",
+    "type": "complaint",
+    "vehicle": "2023 VOLKSWAGEN ID.4"
+   },
+   "C-11738431": {
+    "component": "FORWARD COLLISION AVOIDANCE",
+    "crash": true,
+    "deaths": 0,
+    "fire": false,
+    "injured": 0,
+    "received": "2026-05-17",
+    "selected_as": "typical complaint in this alert",
+    "text": "While entering a parking lot at a low speed, with my foot already firmly applied to the brake due to the close proximity of a parking space, the vehicle suddenly accelerated on its own unexpectedly. Despite continuous pressure on the brake pedal, the vehicle proceeded forward, struck another parked vehicle, and continued moving for approximately two additional seconds before coming to a stop on its own. Additionally, no forward collision/crash warning alert was activated prior to impact, and the airbags did not deploy during the collision.",
+    "type": "complaint",
+    "vehicle": "2023 VOLKSWAGEN ID.4"
+   },
+   "F-HARM": {
+    "text": "Harm in VOLKSWAGEN__ID-4__001: 118 complaints, 75 crashes, 0 fires, 45 injured, 0 deaths. Example complaints: C-11529698, C-11706295, C-11467680, C-11704680, C-11687156.",
+    "tool": "harm_counts",
+    "type": "finding"
+   },
+   "F-MODEL-YEARS": {
+    "text": "Binomial model-year test for VOLKSWAGEN__ID-4__001: elevated years [2023]. MY2021: 34 complaints vs 23.6 expected if spread evenly (p=0.0139); MY2022: 17 complaints vs 23.6 expected if spread evenly (p=0.954); MY2023: 54 complaints vs 23.6 expected if spread evenly (p=2.54e-10) ELEVATED; MY2024: 5 complaints vs 23.6 expected if spread evenly (p=1.0); MY2025: 8 complaints vs 23.6 expected if spread evenly (p=1.0)",
+    "tool": "affected_model_years",
+    "type": "finding"
+   },
+   "F-TREND-FORWARD-COLLISION-AVOIDANCE": {
+    "text": "ESV26-289 fleet comparison for VOLKSWAGEN ID.4 FORWARD COLLISION AVOIDANCE, by month: 2025-10: 3 complaints, share 0.22 vs fleet 0.069, P=0.915 FLAGGED; 2025-11: 2 complaints, share 0.188 vs fleet 0.069, P=0.811 FLAGGED; 2025-12: 2 complaints, share 0.18 vs fleet 0.07, P=0.778 FLAGGED; 2026-01: 1 complaints, share 0.18 vs fleet 0.069, P=0.783 FLAGGED; 2026-02: 2 complaints, share 0.15 vs fleet 0.067, P=0.642 FLAGGED; 2026-03: 1 complaints, share 0.146 vs fleet 0.069, P=0.606 FLAGGED; 2026-04: 5 complaints, share 0.153 vs fleet 0.07, P=0.651 FLAGGED; 2026-05: 4 complaints, share 0.165 vs fleet 0.071, P=0.714 FLAGGED; 2026-06: 2 complaints, share 0.158 vs fleet 0.073, P=0.663 FLAGGED; 2026-07: 4 complaints, share 0.157 vs fleet 0.074, P=0.647 FLAGGED; 2026-08: 0 complaints, share 0.141 vs fleet 0.074, P=0.538 FLAGGED; 2026-09: 1 complaints, share 0.134 vs fleet 0.073, P=0.494 FLAGGED. Flagged events: 2023-11 to 2026-09 (33 flagged months).",
+    "tool": "p_score_history",
+    "type": "finding"
+   },
+   "I-DP22005": {
+    "closed": "2023-08-07",
+    "component": "ELECTRICAL SYSTEM",
+    "led_to_recall": "R-22V063000",
+    "opened": "2023-01-27",
+    "subject": "Pedestrian alert sounds",
+    "text": "NHTSA received a petition on or about July 18, 2022, requesting that Federal Motor Vehicle Safety Standard (FMVSS) 141 be applied to all electric and hybrid vehicles operating in the United States. The petition can be reviewed at NHTSA.gov under ODI Number 11486072. FMVSS 141 establishes performance...",
+    "type": "investigation"
+   },
+   "I-RQ24010": {
+    "closed": "2024-11-04",
+    "component": "LATCHES/LOCKS/LINKAGES",
+    "led_to_recall": null,
+    "opened": "2024-05-16",
+    "subject": "Inadvertent Door Opening",
+    "text": "On May 16, 2024, the Office of Defects Investigations (ODI) opened Recall Query (RQ) RQ24010 to investigate the remedy and scope of recalls 23V-213 and 23V-312. The affected vehicles by these recalls included model years (MY) 2021 through 2023 Volkswagen ID.4 vehicles. ODI received reports of the ve...",
+    "type": "investigation"
+   },
+   "R-16V540000": {
+    "component": "POWER TRAIN",
+    "consequence": "Due to the improper weld, the driveshaft may fracture and fail, causing loss of drive to the rear wheels and a loss of propulsion. Additionally, if the car is turned off and exited without the parking...",
+    "date": "2016-07-19",
+    "defect": "The affected vehicles have a driveshaft that may have been inadequately welded during manufacturing.",
+    "makes": "BMW",
+    "similarity": 0.66,
+    "text": "The affected vehicles have a driveshaft that may have been inadequately welded during manufacturing. Consequence: Due to the improper weld, the driveshaft may fracture and fail, causing loss of drive to the rear wheels and a loss of propulsion. Additionally, if the car is turned off and exited without the parking...",
+    "type": "recall",
+    "vehicles_affected": 956
+   },
+   "R-16V603000": {
+    "component": "ELECTRONIC STABILITY CONTROL (ESC)",
+    "consequence": "A damaged ESP control unit may inadvertently activate the stability control altering the vehicle's path. Additionally, the electronic parking brake may not function. Either condition may increase the ...",
+    "date": "2016-08-16",
+    "defect": "The affected vehicles may be equipped with an Electronic Stability Program (ESP) control unit that may have been damaged before being installed.",
+    "makes": "MERCEDES-BENZ",
+    "similarity": 0.644,
+    "text": "The affected vehicles may be equipped with an Electronic Stability Program (ESP) control unit that may have been damaged before being installed. Consequence: A damaged ESP control unit may inadvertently activate the stability control altering the vehicle's path. Additionally, the electronic parking brake may not function. Either condition may increase the ...",
+    "type": "recall",
+    "vehicles_affected": 62
+   },
+   "R-19V067000": {
+    "component": "SERVICE BRAKES, HYDRAULIC",
+    "consequence": "If the brake pedal separates from the pedal assembly, the driver may be unable to brake the vehicle, increasing the risk of crash.",
+    "date": "2019-02-05",
+    "defect": "The affected vehicles have a brake pedal that may move too far and separate from pedal assembly.",
+    "makes": "RAM",
+    "similarity": 0.634,
+    "text": "The affected vehicles have a brake pedal that may move too far and separate from pedal assembly. Consequence: If the brake pedal separates from the pedal assembly, the driver may be unable to brake the vehicle, increasing the risk of crash.",
+    "type": "recall",
+    "vehicles_affected": 193813
+   },
+   "R-23V589000": {
+    "component": "ELECTRICAL SYSTEM | VEHICLE SPEED CONTROL",
+    "consequence": "Unintended vehicle acceleration can increase the risk of a crash.",
+    "date": "2023-08-18",
+    "defect": "A software error in the motor control unit may cause unintended vehicle acceleration after the brake pedal is released.",
+    "makes": "HYUNDAI",
+    "similarity": 0.636,
+    "text": "A software error in the motor control unit may cause unintended vehicle acceleration after the brake pedal is released. Consequence: Unintended vehicle acceleration can increase the risk of a crash.",
+    "type": "recall",
+    "vehicles_affected": 37997
+   },
+   "R-24V125000": {
+    "component": "POWER TRAIN",
+    "consequence": "Unexpected vehicle movement can increase the risk of a crash.",
+    "date": "2024-02-21",
+    "defect": "Unexpected vehicle movement may occur when the vehicle is in neutral and the brakes are not applied.",
+    "makes": "LEXUS, TOYOTA",
+    "similarity": 0.648,
+    "text": "Unexpected vehicle movement may occur when the vehicle is in neutral and the brakes are not applied. Consequence: Unexpected vehicle movement can increase the risk of a crash.",
+    "type": "recall",
+    "vehicles_affected": 280663
+   },
+   "T-10199496": {
+    "component": "EQUIPMENT | FORWARD COLLISION AVOIDANCE",
+    "date": "2021-07-22",
+    "document": "V4521012062957_1",
+    "similarity": 0.368,
+    "text": "Gathering of data for Autonomous Emergency Braking",
+    "type": "service_bulletin"
+   },
+   "T-10216555": {
+    "component": "BACK OVER PREVENTION | FORWARD COLLISION AVOIDANCE",
+    "date": "2022-07-21",
+    "document": "V4521012062957_3",
+    "similarity": 0.485,
+    "text": "Unwanted Autonomous Braking instruction. Updated to include additional models and model year applicability.",
+    "type": "service_bulletin"
+   },
+   "T-11030842": {
+    "component": "FORWARD COLLISION AVOIDANCE",
+    "date": "2026-03-25",
+    "document": "V4521012062957_7",
+    "similarity": 0.411,
+    "text": "customer reports that the vehicle performed an unwarranted Autonomous Emergency Braking (AEB).",
+    "type": "service_bulletin"
+   }
+  },
+  "findings": {
+   "affected_model_years": {
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "elevated_years": [
+     2023
+    ],
+    "note": null,
+    "years": [
+     {
+      "complaints": 34,
+      "elevated": false,
+      "expected_if_even": 23.6,
+      "model_year": 2021,
+      "p_value": 0.0139
+     },
+     {
+      "complaints": 17,
+      "elevated": false,
+      "expected_if_even": 23.6,
+      "model_year": 2022,
+      "p_value": 0.954
+     },
+     {
+      "complaints": 54,
+      "elevated": true,
+      "expected_if_even": 23.6,
+      "model_year": 2023,
+      "p_value": 2.54e-10
+     },
+     {
+      "complaints": 5,
+      "elevated": false,
+      "expected_if_even": 23.6,
+      "model_year": 2024,
+      "p_value": 1
+     },
+     {
+      "complaints": 8,
+      "elevated": false,
+      "expected_if_even": 23.6,
+      "model_year": 2025,
+      "p_value": 1
+     }
+    ]
+   },
+   "harm_counts": {
+    "complaints": 118,
+    "crashes": 75,
+    "deaths": 0,
+    "example_ids": [
+     "C-11529698",
+     "C-11706295",
+     "C-11467680",
+     "C-11704680",
+     "C-11687156"
+    ],
+    "fires": 0,
+    "injured": 45,
+    "scope": "VOLKSWAGEN__ID-4__001"
+   },
+   "p_score_history": {
+    "component": "FORWARD COLLISION AVOIDANCE",
+    "events": [
+     {
+      "complaints": 133,
+      "end": "2026-09-01",
+      "flagged_months": 33,
+      "peak_p": 0.918,
+      "start": "2023-11-01"
+     }
+    ],
+    "months": [
+     {
+      "complaints": 3,
+      "flagged": true,
+      "fleet_share": 0.069,
+      "month": "2025-10-01",
+      "p": 0.915,
+      "share": 0.22
+     },
+     {
+      "complaints": 2,
+      "flagged": true,
+      "fleet_share": 0.069,
+      "month": "2025-11-01",
+      "p": 0.811,
+      "share": 0.188
+     },
+     {
+      "complaints": 2,
+      "flagged": true,
+      "fleet_share": 0.07,
+      "month": "2025-12-01",
+      "p": 0.778,
+      "share": 0.18
+     },
+     {
+      "complaints": 1,
+      "flagged": true,
+      "fleet_share": 0.069,
+      "month": "2026-01-01",
+      "p": 0.783,
+      "share": 0.18
+     },
+     {
+      "complaints": 2,
+      "flagged": true,
+      "fleet_share": 0.067,
+      "month": "2026-02-01",
+      "p": 0.642,
+      "share": 0.15
+     },
+     {
+      "complaints": 1,
+      "flagged": true,
+      "fleet_share": 0.069,
+      "month": "2026-03-01",
+      "p": 0.606,
+      "share": 0.146
+     },
+     {
+      "complaints": 5,
+      "flagged": true,
+      "fleet_share": 0.07,
+      "month": "2026-04-01",
+      "p": 0.651,
+      "share": 0.153
+     },
+     {
+      "complaints": 4,
+      "flagged": true,
+      "fleet_share": 0.071,
+      "month": "2026-05-01",
+      "p": 0.714,
+      "share": 0.165
+     },
+     {
+      "complaints": 2,
+      "flagged": true,
+      "fleet_share": 0.073,
+      "month": "2026-06-01",
+      "p": 0.663,
+      "share": 0.158
+     },
+     {
+      "complaints": 4,
+      "flagged": true,
+      "fleet_share": 0.074,
+      "month": "2026-07-01",
+      "p": 0.647,
+      "share": 0.157
+     },
+     {
+      "complaints": 0,
+      "flagged": true,
+      "fleet_share": 0.074,
+      "month": "2026-08-01",
+      "p": 0.538,
+      "share": 0.141
+     },
+     {
+      "complaints": 1,
+      "flagged": true,
+      "fleet_share": 0.073,
+      "month": "2026-09-01",
+      "p": 0.494,
+      "share": 0.134
+     }
+    ],
+    "vehicle": "VOLKSWAGEN ID.4"
+   }
+  },
+  "generated_at": "2026-12-02T06:08:48.374545+00:00",
+  "generated_by": "openai/gpt-oss-120b",
+  "investigation": [
+   {
+    "args": {
+     "cluster_id": "VOLKSWAGEN__ID-4__001"
+    },
+    "n": 1,
+    "reason": "Need to know which model years the defect is concentrated in",
+    "result": "elevated model years: [2023]",
+    "tool": "affected_model_years"
+   },
+   {
+    "args": {
+     "cluster_id": "VOLKSWAGEN__ID-4__001",
+     "component": "FORWARD COLLISION AVOIDANCE",
+     "make": "VOLKSWAGEN",
+     "model": "ID.4"
+    },
+    "n": 2,
+    "reason": "Need crash, fire, injury, death counts for this defect to assess severity",
+    "result": "118 complaints: 75 crashes, 0 fires, 45 injured, 0 deaths",
+    "tool": "harm_counts"
+   },
+   {
+    "args": {
+     "cluster_id": "VOLKSWAGEN__ID-4__001"
+    },
+    "n": 3,
+    "reason": "Guardrail: the planner tried to stop after 2 tool call(s) without checking whether similar defects were recalled before, by any manufacturer, so similar_recalls runs next. The planner said: All open questions addressed with tool calls; no further calls will change the brief",
+    "result": "5 recalls: R-16V540000 (similarity 0.66, BMW): The affected vehicles have a driveshaft that may have been inadequately welded d; R-24V125000 (similarity 0.648, LEXUS, TOYOTA): Unexpected vehicle movement may occur when the vehicle is in neutral and the bra; R-16V603000 (similarity 0.644, MERCEDES-BENZ): The affected vehicles may be equipped with an Electronic Stability Program (ESP); R-23V589000 (similarity 0.636, HYUNDAI): A software error in the motor control unit may cause unintended vehicle accelera",
+    "tool": "similar_recalls"
+   },
+   {
+    "args": {
+     "component": "FORWARD COLLISION AVOIDANCE",
+     "k": 5,
+     "make": "VOLKSWAGEN",
+     "model": "ID.4",
+     "query": "unexpected acceleration while braking or parking, forward collision avoidance system",
+     "year_from": 2021,
+     "year_to": 2025
+    },
+    "n": 4,
+    "reason": "to determine if VW issued any service bulletins addressing the unintended acceleration/forward collision avoidance issue",
+    "result": "3 bulletins: T-10216555 (2022-07-21): Unwanted Autonomous Braking instruction. Updated to include additional models an; T-11030842 (2026-03-25): customer reports that the vehicle performed an unwarranted Autonomous Emergency ; T-10199496 (2021-07-22): Gathering of data for Autonomous Emergency Braking",
+    "tool": "related_tsbs"
+   },
+   {
+    "args": {
+     "k": 5,
+     "make": "VOLKSWAGEN",
+     "model": "ID.4",
+     "year_from": 2021,
+     "year_to": 2025
+    },
+    "n": 5,
+    "reason": "to determine if NHTSA has opened any investigations for the ID.4 and their status",
+    "result": "2 investigations: I-RQ24010 (RQ, opened 2024-05-16, recall none): Inadvertent Door Opening; I-DP22005 (DP, opened 2023-01-27, recall R-22V063000): Pedestrian alert sounds",
+    "tool": "related_investigations"
+   },
+   {
+    "args": {
+     "component": "FORWARD COLLISION AVOIDANCE",
+     "make": "VOLKSWAGEN",
+     "model": "ID.4",
+     "months": 12
+    },
+    "n": 6,
+    "reason": "Need to see if complaint share for forward collision avoidance is rising versus fleet",
+    "result": "FORWARD COLLISION AVOIDANCE: last 6 months P = [0.651, 0.714, 0.663, 0.647, 0.538, 0.494], flagged = [True, True, True, True, True, True], events = 1",
+    "tool": "p_score_history"
+   },
+   {
+    "args": {
+     "k": 5,
+     "make": "VOLKSWAGEN",
+     "model": "ID.4",
+     "model_year": 2023,
+     "query": "unexpected acceleration while braking or parking, forward collision avoidance system activation"
+    },
+    "n": 7,
+    "reason": "to gather additional owner reports on conditions, mileage, and model years beyond the typical complaints",
+    "result": "5 complaints, e.g. C-11738431 (2023 VOLKSWAGEN ID.4, crash): While entering a parking lot at a low speed, with my foot already firmly applied to the br; C-11592927 (2023 VOLKSWAGEN ID.4, crash): I was halfway into a parking stall. There was a cement sign post at the end of the stall a; C-11603151 (2023 VOLKSWAGEN ID.4, crash, injured): On 7/4/2024 at approximately 6pm, I disconnected my 2023 VW ID4 from an electrical chargin; C-11671183 (2023 VOLKSWAGEN ID.4): When driving at low speed in a parking log, vehicle began to accelerate suddenly. Driver w",
+    "tool": "search_complaints"
+   }
+  ],
+  "planned_by": "openai/gpt-oss-120b",
+  "recommended_action": "Open a preliminary evaluation (PE) to obtain additional field reports, warranty data, and software version information from Volkswagen, and assess whether an existing recall remedy can address the unintended acceleration.",
+  "recommended_action_replaced": null,
+  "rejected_claims": [],
+  "revisions": 0,
+  "risk_level": "HIGH",
+  "run_id": "investigate-20261202T060726-196753",
+  "severity": {
+   "crashes": 75,
+   "deaths": 0,
+   "fires": 0,
+   "injured": 45
+  },
+  "status": "EMERGING",
+  "stop_reason": "planner judged the evidence sufficient",
+  "summary": "Multiple complaints describe the ID.4 accelerating without driver input while brakes are applied, resulting in crashes. The issue is concentrated in 2023 model year vehicles and has produced 75 crashes and 45 injuries.",
+  "summary_replaced": null,
+  "title": "Unexpected Acceleration in VW ID.4 Forward Collision System",
+  "tokens": 23770,
+  "tool_calls": 7,
+  "trace": [
+   "investigator: 2021-2025 VOLKSWAGEN ID.4, 118 complaints about FORWARD COLLISION AVOIDANCE, 3 typical complaints read",
+   "plan: call affected_model_years: Need to know which model years the defect is concentrated in",
+   "tool affected_model_years: elevated model years: [2023]",
+   "reflect: call harm_counts: Need crash, fire, injury, death counts for this defect to assess severity",
+   "tool harm_counts: 118 complaints: 75 crashes, 0 fires, 45 injured, 0 deaths",
+   "reflect: call similar_recalls: Guardrail: the planner tried to stop after 2 tool call(s) without checking whether similar defects were recalled before, by any manufacturer, so similar_recalls runs next. The planner said: All open questions addressed with tool calls; no further calls will change the brief",
+   "tool similar_recalls: 5 recalls: R-16V540000 (similarity 0.66, BMW): The affected vehicles have a driveshaft that may have been inadequately welded d; R-24V125000 (similarity 0.648, ",
+   "reflect: call related_tsbs: to determine if VW issued any service bulletins addressing the unintended acceleration/forward collision avoidance issue",
+   "tool related_tsbs: 3 bulletins: T-10216555 (2022-07-21): Unwanted Autonomous Braking instruction. Updated to include additional models an; T-11030842 (2026-03-25): customer report",
+   "reflect: call related_investigations: to determine if NHTSA has opened any investigations for the ID.4 and their status",
+   "tool related_investigations: 2 investigations: I-RQ24010 (RQ, opened 2024-05-16, recall none): Inadvertent Door Opening; I-DP22005 (DP, opened 2023-01-27, recall R-22V063000): Pedestrian al",
+   "reflect: call p_score_history: Need to see if complaint share for forward collision avoidance is rising versus fleet",
+   "tool p_score_history: FORWARD COLLISION AVOIDANCE: last 6 months P = [0.651, 0.714, 0.663, 0.647, 0.538, 0.494], flagged = [True, True, True, True, True, True], events = 1",
+   "reflect: call search_complaints: to gather additional owner reports on conditions, mileage, and model years beyond the typical complaints",
+   "tool search_complaints: 5 complaints, e.g. C-11738431 (2023 VOLKSWAGEN ID.4, crash): While entering a parking lot at a low speed, with my foot already firmly applied to the br; C-11592",
+   "reflect: finish: All open investigation questions have been addressed with the available tool data",
+   "writer: attempt 1 produced 6 claims from 21 records",
+   "verifier_agent: 6 verified, 0 rejected",
+   "publish: brief saved"
+  ],
+  "vehicle": "2021-2025 VOLKSWAGEN ID.4",
+  "verified_by": "openai/gpt-oss-20b"
+ }
+}

@@ -58,9 +58,45 @@ PAPER_MODEL_YEAR_ALPHA = 0.05      # binomial test for affected model years (Bon
 # ---------------------------------------------------------------- LLM
 LLM_PROVIDER = os.getenv("VC_LLM_PROVIDER", "groq")  # groq | gemini | offline
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("VC_GROQ_MODEL", "llama-3.3-70b-versatile")
+# Groq shut down Llama 3.3 70B on 16 Aug 2026; gpt-oss-120b is its recommended replacement.
+GROQ_MODEL = os.getenv("VC_GROQ_MODEL", "openai/gpt-oss-120b")          # planning and drafting
+GROQ_FAST_MODEL = os.getenv("VC_GROQ_FAST_MODEL", "openai/gpt-oss-20b")  # checking (verifier); own rate-limit quota
+REASONING_EFFORT = os.getenv("VC_REASONING_EFFORT", "low")              # gpt-oss hidden reasoning: low | medium | high
+# Planning (choosing the Investigator's next tool) gains most from extra thinking; drafting and checking stay low.
+REASONING_EFFORT_PLAN = os.getenv("VC_REASONING_EFFORT_PLAN", "medium")
+LLM_MAX_WAIT_SECONDS = int(os.getenv("VC_LLM_MAX_WAIT_SECONDS", "30"))   # longest pause on a rate limit before moving on
+# Defect Investigator limits, so one investigation cannot run away with the free LLM allowance
+INVESTIGATOR_MAX_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_MAX_TOOL_CALLS", "8"))
+INVESTIGATOR_TOKEN_BUDGET = int(os.getenv("VC_INVESTIGATOR_TOKEN_BUDGET", "40000"))
+INVESTIGATOR_TIME_LIMIT_SECONDS = int(os.getenv("VC_INVESTIGATOR_TIME_LIMIT_SECONDS", "240"))
+# The planner may not stop before this many tool calls while investigation questions remain untried
+# (in testing it sometimes claimed "all questions addressed" without having called a tool).
+INVESTIGATOR_MIN_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_MIN_TOOL_CALLS", "4"))
+# When the verifier rejects claims, the planner may look for better evidence before the brief is redrafted:
+# up to this many drafts in all (so MAX_DRAFTS - 1 revisions), each with a few extra tool calls.
+INVESTIGATOR_MAX_DRAFTS = int(os.getenv("VC_INVESTIGATOR_MAX_DRAFTS", "2"))     # 3 allows two revisions
+INVESTIGATOR_REVISION_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_REVISION_TOOL_CALLS", "2"))
+# Supervisor: how many alerts it investigates per run and per day, and how long a brief stays fresh
+SUPERVISOR_BATCH = int(os.getenv("VC_SUPERVISOR_BATCH", "3"))
+SUPERVISOR_DAILY_INVESTIGATIONS = int(os.getenv("VC_SUPERVISOR_DAILY_INVESTIGATIONS", "5"))
+SUPERVISOR_FRESH_DAYS = int(os.getenv("VC_SUPERVISOR_FRESH_DAYS", "7"))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("VC_GEMINI_MODEL", "gemini-2.5-flash")
+# gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).
+# 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.
+GEMINI_MODEL = os.getenv("VC_GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_FALLBACK_MODEL = os.getenv("VC_GEMINI_FALLBACK_MODEL", "gemini-3.6-flash")
+# OpenAI (paid, prepaid credit): the roles listed in VC_OPENAI_ROLES use it first; every other role keeps it
+# as a backup after Groq. Without a key nothing changes.
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("VC_OPENAI_MODEL", "gpt-6.2-sol")
+# verify too: in testing the free gpt-oss-20b passed an off-topic citation that gpt-6.2-sol rejected
+OPENAI_ROLES = [r.strip() for r in os.getenv("VC_OPENAI_ROLES", "plan,draft,verify").split(",") if r.strip()]
+# $ per 1M tokens (input, output), for cost reporting; free Groq and Gemini models cost nothing
+MODEL_PRICES = {"gpt-6.2-astra": (8.0, 40.0), "gpt-6.2-sol": (2.0, 10.0), "gpt-6.1-terra": (1.0, 5.0),
+                "gpt-6-luna": (0.10, 0.50)}
+# Evaluation: a stronger model than the verifier re-checks published claims, so the verifier is not marking
+# its own work
+EVAL_JUDGE_MODEL = os.getenv("VC_EVAL_JUDGE_MODEL", "gpt-6.2-astra")
 
 # ---------------------------------------------------------------- snowflake (dbt target + raw loader)
 # Key-pair login when SNOWFLAKE_PRIVATE_KEY_PATH is set, otherwise password.
@@ -69,8 +105,20 @@ SNOWFLAKE_USER = os.getenv("SNOWFLAKE_USER", "")
 SNOWFLAKE_PASSWORD = os.getenv("SNOWFLAKE_PASSWORD", "")
 SNOWFLAKE_PRIVATE_KEY_PATH = os.getenv("SNOWFLAKE_PRIVATE_KEY_PATH", "")
 SNOWFLAKE_ROLE = os.getenv("SNOWFLAKE_ROLE", "TRANSFORMER")
+# Role the AI agents' tools query with: read-only on MARTS and ML (see docs/Vroomcheck_New_Account_Setup.sql)
+SNOWFLAKE_AGENT_ROLE = os.getenv("SNOWFLAKE_AGENT_ROLE", "VROOMCHECK_READER")
 SNOWFLAKE_WAREHOUSE = os.getenv("SNOWFLAKE_WAREHOUSE", "VROOMCHECK_WH")
 SNOWFLAKE_DATABASE = os.getenv("SNOWFLAKE_DATABASE", "VROOMCHECK")
+
+# ---------------------------------------------------------------- vector database (Pinecone)
+# Semantic search for the agents, dashboard and MCP tools. Snowflake keeps the vectors as the system
+# of record; Pinecone holds a synced copy (scripts/sync_pinecone.py). Without a key, search falls back
+# to Snowflake's VECTOR_COSINE_SIMILARITY, so teammates and CI need no Pinecone account.
+PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "")
+PINECONE_INDEX = os.getenv("VC_PINECONE_INDEX", "vroomcheck")
+PINECONE_CLOUD = os.getenv("VC_PINECONE_CLOUD", "aws")
+PINECONE_REGION = os.getenv("VC_PINECONE_REGION", "us-east-1")      # the free Starter plan's only region
+VECTOR_STORE = os.getenv("VC_VECTOR_STORE", "pinecone" if PINECONE_API_KEY else "snowflake").lower()
 
 # ---------------------------------------------------------------- external APIs
 VPIC_DECODE_URL = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{vin}?format=json"

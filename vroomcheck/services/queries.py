@@ -106,20 +106,27 @@ def cluster_complaints(cluster_id: str, k: int = 8, harmful_extra: int = 4) -> p
         """, [cluster_id]).df()
 
 
+def _hits_frame(hits: list[tuple[str, float]], id_col: str) -> pd.DataFrame:
+    return pd.DataFrame(hits, columns=[id_col, "similarity"])
+
+
 def similar_recalls(vec: np.ndarray, k: int = 5, make: str | None = None) -> pd.DataFrame:
-    # passenger-vehicle recalls only (bridge_recall_vehicle already excludes RVs, trucks, motorcycles)
-    flt = "where r.campno in (select campno from marts.bridge_recall_vehicle)"
-    flt += " and r.makes ilike '%' || ? || '%'" if make else ""
-    params = [make] if make else []
+    """Past passenger-vehicle recalls most similar to a defect vector (Pinecone, or Snowflake as fallback)."""
+    from vroomcheck.services import vector_store
+
+    hits = vector_store.search("recalls", vec, k=k, filter={"make": make})
+    cols = ["campno", "recall_date", "makes", "component_tops", "potentially_affected", "defect_summary",
+            "consequence_summary", "remedy_summary", "investigation_id", "similarity"]
+    if not hits:
+        return pd.DataFrame(columns=cols)
+    ids = [h[0] for h in hits]
     with ro() as con:
-        return con.execute(f"""
+        rows = con.execute(f"""
             select r.campno, r.recall_date, r.makes, r.component_tops, r.potentially_affected,
-                   r.defect_summary, r.consequence_summary, r.remedy_summary, r.investigation_id,
-                   vector_cosine_similarity(e.embedding, {_vec_literal(vec)}) as similarity
-            from ml.recall_embeddings e join marts.fct_recalls r using (campno)
-            {flt}
-            order by similarity desc limit {int(k)}
-        """, params).df()
+                   r.defect_summary, r.consequence_summary, r.remedy_summary, r.investigation_id
+            from marts.fct_recalls r where r.campno in ({",".join("?" * len(ids))})""", ids).df()
+    out = _hits_frame(hits, "campno").merge(rows, on="campno", how="inner")
+    return out.sort_values("similarity", ascending=False)[cols].reset_index(drop=True)
 
 
 def cluster_recall_matches(cluster_id: str) -> pd.DataFrame:
@@ -154,25 +161,25 @@ def related_investigations(make: str, model: str, y0: int, y1: int) -> pd.DataFr
 
 
 def search_complaints(query: str, make: str | None = None, model: str | None = None, k: int = 10) -> pd.DataFrame:
+    """Complaints whose narrative is closest in meaning to the query (Pinecone, or Snowflake as fallback)."""
     from vroomcheck.detection.embed import embed_texts
+    from vroomcheck.services import vector_store
 
     vec = embed_texts([query.lower()])[0]
-    where, params = ["1=1"], []
-    if make:
-        where.append("c.make = ?"); params.append(make.upper())
-    if model:
-        where.append("c.model = ?"); params.append(model.upper())
+    hits = vector_store.search("complaints", vec, k=k, filter={"make": make, "model": model})
+    cols = ["odino", "make", "model", "model_year", "received_date", "primary_component", "narrative",
+            "similarity", "cluster_id"]
+    if not hits:
+        return pd.DataFrame(columns=cols)
+    ids = [h[0] for h in hits]
     with ro() as con:
-        return con.execute(f"""
+        rows = con.execute(f"""
             select c.odino, c.make, c.model, c.model_year, c.received_date, c.primary_component,
-                   left(c.narrative, 500) as narrative,
-                   vector_cosine_similarity(e.embedding, {_vec_literal(vec)}) as similarity,
-                   m.cluster_id
-            from ml.complaint_embeddings e join marts.fct_complaints c using (odino)
-            left join ml.cluster_members m using (odino)
-            where {' and '.join(where)}
-            order by similarity desc limit {int(k)}
-        """, params).df()
+                   left(c.narrative, 500) as narrative, m.cluster_id
+            from marts.fct_complaints c left join ml.cluster_members m using (odino)
+            where c.odino in ({",".join("?" * len(ids))})""", ids).df()
+    out = _hits_frame(hits, "odino").merge(rows, on="odino", how="inner")
+    return out.sort_values("similarity", ascending=False)[cols].reset_index(drop=True)
 
 
 # ------------------------------------------------------------------ VIN check (competency Q2)
@@ -324,7 +331,15 @@ def load_brief(cluster_id: str) -> dict | None:
     return json.loads(row[0]) if row else None
 
 
+def _ensure_brief_runs(con) -> None:
+    # Every run's brief, kept so a past run can be replayed with the brief it actually produced
+    # (ML.BRIEFS holds only the latest brief per alert, which the dashboard and MCP tools show).
+    con.execute("""create table if not exists ml.brief_runs
+                   (run_id varchar primary key, cluster_id varchar, brief variant, saved_at timestamp_ntz)""")
+
+
 def save_brief(cluster_id: str, brief: dict) -> None:
+    payload = json.dumps(brief, default=str)
     with ro() as con:
         _ensure_briefs(con)
         con.execute("""merge into ml.briefs t
@@ -332,4 +347,136 @@ def save_brief(cluster_id: str, brief: dict) -> None:
                        when matched then update set brief = s.brief, saved_at = current_timestamp()
                        when not matched then insert (cluster_id, brief, saved_at)
                                              values (s.cluster_id, s.brief, current_timestamp())""",
-                    [cluster_id, json.dumps(brief, default=str)])
+                    [cluster_id, payload])
+        if brief.get("run_id"):
+            _ensure_brief_runs(con)
+            con.execute("""merge into ml.brief_runs t
+                           using (select ? as run_id, ? as cluster_id, parse_json(?) as brief) s
+                           on t.run_id = s.run_id
+                           when matched then update set brief = s.brief, saved_at = current_timestamp()
+                           when not matched then insert (run_id, cluster_id, brief, saved_at)
+                                                 values (s.run_id, s.cluster_id, s.brief, current_timestamp())""",
+                        [brief["run_id"], cluster_id, payload])
+
+
+def load_run_brief(run_id: str) -> dict | None:
+    """The brief a specific agent run produced, or None if it was not kept (runs before 2 Dec 2026)."""
+    with ro() as con:
+        _ensure_brief_runs(con)
+        row = con.execute("select brief from ml.brief_runs where run_id = ?", [run_id]).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def _ensure_brief_reviews(con) -> None:
+    # One row per analyst decision on a brief: approved (published), rejected, or sent back for a new
+    # investigation (follow_up_run_id is that investigation's run).
+    con.execute("""create table if not exists ml.brief_reviews
+                   (review_id varchar, run_id varchar, cluster_id varchar, decision varchar, comment varchar,
+                    reviewer varchar, follow_up_run_id varchar,
+                    reviewed_at timestamp_ntz default current_timestamp())""")
+
+
+def save_review(r: dict) -> None:
+    with ro() as con:
+        _ensure_brief_reviews(con)
+        con.execute("""insert into ml.brief_reviews
+                       (review_id, run_id, cluster_id, decision, comment, reviewer, follow_up_run_id, reviewed_at)
+                       select ?, ?, ?, ?, ?, ?, ?, current_timestamp()""",
+                    [r["review_id"], r["run_id"], r["cluster_id"], r["decision"], r.get("comment"),
+                     r["reviewer"], r.get("follow_up_run_id")])
+
+
+def set_review_follow_up(review_id: str, follow_up_run_id: str) -> None:
+    with ro() as con:
+        con.execute("update ml.brief_reviews set follow_up_run_id = ? where review_id = ?",
+                    [follow_up_run_id, review_id])
+
+
+def latest_review(run_id: str) -> dict | None:
+    """The most recent decision on one brief, or None if nobody has reviewed it yet."""
+    with ro() as con:
+        _ensure_brief_reviews(con)
+        df = con.execute("""select review_id, decision, comment, reviewer, follow_up_run_id, reviewed_at
+                            from ml.brief_reviews where run_id = ? order by reviewed_at desc limit 1""",
+                         [run_id]).df()
+    return None if df.empty else df.iloc[0].to_dict()
+
+
+def review_history(limit: int = 50) -> pd.DataFrame:
+    with ro() as con:
+        _ensure_brief_reviews(con)
+        return con.execute(f"""select reviewed_at, reviewer, decision, cluster_id, run_id, comment, follow_up_run_id
+                               from ml.brief_reviews order by reviewed_at desc limit {int(limit)}""").df()
+
+
+def review_queue(limit: int = 30) -> pd.DataFrame:
+    """The newest brief for each alert, newest first, with its latest review decision (none = waiting),
+    for the Review queue page. The brief's main fields come back as columns; claims as a JSON list."""
+    with ro() as con:
+        _ensure_brief_runs(con)
+        _ensure_brief_reviews(con)
+        return con.execute(f"""
+            with rev as (select * from ml.brief_reviews
+                         qualify row_number() over (partition by run_id order by reviewed_at desc) = 1)
+            select b.run_id, b.cluster_id, b.saved_at,
+                   coalesce(rev.decision, 'waiting') as review_status, rev.comment as review_comment,
+                   rev.reviewer, rev.reviewed_at, rev.follow_up_run_id,
+                   brief:title::string as title, brief:risk_level::string as risk_level,
+                   brief:vehicle::string as vehicle, coalesce(brief:agent::string, 'quick brief') as agent,
+                   brief:summary::string as summary, brief:recommended_action::string as recommended_action,
+                   to_json(brief:claims) as claims, array_size(brief:claims) as verified,
+                   array_size(brief:rejected_claims) as rejected, brief:generated_by::string as generated_by,
+                   brief:requested_by::string as requested_by, brief:guidance::string as guidance
+            from ml.brief_runs b left join rev on rev.run_id = b.run_id
+            where coalesce(b.brief:requested_by::string, '') not like 'evaluation%'   -- test runs, not for review
+            qualify row_number() over (partition by b.cluster_id order by b.saved_at desc) = 1
+            order by b.saved_at desc limit {int(limit)}""").df()
+
+
+def latest_brief_times() -> dict[str, pd.Timestamp]:
+    """When each alert's newest brief was saved (the Supervisor skips alerts with a fresh one)."""
+    with ro() as con:
+        _ensure_brief_runs(con)
+        df = con.execute("select cluster_id, max(saved_at) as saved_at from ml.brief_runs group by cluster_id").df()
+    return dict(zip(df.cluster_id, pd.to_datetime(df.saved_at)))
+
+
+def investigations_today() -> int:
+    """Investigations started since midnight (warehouse time), for the Supervisor's daily cap."""
+    with ro() as con:
+        return int(con.execute("""select count(distinct run_id) from ml.agent_runs
+                                  where step = 1 and run_id like 'investigate-%'
+                                    and created_at >= current_date()""").fetchone()[0])
+
+
+def supervisor_runs(limit: int = 5) -> pd.DataFrame:
+    """The latest Supervisor runs, newest first, with each run's steps as rows."""
+    with ro() as con:
+        return con.execute(f"""
+            select run_id, step, agent, tool, input, output_summary, tokens_in, tokens_out, seconds, status,
+                   created_at
+            from ml.agent_runs
+            where run_id in (select run_id from ml.agent_runs where run_id like 'supervise-%'
+                             group by run_id order by max(created_at) desc limit {int(limit)})
+            order by created_at desc, step""").df()
+
+
+# ------------------------------------------------------------------ agent runs (Agent Console)
+def list_runs(cluster_id: str, limit: int = 20) -> pd.DataFrame:
+    """Past agent runs for one alert, newest first, with their total tokens and seconds."""
+    with ro() as con:
+        return con.execute(f"""
+            select run_id, min(created_at) as started_at, count(*) as steps,
+                   sum(tokens_in + tokens_out) as tokens, round(sum(seconds), 1) as seconds
+            from ml.agent_runs
+            where run_id in (select run_id from ml.agent_runs
+                             where step = 1 and input:cluster_id::string = ?)
+            group by run_id order by started_at desc limit {int(limit)}""", [cluster_id]).df()
+
+
+def run_steps(run_id: str) -> pd.DataFrame:
+    """Every logged step of one agent run, in order."""
+    with ro() as con:
+        return con.execute("""select step, agent, tool, input, output_summary, tokens_in, tokens_out,
+                                     seconds, status, error, created_at
+                              from ml.agent_runs where run_id = ? order by step""", [run_id]).df()
