@@ -313,7 +313,7 @@ Rebuilding the whole project in a new account took about 7 minutes, with the emb
 .venv/Scripts/python scripts/fetch_data_snapshot.py --no-warehouse  # zips only, then: scripts/run_pipeline.py --from load
 ```
 
-The MCP server is registered in [.mcp.json](.mcp.json) and starts with `python -m mcp_server.server`. Its tools:
+The MCP server is registered in [.mcp.json](.mcp.json), which runs `python mcp_server/launch.py`: the launcher finds the project's virtualenv on macOS, Linux or Windows and starts `python -m mcp_server.server` with it (you can also run that directly). Its tools:
 * `list_emerging_defects`
 * `get_defect_brief`
 * `check_vin`
