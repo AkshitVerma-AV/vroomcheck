@@ -92,11 +92,11 @@ def _status_line(r: dict, v2: bool) -> None:
         st.caption(attempts + (f" · {src}" if src else ""))
 
 
-def _table(r: dict, v2: bool) -> None:
+def _table(r: dict, v2: bool, uid: str = "") -> None:
     if not r.get("columns"):
         if (r.get("source") == "log" and r.get("sql") and
                 st.button("Show the rows (re-runs the logged SQL on the read-only role; no LLM)",
-                          key=f"ask_rerun_{r['run_id']}")):
+                          key=f"ask_rerun_{r['run_id']}{uid}")):
             try:
                 r["columns"], r["rows"] = asker.rerun_sql(r["sql"])
                 st.rerun()
@@ -112,7 +112,7 @@ def _table(r: dict, v2: bool) -> None:
     else:
         st.dataframe(df, hide_index=True, width="stretch")
     st.download_button("Download CSV", df.to_csv(index=False).encode("utf-8"), file_name=f"{r['run_id']}.csv",
-                       mime="text/csv", key=f"ask_csv_{r['run_id']}")
+                       mime="text/csv", key=f"ask_csv_{r['run_id']}{uid}")
 
 
 def _show(r: dict, v2: bool) -> None:
@@ -136,7 +136,7 @@ def _show(r: dict, v2: bool) -> None:
 
 
 # ------------------------------------------------------------------ recent questions
-def _recent_list(v2: bool) -> None:
+def _recent_list(v2: bool, on_pick=None) -> None:
     try:
         runs = _recent()
     except Exception as e:
@@ -151,7 +151,7 @@ def _recent_list(v2: bool) -> None:
         when = pd.Timestamp(run["asked_at"]).strftime("%d %b %H:%M") if run.get("asked_at") is not None else ""
         c1, c2, c3 = st.columns([4.4, 1.6, 1.5])
         c1.button(run["question"] or "(no question)", key=f"ask_recent_{run['run_id']}", type="tertiary",
-                  on_click=_show_from_log, args=(run,), help="Show this answer again from the run log (no LLM call)")
+                  on_click=on_pick or _show_from_log, args=(run,), help="Show this answer again from the run log (no LLM call)")
         if v2:
             with c2:
                 _html(f'<span class="pill {colour}">{_esc(label)}</span>')
@@ -162,9 +162,126 @@ def _recent_list(v2: bool) -> None:
             c3.caption(f"{when} · {run['tokens']:,} tokens")
 
 
+# ------------------------------------------------------------------ chat view (v2): the same Ask, as a conversation
+def _send(question: str) -> None:
+    """Add a question to the conversation; the answer is filled in when the thread is drawn."""
+    thread = st.session_state.setdefault("ask_thread", [])
+    thread.append({"q": question, "r": None, "id": len(thread)})
+
+
+def _pick_example() -> None:
+    pick = st.session_state.get("ask_examples")
+    if pick:
+        _send(pick)
+        st.session_state["ask_examples"] = None
+
+
+def _replay(run: dict) -> None:
+    """An earlier question from the run log, shown again with no LLM call."""
+    thread = st.session_state.setdefault("ask_thread", [])
+    thread.append({"q": run.get("question") or "(no question)", "r": {**run, "source": "log"}, "id": len(thread)})
+
+
+def _again(turn_id: int) -> None:
+    thread = st.session_state.get("ask_thread", [])
+    for t in thread:
+        if t["id"] == turn_id:
+            st.session_state["ask_cache"].pop(_key(t["q"]), None)
+            t["r"] = None
+
+
+def _new_chat() -> None:
+    st.session_state["ask_thread"] = []
+
+
+def _answer(question: str) -> dict:
+    """The LLM answer for a question, or the session's earlier answer to the same question (no LLM call)."""
+    cached = st.session_state["ask_cache"].get(_key(question))
+    if cached:
+        return {**cached, "source": "session"}
+    try:
+        res = {**asker.ask(question), "question": question}
+    except Exception as e:                       # a broken call should end the turn politely, not the page
+        return {"sql": None, "columns": [], "rows": [], "answer": f"Something went wrong ({type(e).__name__}). Please try again.",
+                "run_id": "ask-error", "explanation": "", "attempts": 0, "status": "failed", "question": question}
+    if res.get("status") != "failed":
+        st.session_state["ask_cache"][_key(question)] = res
+    _recent.clear()
+    return res
+
+
+def _assistant(turn: dict) -> None:
+    r, uid = turn["r"], f"_{turn['id']}"
+    colour, label = STATUS.get(r["status"], ("gray", r["status"]))
+    src = {"log": "from the run log, no LLM call", "session": "answered earlier in this chat, no LLM call"}.get(r.get("source"), "")
+    attempts = f"{r['attempts']} attempt{'s' if r['attempts'] != 1 else ''}"
+    _html(f'<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="pill {colour}">{_esc(label)}</span>'
+          f'<span class="meta">{attempts}{" · " + _esc(src) if src else ""}</span></div>'
+          f'<div class="ask-ans">{_esc(r["answer"])}</div>')
+    _table(r, True, uid)
+    if r.get("sql") or r.get("explanation"):
+        with st.expander("How I got this answer"):
+            if r.get("sql"):
+                st.code(r["sql"], language="sql")
+            st.markdown(r.get("explanation") or "_No explanation was kept for this run._")
+            st.caption(f"🔒 {GUARDRAILS} · run `{r['run_id']}` (logged in ML.AGENT_RUNS)")
+    if r.get("source") == "session":
+        st.button("Ask again (new LLM call)", key=f"ask_again{uid}", type="tertiary", on_click=_again, args=(turn["id"],))
+
+
+def _render_chat() -> None:
+    provider, model = _model()
+    offline = llm.active_provider() == "offline"
+    st.session_state.setdefault("ask_cache", {})
+    thread = st.session_state.setdefault("ask_thread", [])
+
+    h1, h2 = st.columns([5, 1])
+    with h1:
+        _html('<h2 style="margin-top:6px">Ask Vroomcheck</h2>'
+              '<p class="sub" style="margin-bottom:6px">Ask about the NHTSA complaints, recalls, investigations and alerts in plain English. '
+              'The answer uses only numbers the data returned.</p>'
+              + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">'
+              + "".join(f'<span class="pill gray">{_esc(g)}</span>' for g in GUARDRAILS.split(" · ")) + "</div>"
+              f'<p class="meta" style="margin:6px 0 0">{_esc(model)} ({_esc(provider)}) · {_esc(COST_NOTE)} · repeats and past questions are free</p>')
+    with h2:
+        if thread:
+            st.button("New chat", type="tertiary", on_click=_new_chat, width="stretch")
+
+    prompt = st.chat_input("Ask about complaints, recalls, investigations or alerts…", disabled=offline)
+    if prompt and prompt.strip():
+        _send(prompt.strip())
+        thread = st.session_state["ask_thread"]
+
+    if offline:
+        st.warning(asker.NO_KEY_MESSAGE)
+
+    if not thread:
+        with st.chat_message("assistant"):
+            _html('<div class="ask-ans" style="font-size:1.12rem">Hi. What would you like to know?</div>'
+                  '<p class="sub" style="margin:0">I turn your question into one read-only database query, check it, run it, and explain the result. '
+                  'If the data can\'t answer, I\'ll say so rather than guess. Try one of these:</p>')
+            st.pills("Try one", EXAMPLES, key="ask_examples", on_change=_pick_example, label_visibility="collapsed", disabled=offline)
+
+    for turn in thread:
+        with st.chat_message("user"):
+            _html(f'<div class="ask-q">{_esc(turn["q"])}</div>')
+        with st.chat_message("assistant"):
+            if turn["r"] is None:
+                with st.spinner("Writing the query, checking it and running it on the read-only role …"):
+                    turn["r"] = _answer(turn["q"])
+                st.rerun()
+            _assistant(turn)
+
+    with st.expander("Earlier questions from the team"):
+        st.caption("The last 10 questions from the run log, by anyone. Click one to see its answer again; no LLM call.")
+        _recent_list(True, on_pick=_replay)
+
+
 # ------------------------------------------------------------------ page
-def render() -> None:
+def render(chat: bool | None = None) -> None:
     v2 = _is_v2()
+    if chat if chat is not None else v2:
+        return _render_chat()
     provider, model = _model()
     offline = llm.active_provider() == "offline"
     intro = ("Ask a question about the NHTSA complaints, recalls, investigations and Vroomcheck's alerts in plain English. "
