@@ -1,23 +1,42 @@
-# Minimal single-node Airflow for the Vroomcheck DAG (Airflow does not run natively on Windows).
-#   cd airflow && docker compose up        ->  http://localhost:8080  (admin / admin)
+# Single-node Airflow for the Vroomcheck DAG (Docker, since Airflow does not run natively on Windows).
+#   cd airflow && docker compose up --build -d   ->  http://localhost:8080  (admin / admin, local only)
+#
+# Settings come from the project's .env. On top of that:
+#   * the Snowflake private key folder is mounted read-only; set VC_SNOWFLAKE_KEY_DIR (and
+#     VC_SNOWFLAKE_KEY_FILE) in airflow/.env if your key is not ~/.ssh/snowflake/rsa_key.p8
+#   * OpenAI is off by default, so a scheduled run never spends credit; the agents use the free
+#     Groq and Gemini models. Set VC_AIRFLOW_OPENAI_API_KEY in airflow/.env to allow it.
 services:
   airflow:
-    image: apache/airflow:2.10.5-python3.12
+    build:
+      context: ..
+      dockerfile: airflow/Dockerfile
+    image: vroomcheck-airflow:latest
     command: >
-      bash -c "pip install --no-cache-dir -r /opt/vroomcheck/requirements.txt &&
-               airflow db migrate &&
-               airflow users create --username admin --password admin --firstname a --lastname a
-                 --role Admin --email admin@example.com || true;
-               airflow scheduler & exec airflow webserver"
-    environment:
-      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
-      AIRFLOW__CORE__DAGS_FOLDER: /opt/vroomcheck/airflow/dags
-      VC_WAREHOUSE: /opt/vroomcheck/warehouse/vroomcheck.duckdb
-      PYTHONPATH: /opt/vroomcheck
+      bash -c "airflow db migrate &&
+               (airflow users create --username admin --password admin --firstname a --lastname a
+                 --role Admin --email admin@example.com || true) &&
+               (airflow scheduler &) && exec airflow webserver"
     env_file:
       - ../.env
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"     # nothing runs until you switch the DAG on
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/vroomcheck/airflow/dags
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "60"
+      VC_BACKEND: snowflake
+      VC_DBT_TARGET: snowflake
+      SNOWFLAKE_PRIVATE_KEY_PATH: /opt/keys/${VC_SNOWFLAKE_KEY_FILE:-rsa_key.p8}
+      OPENAI_API_KEY: ${VC_AIRFLOW_OPENAI_API_KEY:-}
+      PYTHONPATH: /opt/vroomcheck
     volumes:
       - ..:/opt/vroomcheck
+      - ${VC_SNOWFLAKE_KEY_DIR:-${HOME}/.ssh/snowflake}:/opt/keys:ro
+      - ./logs:/opt/airflow/logs
+      - hf-cache:/home/airflow/.cache/huggingface     # the embedding model, downloaded once
     ports:
       - "8080:8080"
+
+volumes:
+  hf-cache:
