@@ -1,10 +1,14 @@
-"""LLM client for the agents: Groq (gpt-oss) by default, Gemini as a backup, always returning JSON.
+"""LLM client for the agents: OpenAI, Groq (gpt-oss) and Gemini, always returning JSON.
 
 Each agent asks for a *role*, and each role has its own model:
 
-    plan    planning agents (Investigator, Supervisor)   groq  openai/gpt-oss-120b
-    draft   writing the brief                            groq  openai/gpt-oss-120b
-    verify  checking claims against evidence             groq  openai/gpt-oss-20b
+    plan    planning agents (Investigator, Supervisor)   openai gpt-6.2-sol   (groq gpt-oss-120b without a key)
+    draft   writing the brief                            openai gpt-6.2-sol   (groq gpt-oss-120b without a key)
+    verify  checking claims against evidence             groq   openai/gpt-oss-20b
+
+OpenAI is used first only for the roles in VC_OPENAI_ROLES (plan, draft), where model quality matters
+most; for the others it is a paid backup after Groq. Without OPENAI_API_KEY everything runs on the free
+Groq and Gemini models as before.
 
 Groq counts rate limits per model, so splitting the work across two models roughly doubles the free
 daily budget. A role can be pointed anywhere with VC_MODEL_<ROLE>=provider:model, for example
@@ -62,14 +66,15 @@ def last_model() -> str:
 
 # ---------------------------------------------------------------- model selection
 def _has_key(provider: str) -> bool:
-    return bool({"groq": config.GROQ_API_KEY, "gemini": config.GEMINI_API_KEY}.get(provider))
+    return bool({"groq": config.GROQ_API_KEY, "gemini": config.GEMINI_API_KEY,
+                 "openai": config.OPENAI_API_KEY}.get(provider))
 
 
 def active_provider() -> str:
     p = config.LLM_PROVIDER.lower()
-    if p in ("groq", "gemini") and _has_key(p):
+    if p in ("groq", "gemini", "openai") and _has_key(p):
         return p
-    for p in ("groq", "gemini"):
+    for p in ("groq", "openai", "gemini"):
         if _has_key(p):
             return p
     return "offline"
@@ -81,9 +86,13 @@ def candidates(role: str = "draft") -> list[tuple[str, str]]:
     primary = config.GROQ_FAST_MODEL if role == "verify" else config.GROQ_MODEL
     other = config.GROQ_MODEL if role == "verify" else config.GROQ_FAST_MODEL
     gemini = [("gemini", config.GEMINI_MODEL), ("gemini", config.GEMINI_FALLBACK_MODEL)]
-    order = [("groq", primary), ("groq", other), *gemini]
+    openai_ = [("openai", config.OPENAI_MODEL)]
+    if role in config.OPENAI_ROLES:          # paid model first where quality matters most
+        order = [*openai_, ("groq", primary), ("groq", other), *gemini]
+    else:                                    # elsewhere it is a reliable backup before Gemini
+        order = [("groq", primary), ("groq", other), *openai_, *gemini]
     if config.LLM_PROVIDER.lower() == "gemini":
-        order = [*gemini, ("groq", primary), ("groq", other)]
+        order = [*gemini, ("groq", primary), ("groq", other), *openai_]
     if ":" in override:
         order.insert(0, tuple(override.split(":", 1)))
     seen, out = set(), []
@@ -153,7 +162,33 @@ def _call_gemini(model: str, system: str, user: str, temperature: float) -> dict
     return _parse_json(data["candidates"][0]["content"]["parts"][0]["text"])
 
 
-_CALLERS = {"groq": _call_groq, "gemini": _call_gemini}
+class _OutOfCredit(RuntimeError):
+    """The OpenAI prepaid credit is used up: move straight to the free models, never wait or retry."""
+
+
+def _call_openai(model: str, system: str, user: str, temperature: float) -> dict:
+    body = {"model": model, "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    if model.startswith(("gpt-6", "o")):
+        # reasoning models: they accept a reasoning effort but reject any temperature except the default
+        body["reasoning_effort"] = getattr(_local, "effort", None) or config.REASONING_EFFORT
+    else:
+        body["temperature"] = temperature
+    r = requests.post("https://api.openai.com/v1/chat/completions", json=body, timeout=120,
+                      headers={"Authorization": f"Bearer {config.OPENAI_API_KEY}"})
+    if r.status_code == 429:
+        err = (r.json().get("error") or {}) if r.headers.get("content-type", "").startswith("application/json") else {}
+        if err.get("code") == "insufficient_quota":
+            raise _OutOfCredit("OpenAI credit used up")
+        raise _RateLimited(_retry_after(r.headers))
+    r.raise_for_status()
+    data = r.json()
+    u = data.get("usage") or {}
+    _add_usage(u.get("prompt_tokens", 0), u.get("completion_tokens", 0))   # completion includes reasoning
+    return _parse_json(data["choices"][0]["message"]["content"])
+
+
+_CALLERS = {"groq": _call_groq, "gemini": _call_gemini, "openai": _call_openai}
 
 
 def _retry_after(headers) -> float:

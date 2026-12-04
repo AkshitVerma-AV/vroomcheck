@@ -85,6 +85,11 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.
 GEMINI_MODEL = os.getenv("VC_GEMINI_MODEL", "gemini-3.8-flash")
 GEMINI_FALLBACK_MODEL = os.getenv("VC_GEMINI_FALLBACK_MODEL", "gemini-3.6-flash")
+# OpenAI (paid, prepaid credit): the roles listed in VC_OPENAI_ROLES use it first; every other role keeps it
+# as a backup after Groq. Without a key nothing changes.
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("VC_OPENAI_MODEL", "gpt-6.2-sol")
+OPENAI_ROLES = [r.strip() for r in os.getenv("VC_OPENAI_ROLES", "plan,draft").split(",") if r.strip()]
 
 # ---------------------------------------------------------------- snowflake (dbt target + raw loader)
 # Key-pair login when SNOWFLAKE_PRIVATE_KEY_PATH is set, otherwise password.
