@@ -367,22 +367,69 @@ def load_run_brief(run_id: str) -> dict | None:
     return json.loads(row[0]) if row else None
 
 
+def _ensure_brief_reviews(con) -> None:
+    # One row per analyst decision on a brief: approved (published), rejected, or sent back for a new
+    # investigation (follow_up_run_id is that investigation's run).
+    con.execute("""create table if not exists ml.brief_reviews
+                   (review_id varchar, run_id varchar, cluster_id varchar, decision varchar, comment varchar,
+                    reviewer varchar, follow_up_run_id varchar,
+                    reviewed_at timestamp_ntz default current_timestamp())""")
+
+
+def save_review(r: dict) -> None:
+    with ro() as con:
+        _ensure_brief_reviews(con)
+        con.execute("""insert into ml.brief_reviews
+                       (review_id, run_id, cluster_id, decision, comment, reviewer, follow_up_run_id, reviewed_at)
+                       select ?, ?, ?, ?, ?, ?, ?, current_timestamp()""",
+                    [r["review_id"], r["run_id"], r["cluster_id"], r["decision"], r.get("comment"),
+                     r["reviewer"], r.get("follow_up_run_id")])
+
+
+def set_review_follow_up(review_id: str, follow_up_run_id: str) -> None:
+    with ro() as con:
+        con.execute("update ml.brief_reviews set follow_up_run_id = ? where review_id = ?",
+                    [follow_up_run_id, review_id])
+
+
+def latest_review(run_id: str) -> dict | None:
+    """The most recent decision on one brief, or None if nobody has reviewed it yet."""
+    with ro() as con:
+        _ensure_brief_reviews(con)
+        df = con.execute("""select review_id, decision, comment, reviewer, follow_up_run_id, reviewed_at
+                            from ml.brief_reviews where run_id = ? order by reviewed_at desc limit 1""",
+                         [run_id]).df()
+    return None if df.empty else df.iloc[0].to_dict()
+
+
+def review_history(limit: int = 50) -> pd.DataFrame:
+    with ro() as con:
+        _ensure_brief_reviews(con)
+        return con.execute(f"""select reviewed_at, reviewer, decision, cluster_id, run_id, comment, follow_up_run_id
+                               from ml.brief_reviews order by reviewed_at desc limit {int(limit)}""").df()
+
+
 def review_queue(limit: int = 30) -> pd.DataFrame:
-    """The newest brief for each alert, newest first, for the Review queue page. The brief's main
-    fields come back as columns; claims as a JSON list."""
+    """The newest brief for each alert, newest first, with its latest review decision (none = waiting),
+    for the Review queue page. The brief's main fields come back as columns; claims as a JSON list."""
     with ro() as con:
         _ensure_brief_runs(con)
+        _ensure_brief_reviews(con)
         return con.execute(f"""
-            select run_id, cluster_id, saved_at,
+            with rev as (select * from ml.brief_reviews
+                         qualify row_number() over (partition by run_id order by reviewed_at desc) = 1)
+            select b.run_id, b.cluster_id, b.saved_at,
+                   coalesce(rev.decision, 'waiting') as review_status, rev.comment as review_comment,
+                   rev.reviewer, rev.reviewed_at, rev.follow_up_run_id,
                    brief:title::string as title, brief:risk_level::string as risk_level,
                    brief:vehicle::string as vehicle, coalesce(brief:agent::string, 'quick brief') as agent,
                    brief:summary::string as summary, brief:recommended_action::string as recommended_action,
                    to_json(brief:claims) as claims, array_size(brief:claims) as verified,
                    array_size(brief:rejected_claims) as rejected, brief:generated_by::string as generated_by,
                    brief:requested_by::string as requested_by, brief:guidance::string as guidance
-            from ml.brief_runs
-            qualify row_number() over (partition by cluster_id order by saved_at desc) = 1
-            order by saved_at desc limit {int(limit)}""").df()
+            from ml.brief_runs b left join rev on rev.run_id = b.run_id
+            qualify row_number() over (partition by b.cluster_id order by b.saved_at desc) = 1
+            order by b.saved_at desc limit {int(limit)}""").df()
 
 
 def latest_brief_times() -> dict[str, pd.Timestamp]:

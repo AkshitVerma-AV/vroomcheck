@@ -423,6 +423,9 @@ def write(state: InvestigationState) -> InvestigationState:
     ev = {k: {**v, "text": str(v.get("text", ""))[:EVIDENCE_TEXT_CHARS if k[:2] not in ("A-", "F-") else 1500]}
           for k, v in state["evidence"].items()}
     user = f"EVIDENCE:\n{json.dumps(ev, default=str, indent=1)}"
+    if str(state.get("requested_by", "")).startswith("review"):
+        # a reviewer sent the last brief back: the writer must see the objection as well as the planner
+        user += f"\n\nA REVIEWER SENT THE PREVIOUS BRIEF BACK; ADDRESS THEIR COMMENT:\n{state['guidance']}"
     if state.get("to_settle"):
         kept = [{"text": c["text"], "citations": c["citations"]}
                 for c in state["verification"]["claims"] if c["verdict"] == "verified"]

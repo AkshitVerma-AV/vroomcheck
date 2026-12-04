@@ -262,6 +262,16 @@ if page == "Emerging defects":
             with st.spinner("signal → retrieval → drafting → verifier ..."):
                 brief = generate_brief(cid)
         if brief:
+            rev = q.latest_review(brief["run_id"]) if brief.get("run_id") else None
+            if rev and rev["decision"] == "approved":
+                st.success(f"Approved and published by {rev['reviewer']} on "
+                           f"{pd.Timestamp(rev['reviewed_at']):%d %b %Y}.", icon="✅")
+            elif rev:
+                st.warning(f"Not published: {rev['decision'].replace('_', ' ')} by {rev['reviewer']}"
+                           + (f": {rev['comment']}" if rev.get("comment") else "."), icon="⚠️")
+            else:
+                st.info("Draft: this AI brief has not been reviewed by an analyst yet (see the Review queue).",
+                        icon="⏳")
             show_brief(brief)
         else:
             st.caption("No brief yet for this cluster.")
@@ -522,11 +532,13 @@ elif page == "Agent Console":
 
 elif page == "Review queue":
     st.header("Review queue")
-    st.caption("An AI brief only counts as published once an analyst has read it and approved it. "
-               "The newest brief for each alert waits here.")
-    st.info("**Layout preview.** The decision buttons start working with the Supervisor agent and the "
-            "approval step: Approve publishes the brief, Reject keeps it out with the reason, and "
-            "Send back re-runs the investigation with the reviewer's comment.", icon="🚧")
+    st.caption("An AI brief only counts as published once an analyst has read it and approved it. The newest "
+               "brief for each alert waits here. **Approve** publishes it, **Reject** keeps it out (a reason is "
+               "required), and **Send back** runs the Investigator again with your comment as guidance.")
+    reviewer = st.text_input("Your name (recorded with each decision)", key="reviewer_name",
+                             placeholder="e.g. Ethan Gomes")
+    for msg in st.session_state.pop("review_messages", []):
+        (st.success if msg[0] == "ok" else st.error)(msg[1])
 
     with st.expander("🧭 Supervisor: which alerts to investigate next"):
         from vroomcheck.agents import supervisor as sup
@@ -567,19 +579,30 @@ elif page == "Review queue":
     if queue.empty:
         st.caption("No briefs yet. Run the agents from the Agent Console.")
         st.stop()
-    risk_pick = st.segmented_control("Risk", ["All", "HIGH", "MEDIUM", "LOW"], default="All")
+    STATUS = {"waiting": ("blue", "⏳ Waiting for review"), "approved": ("green", "✅ Approved · published"),
+              "rejected": ("red", "✖ Rejected"), "sent_back": ("violet", "↩ Sent back")}
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Waiting for review", int((queue.review_status == "waiting").sum()))
+    m2.metric("High risk waiting", int(((queue.review_status == "waiting")
+                                        & (queue.risk_level.str.upper() == "HIGH")).sum()))
+    m3.metric("Approved", int((queue.review_status == "approved").sum()))
+    m4.metric("Rejected", int((queue.review_status == "rejected").sum()))
+    f1, f2 = st.columns(2)
+    status_pick = f1.segmented_control("Status", ["Waiting", "Approved", "Rejected", "All"], default="Waiting")
+    risk_pick = f2.segmented_control("Risk", ["All", "HIGH", "MEDIUM", "LOW"], default="All")
     shown = queue if risk_pick in (None, "All") else queue[queue.risk_level.str.upper() == risk_pick]
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Waiting for review", len(queue))
-    m2.metric("High risk", int((queue.risk_level.str.upper() == "HIGH").sum()))
-    m3.metric("With rejected claims", int((queue.rejected.fillna(0) > 0).sum()))
+    if status_pick not in (None, "All"):
+        shown = shown[shown.review_status == status_pick.lower()]
+    if shown.empty:
+        st.caption("Nothing here with these filters.")
 
     for r in shown.itertuples():
         risk = str(r.risk_level or "unknown").upper()
         colour = {"HIGH": "red", "MEDIUM": "orange", "LOW": "green"}.get(risk, "gray")
         with st.container(border=True):
             st.markdown(f"#### {_md(str(r.title or r.cluster_id))}")
-            st.markdown(f":{colour}-badge[{risk}] :blue-badge[⏳ Waiting for review] "
+            s_colour, s_label = STATUS.get(r.review_status, ("gray", r.review_status))
+            st.markdown(f":{colour}-badge[{risk}] :{s_colour}-badge[{s_label}] "
                         f":gray-badge[{'Investigator' if r.agent == 'investigator' else 'Quick brief'}]")
             st.caption(f"{r.vehicle or r.cluster_id} · {int(r.verified or 0)} verified claims"
                        f"{f', {int(r.rejected)} rejected' if r.rejected else ''} · written by "
@@ -588,6 +611,9 @@ elif page == "Review queue":
                 st.write(r.summary)
             if isinstance(r.requested_by, str) and r.requested_by.startswith("supervise"):
                 st.caption(f"🧭 Requested by the Supervisor · {_md(str(r.guidance or ''))}")
+            elif isinstance(r.requested_by, str) and r.requested_by.startswith("review"):
+                st.caption(f"↩ Re-investigated after an analyst sent the previous brief back · "
+                           f"{_md(str(r.guidance or ''))}")
             with st.expander("Read the claims and the recommended action"):
                 for c in json.loads(r.claims or "[]"):
                     st.markdown(f"✓ {_md(c['text'])}  \n<small>evidence: {', '.join(c.get('citations', []))}</small>",
@@ -596,11 +622,42 @@ elif page == "Review queue":
                     st.info(f"**Recommended action:** {r.recommended_action}")
                 st.caption("Full brief, evidence and agent steps: Agent Console → this alert → run "
                            f"`{r.run_id}`.")
-            st.text_area("Reviewer comment", key=f"review_comment_{r.run_id}", height=68, disabled=True,
-                         placeholder="Why you approve, reject or send it back (saved from the approval step on)")
-            b1, b2, b3 = st.columns(3)
-            for col, label in ((b1, "✅ Approve"), (b2, "✖ Reject"), (b3, "↩ Send back")):
-                col.button(label, key=f"{label}_{r.run_id}", width="stretch", disabled=True)
+            if r.review_status != "waiting":
+                when = "" if pd.isna(r.reviewed_at) else f" on {pd.Timestamp(r.reviewed_at):%d %b %Y %H:%M}"
+                st.caption(f"Decided by **{_md(str(r.reviewer))}**{when}"
+                           + (f": {_md(str(r.review_comment))}" if isinstance(r.review_comment, str) else ""))
+                continue
+            with st.form(key=f"review_form_{r.run_id}", border=False):
+                comment = st.text_area("Reviewer comment", height=68, key=f"review_comment_{r.run_id}",
+                                       placeholder="Why you approve, reject or send it back (required to reject "
+                                                   "or send back)")
+                b1, b2, b3 = st.columns(3)
+                clicked = {"approve": b1.form_submit_button("✅ Approve", width="stretch"),
+                           "reject": b2.form_submit_button("✖ Reject", width="stretch"),
+                           "send_back": b3.form_submit_button("↩ Send back", width="stretch",
+                                                              help="Runs the Investigator again with your comment "
+                                                                   "(about two minutes)")}
+            choice = next((k for k, v in clicked.items() if v), None)
+            if choice:
+                from vroomcheck.agents.review import ReviewError, decide, status_label
+                try:
+                    with st.spinner("Re-investigating with your comment … (about two minutes)"
+                                    if choice == "send_back" else "Saving your decision …"):
+                        rec = decide(r.run_id, r.cluster_id, choice, reviewer, comment)
+                    text = f"{r.title}: {status_label(rec['decision'])}."
+                    if rec.get("follow_up_run_id"):
+                        text += f" The new brief, \"{rec.get('follow_up_title')}\", is waiting for review."
+                    st.session_state["review_messages"] = [("ok", text)]
+                    st.rerun()
+                except ReviewError as e:
+                    st.error(str(e))
+
+    with st.expander("Decision history"):
+        hist = q.review_history()
+        if hist.empty:
+            st.caption("No decisions yet.")
+        else:
+            st.dataframe(hist, hide_index=True, width="stretch")
 
 elif page == "Search complaints":
     st.header("Semantic search over owner narratives")
