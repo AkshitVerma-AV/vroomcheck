@@ -16,6 +16,7 @@ from vroomcheck.agents import llm  # noqa: E402
 def groq_only(monkeypatch):
     monkeypatch.setattr(config, "GROQ_API_KEY", "gsk_test")
     monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "")          # never the real key from a local .env
     monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
     monkeypatch.setattr(config, "GROQ_MODEL", "openai/gpt-oss-120b")
     monkeypatch.setattr(config, "GROQ_FAST_MODEL", "openai/gpt-oss-20b")
@@ -106,3 +107,59 @@ def test_busy_gemini_model_is_skipped(groq_only, monkeypatch):
     monkeypatch.setitem(llm._CALLERS, "gemini", fake)
     assert llm.chat_json("s", "u", role="draft") == {"ok": True}
     assert calls == ["gemini-3.8-flash", "gemini-3.6-flash"]
+
+
+@pytest.fixture
+def with_openai(groq_only, monkeypatch):
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(config, "OPENAI_MODEL", "gpt-6.2-sol")
+    monkeypatch.setattr(config, "OPENAI_ROLES", ["plan", "draft"])
+
+
+def test_openai_goes_first_for_planning_and_writing_only(with_openai):
+    assert llm.candidates("plan")[0] == ("openai", "gpt-6.2-sol")
+    assert llm.candidates("draft")[:2] == [("openai", "gpt-6.2-sol"), ("groq", "openai/gpt-oss-120b")]
+    verify = llm.candidates("verify")
+    assert verify[0] == ("groq", "openai/gpt-oss-20b") and ("openai", "gpt-6.2-sol") in verify   # a backup there
+
+
+class _Resp:
+    def __init__(self, status, payload, headers=None):
+        self.status_code, self._payload = status, payload
+        self.headers = {"content-type": "application/json", **(headers or {})}
+
+    def json(self):
+        return self._payload
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+def test_openai_call_sends_reasoning_effort_not_temperature(with_openai, monkeypatch):
+    sent = {}
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        sent.update(json)
+        return _Resp(200, {"choices": [{"message": {"content": '{"ok": true}'}}],
+                           "usage": {"prompt_tokens": 120, "completion_tokens": 30}})
+
+    monkeypatch.setattr(llm.requests, "post", fake_post)
+    llm.take_usage()
+    assert llm.chat_json("s", "u", temperature=0.2, role="plan") == {"ok": True}
+    assert "temperature" not in sent and sent["reasoning_effort"] == config.REASONING_EFFORT_PLAN
+    assert sent["response_format"] == {"type": "json_object"} and llm.last_model() == "gpt-6.2-sol"
+    assert llm.take_usage() == (120, 30)
+
+
+def test_used_up_openai_credit_falls_straight_to_groq(with_openai, monkeypatch):
+    posts = []
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        posts.append(json["model"])
+        return _Resp(429, {"error": {"code": "insufficient_quota", "message": "quota"}})
+
+    monkeypatch.setattr(llm.requests, "post", fake_post)
+    monkeypatch.setitem(llm._CALLERS, "groq", lambda model, *a: {"ok": "groq"})
+    assert llm.chat_json("s", "u", role="draft") == {"ok": "groq"}
+    assert posts == ["gpt-6.2-sol"]                     # tried once, no waiting or retries

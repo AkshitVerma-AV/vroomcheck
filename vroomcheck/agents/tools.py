@@ -254,6 +254,60 @@ def related_tsbs(make: str, model: str, year_from: int, year_to: int, query: str
                            "text": _snip(r["summary"])} for r in rows[:_k(k, 5)]]}
 
 
+def vehicle_recalls(make: str, model: str, year_from: int, year_to: int, query: str | None = None,
+                    component: str | None = None, k: int = 5) -> dict:
+    """Recalls already issued for this vehicle and model-year range, ranked by how closely their defect
+    matches a description of the failure. Shows whether the failure is already covered by a recall,
+    with each recall's date and the model years it covers."""
+    mk, md = _name(make, "make"), _name(model, "model")
+    y0, y1 = _year(year_from, "year_from", True), _year(year_to, "year_to", True)
+    if y0 > y1:
+        y0, y1 = y1, y0
+    comp = _name(component, "component", False)
+    # No component filter: recalls file the same failure under other component names (an ENGINE complaint's
+    # recall can sit under POWER TRAIN), and a filter made the evaluation report "no recalls" for two vehicles
+    # that had the matching one. A matching component only nudges the ranking.
+    rows = _rows("""select r.campno, r.recall_date, r.component_tops, r.potentially_affected,
+                           r.defect_summary, r.consequence_summary,
+                           array_agg(distinct b.model_year) within group (order by b.model_year) as years
+                    from marts.bridge_recall_vehicle b join marts.fct_recalls r using (campno)
+                    where b.make = ? and b.model = ? and b.model_year between ? and ?
+                    group by all order by r.recall_date desc limit 200""", [mk, md, y0, y1])
+    if not rows:
+        return {"recalls": [], "note": f"no recalls on record for {y0}-{y1} {mk} {md}"}
+    from vroomcheck.detection.text import strip_recall_intro
+
+    for r in rows:
+        r["defect"] = strip_recall_intro(r["defect_summary"])
+    if query:
+        from vroomcheck.detection.embed import embed_texts
+
+        qv = embed_texts([str(query).lower()[:500]])[0]
+        # defect AND consequence: owners describe symptoms ("stalls, overheats"), a recall's defect often the
+        # cause ("piston oil rings"); its consequence text describes the symptoms
+        sims = embed_texts([f"{r['defect']} {r['consequence_summary'] or ''}".lower()[:900] for r in rows]) @ qv
+        for r, s in zip(rows, sims):
+            bonus = 0.05 if comp and comp in str(r["component_tops"] or "") else 0.0
+            r["similarity"] = round(float(s) + bonus, 3)
+        rows.sort(key=lambda r: r["similarity"], reverse=True)
+        close = [r for r in rows if r["similarity"] >= MIN_TSB_SIMILARITY]
+        if not close:
+            return {"recalls": [], "note": f"none of the {len(rows)} recalls for {y0}-{y1} {mk} {md} closely matches "
+                                           f"this failure (best similarity {rows[0]['similarity']}): no recall covers it yet"}
+        rows = close
+
+    def years(v):
+        return json.loads(v) if isinstance(v, str) else list(v or [])
+
+    return {"recalls": [{"id": f"R-{r['campno']}", **({"similarity": r["similarity"]} if "similarity" in r else {}),
+                         "date": _iso(r["recall_date"]), "makes": mk, "component": r["component_tops"],
+                         "model_years": years(r["years"]),
+                         "vehicles_affected": None if r["potentially_affected"] is None
+                         or np.isnan(r["potentially_affected"]) else int(r["potentially_affected"]),
+                         "defect": _snip(r["defect"]), "consequence": _snip(r["consequence_summary"], 200)}
+                        for r in rows[:_k(k, 5)]]}
+
+
 def related_investigations(make: str, model: str, year_from: int, year_to: int, k: int = 5) -> dict:
     """NHTSA defect investigations covering a vehicle and model-year range, newest first, with any
     recall they led to."""
@@ -309,7 +363,7 @@ def harm_counts(cluster_id: str | None = None, make: str | None = None, model: s
 
 # ---------------------------------------------------------------- registry + dispatch
 TOOLS: dict[str, Callable[..., dict]] = {f.__name__: f for f in (
-    search_complaints, similar_recalls, p_score_history, affected_model_years,
+    search_complaints, similar_recalls, vehicle_recalls, p_score_history, affected_model_years,
     related_tsbs, related_investigations, harm_counts)}
 
 _S = {"type": "string"}
@@ -333,6 +387,11 @@ TOOL_SPECS = [
      "parameters": {"type": "object", "required": ["make", "model", "year_from", "year_to"], "properties": {
          "make": _S, "model": _S, "year_from": _I, "year_to": _I,
          "query": {**_S, "description": "defect description to rank bulletins by"}, "component": _S, "k": _I}}}},
+    {"type": "function", "function": {"name": "vehicle_recalls", "description": vehicle_recalls.__doc__.strip(),
+     "parameters": {"type": "object", "required": ["make", "model", "year_from", "year_to"], "properties": {
+         "make": _S, "model": _S, "year_from": _I, "year_to": _I,
+         "query": {**_S, "description": "the failure described in plain words, to rank the recalls by"},
+         "component": _S, "k": _I}}}},
     {"type": "function", "function": {"name": "related_investigations", "description": related_investigations.__doc__.strip(),
      "parameters": {"type": "object", "required": ["make", "model", "year_from", "year_to"], "properties": {
          "make": _S, "model": _S, "year_from": _I, "year_to": _I, "k": _I}}}},

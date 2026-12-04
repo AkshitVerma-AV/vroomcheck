@@ -1,0 +1,4154 @@
+{
+ "generated_at": "2026-12-04T08:26:03+00:00",
+ "cost_speed": {
+  "runs": [
+   {
+    "run_id": "investigate-20261202T041819-669614",
+    "started": "2026-12-01 20:18",
+    "tokens": 6702,
+    "seconds": 16.3,
+    "cost": 0.0,
+    "tool_calls": 1,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261202T041941-f99000",
+    "started": "2026-12-01 20:19",
+    "tokens": 21399,
+    "seconds": 47.4,
+    "cost": 0.0,
+    "tool_calls": 7,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261202T054722-4638d9",
+    "started": "2026-12-01 21:47",
+    "tokens": 38414,
+    "seconds": 185.9,
+    "cost": 0.0,
+    "tool_calls": 7,
+    "guardrail_steps": 0,
+    "revisions": 2,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261202T055208-c19169",
+    "started": "2026-12-01 21:52",
+    "tokens": 20960,
+    "seconds": 49.1,
+    "cost": 0.0,
+    "tool_calls": 6,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261202T055654-62b54a",
+    "started": "2026-12-01 21:56",
+    "tokens": 10569,
+    "seconds": 13.1,
+    "cost": 0.0,
+    "tool_calls": 2,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261202T055937-989f3a",
+    "started": "2026-12-01 21:59",
+    "tokens": 23105,
+    "seconds": 63.0,
+    "cost": 0.0,
+    "tool_calls": 6,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261202T060223-d82a1f",
+    "started": "2026-12-01 22:02",
+    "tokens": 21161,
+    "seconds": 65.0,
+    "cost": 0.0,
+    "tool_calls": 6,
+    "guardrail_steps": 1,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261202T060726-196753",
+    "started": "2026-12-01 22:07",
+    "tokens": 23770,
+    "seconds": 74.7,
+    "cost": 0.0,
+    "tool_calls": 7,
+    "guardrail_steps": 1,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261202T060953-1d1f32",
+    "started": "2026-12-01 22:09",
+    "tokens": 24289,
+    "seconds": 64.4,
+    "cost": 0.0,
+    "tool_calls": 7,
+    "guardrail_steps": 1,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261204T055423-d8a319",
+    "started": "2026-12-03 21:54",
+    "tokens": 23235,
+    "seconds": 93.1,
+    "cost": 0.0,
+    "tool_calls": 6,
+    "guardrail_steps": 2,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261204T055604-942785",
+    "started": "2026-12-03 21:56",
+    "tokens": 27647,
+    "seconds": 140.9,
+    "cost": 0.0,
+    "tool_calls": 7,
+    "guardrail_steps": 1,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261204T055835-dbde97",
+    "started": "2026-12-03 21:58",
+    "tokens": 27273,
+    "seconds": 134.2,
+    "cost": 0.0,
+    "tool_calls": 7,
+    "guardrail_steps": 1,
+    "revisions": 0,
+    "openai": false,
+    "models": "openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261204T060625-9c1a89",
+    "started": "2026-12-03 22:06",
+    "tokens": 38936,
+    "seconds": 244.9,
+    "cost": 0.0,
+    "tool_calls": 7,
+    "guardrail_steps": 1,
+    "revisions": 1,
+    "openai": false,
+    "models": "gemini-3.6-flash, gemini-3.8-flash, openai/gpt-oss-120b, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261204T072042-13ae95",
+    "started": "2026-12-03 23:20",
+    "tokens": 26661,
+    "seconds": 60.8,
+    "cost": 0.0561,
+    "tool_calls": 7,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261204T072850-cdd0ad",
+    "started": "2026-12-03 23:28",
+    "tokens": 39076,
+    "seconds": 73.0,
+    "cost": 0.0814,
+    "tool_calls": 7,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261204T073017-9d0c19",
+    "started": "2026-12-03 23:30",
+    "tokens": 26200,
+    "seconds": 57.2,
+    "cost": 0.0572,
+    "tool_calls": 7,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol, openai/gpt-oss-20b"
+   },
+   {
+    "run_id": "investigate-20261204T073226-d6c4b5",
+    "started": "2026-12-03 23:32",
+    "tokens": 37943,
+    "seconds": 83.4,
+    "cost": 0.1012,
+    "tool_calls": 7,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T074516-9b5b9f",
+    "started": "2026-12-03 23:45",
+    "tokens": 52069,
+    "seconds": 87.4,
+    "cost": 0.1317,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T074657-501a75",
+    "started": "2026-12-03 23:46",
+    "tokens": 30012,
+    "seconds": 54.6,
+    "cost": 0.0764,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T074804-b848f3",
+    "started": "2026-12-03 23:48",
+    "tokens": 28788,
+    "seconds": 48.8,
+    "cost": 0.0732,
+    "tool_calls": 7,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T074903-8832a9",
+    "started": "2026-12-03 23:49",
+    "tokens": 44678,
+    "seconds": 74.5,
+    "cost": 0.1181,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T075031-9bffb2",
+    "started": "2026-12-03 23:50",
+    "tokens": 26766,
+    "seconds": 53.3,
+    "cost": 0.0719,
+    "tool_calls": 7,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T075133-f8d796",
+    "started": "2026-12-03 23:51",
+    "tokens": 45263,
+    "seconds": 78.7,
+    "cost": 0.1192,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T075305-02dd15",
+    "started": "2026-12-03 23:53",
+    "tokens": 41619,
+    "seconds": 65.3,
+    "cost": 0.1076,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T075423-4b1c80",
+    "started": "2026-12-03 23:54",
+    "tokens": 48418,
+    "seconds": 68.0,
+    "cost": 0.1227,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T080654-2a3055",
+    "started": "2026-12-04 00:06",
+    "tokens": 44912,
+    "seconds": 84.9,
+    "cost": 0.1168,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T080833-83e488",
+    "started": "2026-12-04 00:08",
+    "tokens": 45344,
+    "seconds": 82.9,
+    "cost": 0.1198,
+    "tool_calls": 10,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T081012-15fd92",
+    "started": "2026-12-04 00:10",
+    "tokens": 51095,
+    "seconds": 78.7,
+    "cost": 0.1318,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T081144-465e22",
+    "started": "2026-12-04 00:11",
+    "tokens": 51837,
+    "seconds": 86.2,
+    "cost": 0.1359,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T081324-1054ea",
+    "started": "2026-12-04 00:13",
+    "tokens": 26965,
+    "seconds": 47.8,
+    "cost": 0.0707,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T081423-6fcdcf",
+    "started": "2026-12-04 00:14",
+    "tokens": 25345,
+    "seconds": 47.3,
+    "cost": 0.066,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T081521-919043",
+    "started": "2026-12-04 00:15",
+    "tokens": 47920,
+    "seconds": 75.5,
+    "cost": 0.1227,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T081651-564cc7",
+    "started": "2026-12-04 00:16",
+    "tokens": 48628,
+    "seconds": 77.6,
+    "cost": 0.1264,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T082154-38ca6c",
+    "started": "2026-12-04 00:21",
+    "tokens": 28229,
+    "seconds": 57.1,
+    "cost": 0.0737,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T082302-782c3c",
+    "started": "2026-12-04 00:23",
+    "tokens": 52370,
+    "seconds": 81.5,
+    "cost": 0.134,
+    "tool_calls": 10,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T082438-b69a67",
+    "started": "2026-12-04 00:24",
+    "tokens": 43052,
+    "seconds": 71.8,
+    "cost": 0.1126,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   }
+  ],
+  "free": {
+   "investigations": 13,
+   "median_tokens": 23235,
+   "median_seconds": 65.0,
+   "mean_cost": 0.0,
+   "mean_tool_calls": 5.8,
+   "guardrail_rate": 0.54,
+   "revision_rate": 0.15
+  },
+  "openai": {
+   "investigations": 23,
+   "median_tokens": 43052,
+   "median_seconds": 73.0,
+   "mean_cost": 0.1012,
+   "mean_tool_calls": 8.1,
+   "guardrail_rate": 0.0,
+   "revision_rate": 0.65
+  }
+ },
+ "judged_claims": {
+  "judge_model": "gpt-6.2-astra",
+  "claims": [
+   {
+    "run_id": "investigate-20261202T041819-669614",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "The steering wheel can pull left or right and remain offset even when driving straight, occurring within a few hundred miles after service.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The owner reported a persistent left steering-wheel offset while driving straight and a rightward pull 500 miles after alignment."
+   },
+   {
+    "run_id": "investigate-20261202T041819-669614",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "A driver\u2011side curtain airbag deployed at an abnormal angle during a low\u2011speed slide, striking the occupant and causing injury.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The excerpt reports a 5 mph slide and an angled airbag deployment that struck the driver, but it does not confirm injury or characterize the angle as abnormal."
+   },
+   {
+    "run_id": "investigate-20261202T041819-669614",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "Automatic collision avoidance systems have engaged hard braking without any obstacle present, both with and without cruise control.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The owner reported hard automatic braking with no obstacle ahead while cruise control was on and said it also happened with cruise control off."
+   },
+   {
+    "run_id": "investigate-20261202T041819-669614",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "Similar complaints involve abnormal noises and pedal interactions at high speeds, suggesting broader control system anomalies.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "One complaint describes noise that changed with pedal use at 77 mph. It does not establish multiple similar complaints or a broader control-system anomaly."
+   },
+   {
+    "run_id": "investigate-20261202T041941-f99000",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "The interior driver\u2011side door handle on 2025 Tacoma models has fractured or become inoperative, preventing exit from the inside.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Two 2025 Tacoma owners report that the interior driver-side handle failed or fractured, leaving them unable to open that door from inside."
+   },
+   {
+    "run_id": "investigate-20261202T041941-f99000",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "The failure occurs under normal use, often after only a few thousand miles, and requires rolling the window down to use the exterior handle.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Normal use is reported, but the only stated mileage is about 9,300 miles, which does not establish frequency. Rolling down the window is not required; one complaint also identifies the passenger door as an exit."
+   },
+   {
+    "run_id": "investigate-20261202T041941-f99000",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "The defect creates an entrapment hazard, as the driver cannot exit the vehicle without external assistance, potentially delaying emergency response.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "One complaint describes two ways to exit without help, contradicting the claim that external assistance is necessary. Neither complaint reports an effect on emergency response."
+   },
+   {
+    "run_id": "investigate-20261202T054722-4638d9",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "Owners of 2015-2026 TOYOTA TACOMA describe a recurring structure problem (door, handle, door handle, open, driver, inside).",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The complaints document repeated interior driver-side handle failures, but 2025 is the only model year identified. They do not establish the stated 2015\u20132026 range."
+   },
+   {
+    "run_id": "investigate-20261202T054722-4638d9",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "The most similar past recall (13V098000, TOYOTA) concerned: The retractors for the front driver and passenger seat belts are mounted in the access door (rear door) panels of the vehicle. Due to insufficient strength of t",
+    "cites_records": true,
+    "supported": false,
+    "relevant": false,
+    "note": "The recall matches the quoted description, but no comparison supports \u201cmost similar.\u201d It concerns rear access-door panel cracks that can detach a seat-belt retractor, not handle failure that prevents exit."
+   },
+   {
+    "run_id": "investigate-20261202T055208-c19169",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "Interior driver\u2011side door handles are fracturing during normal operation, preventing the door from being opened from the inside.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Owners describe a driver-side handle fracturing during attempted exit and an internal mechanism breaking under normal use, preventing the door from opening from inside."
+   },
+   {
+    "run_id": "investigate-20261202T055208-c19169",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "The failures are occurring at low mileage (e.g., ~9,300 miles) and are being repaired under warranty, indicating a design weakness rather than wear.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "One owner reports warranty replacement at about 9,300 miles. That case does not establish a repair pattern or distinguish a design weakness from wear."
+   },
+   {
+    "run_id": "investigate-20261202T055208-c19169",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "64 complaints have been logged for the structure component on 2015\u20112026 Tacoma models, with a sharp spike from May to September 2026.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The alert records 64 structure complaints for 2015\u20132026 Tacomas and identifies the May\u2013September 2026 spike."
+   },
+   {
+    "run_id": "investigate-20261202T055208-c19169",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "Model\u2011year analysis shows an extreme concentration of complaints in MY2025 (49 complaints, p=5.86e\u201140), far exceeding expected rates.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "MY2025 had 49 complaints versus 5.3 expected under an even distribution, with p=5.86e-40."
+   },
+   {
+    "run_id": "investigate-20261202T055208-c19169",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "Two injuries have been reported among the complaints, reflecting the safety risk of being trapped in the vehicle.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The finding counts two people injured but does not link either injury to entrapment."
+   },
+   {
+    "run_id": "investigate-20261202T055208-c19169",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "before relevance check",
+    "claim": "Similar door\u2011related recalls for Toyota (e.g., water\u2011intrusion causing unintended door opening) highlight a broader pattern of latch and door\u2011hardware issues.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": false,
+    "note": "Both recalls concern rear-door switch shorts causing unintended opening, not interior handle fractures preventing exit. They do not establish a broader hardware pattern linking those failures."
+   },
+   {
+    "run_id": "investigate-20261202T055654-62b54a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "Thirty\u2011six complaints describe erratic RPM and sudden transitions between electric and ICE operation after the 68C recall.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Only three complaints are cited; they do not establish that 36 complaints describe both symptoms after 68C."
+   },
+   {
+    "run_id": "investigate-20261202T055654-62b54a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "Complaints are distributed across model years 2021\u20112025 with no statistically elevated year.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Every model year from 2021 through 2025 had complaints, and the binomial test found no elevated year."
+   },
+   {
+    "run_id": "investigate-20261202T055654-62b54a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "No crashes, fires, injuries, or deaths have been reported among these complaints.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records report zero crashes, fires, injuries, and deaths among the 36 complaints."
+   },
+   {
+    "run_id": "investigate-20261202T055654-62b54a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "The issue began only after owners received the Recall 68C software update in early 2026.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Both owners report post-update onset, but one received the update in December 2025, not early 2026."
+   },
+   {
+    "run_id": "investigate-20261202T055654-62b54a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "A sharp spike in complaint volume occurred from June to September 2026, indicating an emerging problem.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The alert identifies a June\u2013September 2026 spike and lists its status as EMERGING."
+   },
+   {
+    "run_id": "investigate-20261202T055802-bf01c1",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "Three recent complaints describe erratic RPM surges and sudden mode changes between electric and ICE after the 68C recall was performed.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "C-11765725 reports power loss and loss of electric mode after 68C, but its cited text does not describe an RPM surge."
+   },
+   {
+    "run_id": "investigate-20261202T055802-bf01c1",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "The alert shows a spike from 4 complaints in June 2026 to 17 in September 2026, indicating an emerging problem.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The alert lists 4 complaints in June 2026 and 17 in September 2026 and labels the status EMERGING."
+   },
+   {
+    "run_id": "investigate-20261202T055802-bf01c1",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "No crashes, fires, injuries, or deaths have been reported in the 36 complaints, but the rapid increase warrants proactive investigation.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The statistics confirm all four zero counts across 36 complaints and the spike. The call for proactive investigation is a judgment, not a finding in the cited record."
+   },
+   {
+    "run_id": "investigate-20261202T055802-bf01c1",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "Similar issues have been reported after the same 68C software update, suggesting a systemic defect in the recall\u2011related code.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Both owners report similar symptoms after 68C, but neither complaint identifies a code fault or establishes that the defect is systemic."
+   },
+   {
+    "run_id": "investigate-20261202T055937-989f3a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "After Recall 68C, vehicles exhibit erratic RPM surges and unpredictable transitions between electric and hybrid modes while driving at highway speeds.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "C-11767266 reports post-68C RPM surges and mode switching at highway speeds. C-11768554 also reports unpredictable transitions and high RPM after 68C."
+   },
+   {
+    "run_id": "investigate-20261202T055937-989f3a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "The powertrain software causes sudden loss of electric mode power, limiting acceleration to 25% even when battery is 50% charged.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The owner reports 25% available power, not 25% acceleration, with the battery charged up to 50%. The timing does not establish software causation."
+   },
+   {
+    "run_id": "investigate-20261202T055937-989f3a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "Drivers report sudden engine starts in electric mode, revving to 3000+ RPM then dropping, indicating software instability.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "One driver reports a sudden engine start and a rise above 3000 RPM followed by a drop. The complaint does not establish software instability or reports from multiple drivers."
+   },
+   {
+    "run_id": "investigate-20261202T055937-989f3a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "The loss of drive power increases the risk of a crash, as noted in Recall R-24V572000 for similar software causing engine stall.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": false,
+    "note": "The recall confirms the crash risk from stall-related power loss but does not establish software similarity. Engine stall differs from the reported surging and unexpected mode transitions."
+   },
+   {
+    "run_id": "investigate-20261202T055937-989f3a",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "The spike in complaints from June to September 2026 (17 complaints in September) and flagged months in fleet trend analysis indicate a growing safety concern.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The alert identifies a June\u2013September 2026 spike with 17 complaints in September. The fleet comparison flags March through September, supporting the stated concern."
+   },
+   {
+    "run_id": "investigate-20261202T060223-d82a1f",
+    "cluster_id": "HONDA__PROLOGUE__005",
+    "era": "before relevance check",
+    "claim": "The forward collision avoidance system engages without any detected obstacle, producing hard stops at low speeds.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Owners report hard braking with no visible obstacle, but the 20\u201330 mph incident ended in a near stop. No complaint documents a full stop at a stated low speed."
+   },
+   {
+    "run_id": "investigate-20261202T060223-d82a1f",
+    "cluster_id": "HONDA__PROLOGUE__005",
+    "era": "before relevance check",
+    "claim": "Complaints are concentrated in model year 2024, which shows a statistically significant elevation (11 complaints vs 5.3 expected, p=0.004).",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Model year 2024 accounts for 11 of 16 complaints versus 5.3 expected; the reported p-value of 0.00404 rounds to 0.004."
+   },
+   {
+    "run_id": "investigate-20261202T060223-d82a1f",
+    "cluster_id": "HONDA__PROLOGUE__005",
+    "era": "before relevance check",
+    "claim": "The alert records 16 complaints, 3 crashes and 4 injuries across 2024\u20112026 model years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The alert lists 16 complaints, 3 crashes and 4 people injured for model years 2024\u20132026."
+   },
+   {
+    "run_id": "investigate-20261202T060223-d82a1f",
+    "cluster_id": "HONDA__PROLOGUE__005",
+    "era": "before relevance check",
+    "claim": "A similar recall by Mazda (R-24V349000) identified false object detection causing sudden brake activation, underscoring a known safety risk for this technology.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The Mazda recall links false object detection to sudden automatic braking and increased crash risk, a closely similar failure mode."
+   },
+   {
+    "run_id": "investigate-20261202T060223-d82a1f",
+    "cluster_id": "HONDA__PROLOGUE__005",
+    "era": "before relevance check",
+    "claim": "Fleet\u2011wide trend analysis shows persistent elevated complaint shares for forward collision avoidance from mid\u20112025 through September 2026.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The Prologue-to-fleet comparison reports 16 consecutive flagged months from June 2025 through September 2026, with Prologue shares above fleet shares in every month shown."
+   },
+   {
+    "run_id": "investigate-20261202T060223-d82a1f",
+    "cluster_id": "HONDA__PROLOGUE__005",
+    "era": "before relevance check",
+    "claim": "Several complaints describe the system activating while backing up or when parked, creating dangerous stop\u2011and\u2011go situations for surrounding traffic.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Only one cited complaint describes braking while reversing. None describes activation while the Prologue was parked; the intersection complaint refers to other parked cars."
+   },
+   {
+    "run_id": "investigate-20261202T060726-196753",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "before relevance check",
+    "claim": "Complaints report the vehicle accelerating on its own despite the driver pressing the brake pedal.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "C-11595607 and C-11738431 explicitly report unexpected acceleration while the drivers were pressing the brake."
+   },
+   {
+    "run_id": "investigate-20261202T060726-196753",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "before relevance check",
+    "claim": "The problem occurs primarily in low\u2011speed situations such as parking maneuvers.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Both complaints describe low-speed events, but neither establishes that most events occur at low speed."
+   },
+   {
+    "run_id": "investigate-20261202T060726-196753",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "before relevance check",
+    "claim": "These unintended accelerations have led to crashes, accounting for 75 reported incidents and 45 injuries across 2021\u20112025 models.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The 75 crashes and 45 injured people are totals for the forward collision avoidance alert, not counts attributed specifically to unintended acceleration."
+   },
+   {
+    "run_id": "investigate-20261202T060726-196753",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "before relevance check",
+    "claim": "Statistical analysis shows a significant elevation of complaints in MY2023 (54 complaints, p=2.54e-10).",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test identifies MY2023 as elevated, with 54 complaints versus 23.6 expected and p=2.54e-10."
+   },
+   {
+    "run_id": "investigate-20261202T060726-196753",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "before relevance check",
+    "claim": "A similar defect was recalled by another manufacturer for software\u2011induced unintended acceleration (R\u201123V589000).",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "Hyundai recalled a motor-control software error that can cause unintended acceleration after brake release, a similar but not identical failure."
+   },
+   {
+    "run_id": "investigate-20261202T060726-196753",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "before relevance check",
+    "claim": "Service bulletins document unwarranted Autonomous Emergency Braking activations for this component (T\u201111030842, T\u201110216555).",
+    "cites_records": true,
+    "supported": true,
+    "relevant": false,
+    "note": "Both bulletins address unwanted autonomous braking under forward collision avoidance, not unexpected acceleration while braking."
+   },
+   {
+    "run_id": "investigate-20261202T060953-1d1f32",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "before relevance check",
+    "claim": "Hyundai Santa Fe Hybrid vehicles are losing propulsion and entering limp mode while driving at highway speeds.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both complaints describe propulsion loss; C-11692982 explicitly reports limp mode at 70 mph."
+   },
+   {
+    "run_id": "investigate-20261202T060953-1d1f32",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "before relevance check",
+    "claim": "The problem is most frequent in 2025 model year vehicles, with 41 complaints versus an expected 14.2, indicating a statistically significant spike.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Model year 2025 had the highest count: 41 complaints versus 14.2 expected, with p = 1.63e-11."
+   },
+   {
+    "run_id": "investigate-20261202T060953-1d1f32",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "before relevance check",
+    "claim": "The loss of power can create dangerous traffic situations, as reported by owners who were unable to accelerate beyond 55\u202fmph or 30\u202fmph and had to pull over.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The complaints support the 55 mph limit and traffic danger, but neither cited excerpt reports a 30 mph limit or a need to pull over."
+   },
+   {
+    "run_id": "investigate-20261202T060953-1d1f32",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "before relevance check",
+    "claim": "Similar hybrid propulsion failures have led to recalls in other manufacturers, such as Honda (R-15V602000) and Toyota (R-18V684000), where electrical interference or voltage issues caused the system to stall.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": true,
+    "note": "Both recalls concern similar hybrid propulsion failures, but they describe conditions that may lead to a stall, not confirmed stalls caused by those conditions."
+   },
+   {
+    "run_id": "investigate-20261202T060953-1d1f32",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "before relevance check",
+    "claim": "No crashes, fires, injuries, or deaths have been reported yet, but the sudden loss of motive power increases the risk of a crash.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The statistics confirm zero reported crashes, fires, injuries and deaths, but do not establish increased crash risk."
+   },
+   {
+    "run_id": "investigate-20261204T055423-d8a319",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "The system activated while driving on an empty road, bringing the vehicle to a complete stop despite no obstacle being present.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The driver reported that automatic braking brought the vehicle to a complete stop with no vehicles or objects nearby."
+   },
+   {
+    "run_id": "investigate-20261204T055423-d8a319",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "During reverse, the automatic emergency braking engaged erroneously, causing an abrupt stop and resulting in back injury to the driver.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The complaint supports the erroneous stop while reversing and reports resulting mid-back pain, but it does not establish a back injury."
+   },
+   {
+    "run_id": "investigate-20261204T055423-d8a319",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "The alert aggregates 35 complaints about Forward Collision Avoidance across 2019\u20112026 model years, including 11 crashes, 1 fire, and 17 injuries.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The alert covers 2019\u20132026 Blazers and lists 35 forward collision avoidance complaints, 11 crashes, 1 fire, and 17 people injured."
+   },
+   {
+    "run_id": "investigate-20261204T055423-d8a319",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "Statistical analysis shows higher-than-expected complaint counts for model years 2020 (p=0.0251) and 2023 (p=0.0251), indicating possible year\u2011specific issues.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Both years had 9 complaints versus 4.4 expected, with p=0.0251 each, but the analysis lists no elevated years and does not identify a year-specific issue."
+   },
+   {
+    "run_id": "investigate-20261204T055604-942785",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "before relevance check",
+    "claim": "Multiple owners describe burning odors, smoke, and engine\u2011compartment fires while traveling at highway speeds, with no warning lights activated.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "All three reports describe highway-speed fires, but only two explicitly say no warning lights were illuminated. The 2015 report notes low-power and low-fuel messages without specifying light status."
+   },
+   {
+    "run_id": "investigate-20261204T055604-942785",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "before relevance check",
+    "claim": "Complaints are concentrated in model year 2017, which shows a statistically significant elevation (p=0.000394) compared with other years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Model year 2017 had the highest count: 13 complaints versus 4.5 expected under an even spread, with p=0.000394."
+   },
+   {
+    "run_id": "investigate-20261204T055604-942785",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "before relevance check",
+    "claim": "The alert aggregates 54 complaints, 36 fires, 7 crashes and 8 injuries, indicating a serious safety consequence.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records report 54 complaints, 36 fires, 7 crashes and 8 people injured."
+   },
+   {
+    "run_id": "investigate-20261204T055604-942785",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "before relevance check",
+    "claim": "Similar prior recalls (e.g., R-13V227000, R-15V812000) identified cracked fuel delivery modules that leak fuel and can ignite, suggesting a comparable defect mechanism.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": true,
+    "note": "Both recalls describe a module crack that can leak fuel and lead to fire, but neither links a comparable crack or leak to the alert fires."
+   },
+   {
+    "run_id": "investigate-20261204T055604-942785",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "before relevance check",
+    "claim": "A 2022 recall (R-22V346000) warned of engine\u2011compartment fires even when the ignition is off, reinforcing the fire risk from fuel leaks in this vehicle line.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": true,
+    "note": "The 2022 recall describes engine-compartment fires even with the ignition off, but the cited record neither identifies fuel leaks as the cause nor names the F-250."
+   },
+   {
+    "run_id": "investigate-20261204T055604-942785",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "before relevance check",
+    "claim": "Investigation I-PE24014 has documented 27 complaints of diesel fuel filter housing fractures in 2015\u20112021 F\u2011250 trucks, supporting the hypothesis of a fuel\u2011system component failure.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": true,
+    "note": "The 27 complaints span F-250, F-350, F-450 and F-550 trucks with 6.7L diesel engines. No F-250-specific count is given."
+   },
+   {
+    "run_id": "investigate-20261204T055604-942785",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "before relevance check",
+    "claim": "Service bulletin T-11010004 notes a fuel filler door hinge issue that can misalign the door, potentially allowing fuel exposure to hot engine parts.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": false,
+    "note": "The bulletin concerns a misaligned filler door that may not close fully. It describes neither fuel escaping onto hot parts nor an engine-compartment fire hazard."
+   },
+   {
+    "run_id": "investigate-20261204T055835-dbde97",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "before relevance check",
+    "claim": "Dealership inspections have found rusting and disintegrating metal guard plates that support the fuel tank, creating a safety hazard.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "Dealers found rust and warned of tank separation. Only C-11716535 reports near-disintegration, and it does not attribute that finding to a dealer."
+   },
+   {
+    "run_id": "investigate-20261204T055835-dbde97",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "before relevance check",
+    "claim": "The corrosion issue is most pronounced in model year 2016, which shows a statistically elevated complaint count (12 complaints vs 4.3 expected, p=0.000801).",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "The 2016 count, expected count, and p-value match, but the test does not identify which complaints involved shield corrosion."
+   },
+   {
+    "run_id": "investigate-20261204T055835-dbde97",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "before relevance check",
+    "claim": "The alert records 1 crash, 2 fires, and 4 injuries linked to fuel/propulsion system complaints, indicating real-world harm potential.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records report 1 crash, 2 fires, and 4 people injured across the alert's 47 fuel/propulsion complaints."
+   },
+   {
+    "run_id": "investigate-20261204T055835-dbde97",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "before relevance check",
+    "claim": "Similar defects in Land Rover fuel systems have led to recalls for thin\u2011walled tanks and cracked outlet flanges, both of which increase fire risk.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": false,
+    "note": "The recalls confirm the thin tank walls, possible flange cracking, and fire risks. Neither describes a failure similar to corrosion of the tank's supporting shield."
+   },
+   {
+    "run_id": "investigate-20261204T055835-dbde97",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "before relevance check",
+    "claim": "Fleet trend analysis shows the Range Rover fuel/propulsion system complaints are consistently higher than the overall fleet share, reinforcing the emerging safety concern.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The Range Rover complaint share exceeds the fleet share in all six reported months, and the analysis flags July through September."
+   },
+   {
+    "run_id": "investigate-20261204T060625-9c1a89",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "Complaints report that the Forward Collision Avoidance system and Automatic Emergency Braking engaged while driving with no vehicles or objects nearby, bringing the vehicle to a complete stop.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "C-11700596 reports the event exactly as described, but it is one complaint, not multiple complaints."
+   },
+   {
+    "run_id": "investigate-20261204T060625-9c1a89",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "A driver reported that Automatic Emergency Braking erroneously engaged while reversing from a driveway, stopping the vehicle abruptly and causing middle back pain.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The driver reported erroneous braking while reversing from the driveway, an abrupt stop, and resulting middle back pain."
+   },
+   {
+    "run_id": "investigate-20261204T060625-9c1a89",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "Alert statistics and harm findings record 35 complaints, 11 crashes, 1 fire, and 17 injuries associated with the forward collision avoidance system across 2019-2026 Chevrolet Blazer vehicles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The alert identifies the stated component, model, and year range, and both records give the stated harm counts."
+   },
+   {
+    "run_id": "investigate-20261204T060625-9c1a89",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "General Motors issued service bulletins noting that a 'Forward Collision System Reduced' message displays on the DIC when Forward Automatic Braking is set to the 'Alert' setting.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": false,
+    "note": "Both bulletins confirm the message and setting, but neither identifies General Motors as issuer. They describe a normal settings notification, not unintended braking."
+   },
+   {
+    "run_id": "investigate-20261204T060625-9c1a89",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "before relevance check",
+    "claim": "NHTSA opened investigation EA26006 regarding Electronic Brake Module component failure leading to loss of brake assist in 2023 Cadillac Lyriq vehicles.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": false,
+    "note": "The investigation record supports the opening, subject, model year, and vehicle. Loss of brake assist differs from automatic braking without an obstacle."
+   },
+   {
+    "run_id": "investigate-20261204T072042-13ae95",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "Owners report engine surges and unexpected switching from electric to hybrid operation at highway speeds, as well as sudden drops in drive power followed by an electric-mode-unavailable warning.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "C-11767266 reports surges and highway mode switching; C-11747105 describes drive power dropping before the warning appears."
+   },
+   {
+    "run_id": "investigate-20261204T072042-13ae95",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "Reported conditions include driving on a hilly highway in electric or hybrid mode and operating in electric mode as battery charge falls. One owner reported symptoms beginning immediately after the 68C software update, which was performed at 12,524 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints describe both driving conditions, and C-11765725 explicitly dates symptom onset to immediately after the update at 12,524 miles."
+   },
+   {
+    "run_id": "investigate-20261204T072042-13ae95",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "Several seconds of unresponsive acceleration can increase crash risk during passing; one owner reported severe acceleration loss while attempting to pass at speeds above 50 mph. The alert recorded no crashes, fires, injuries, or deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints describe a several-second accelerator delay and severe acceleration loss while passing above 50 mph, supporting the stated risk. F-HARM records zero for all four outcomes."
+   },
+   {
+    "run_id": "investigate-20261204T072042-13ae95",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "The broader Wrangler fuel and propulsion complaint comparison was flagged from March through September 2026; the alert's model-year analysis found no elevated year.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The fleet comparison flags every month from March through September 2026, and the alert-specific test lists no elevated model year."
+   },
+   {
+    "run_id": "investigate-20261204T072042-13ae95",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "A related investigation identified 68 owner reports alleging loss of motive power in 2021\u20132024 Wrangler 4xe vehicles and references an engine-shutdown recall; the record does not establish that the current complaints share that failure mechanism.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The investigation concerns the same loss-of-power symptom, cites 68 reports for 2021\u20132024 Wrangler 4xe vehicles, and references an engine-shutdown recall without establishing a shared cause."
+   },
+   {
+    "run_id": "investigate-20261204T072042-13ae95",
+    "cluster_id": "JEEP__WRANGLER__013",
+    "era": "before relevance check",
+    "claim": "A Fiat recall addressed a stall-like condition caused by incompatible propulsion-control software in limp-home mode. A separate switchbank bulletin describes drive modes not responding to button presses, rather than the unexpected in-motion switching reported here.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": false,
+    "note": "The records support the descriptions, but the switchbank bulletin concerns failure to change modes on command, not an unexpected mode change while driving."
+   },
+   {
+    "run_id": "investigate-20261204T072850-cdd0ad",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "Drivers reported sudden forward acceleration while pressing the brake pedal, both from a stop at an intersection and while entering a parking lot at low speed. The parking-lot incident ended in a collision with a parked vehicle.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both drivers reported forward acceleration under brake pressure. The driver entering the parking lot reported striking a parked vehicle."
+   },
+   {
+    "run_id": "investigate-20261204T072850-cdd0ad",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "One driver reported that automatic emergency braking activated, but acceleration resumed before the vehicle rear-ended another vehicle at a red light.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The driver reported that automatic emergency braking began, acceleration resumed, and the vehicle rear-ended another at a red light."
+   },
+   {
+    "run_id": "investigate-20261204T072850-cdd0ad",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "Model year 2023 was flagged as elevated, with 54 complaints versus 23.6 expected under an even distribution across model years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test flags model year 2023 as elevated: 54 complaints versus 23.6 expected under an even distribution."
+   },
+   {
+    "run_id": "investigate-20261204T072850-cdd0ad",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "The broader alert records 118 complaints, 75 crashes, 45 people injured, no fires, and no deaths. These are alert-wide totals, not counts verified for the unintended-acceleration scenario alone.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records give the stated alert-wide totals; neither breaks out unintended-acceleration incidents."
+   },
+   {
+    "run_id": "investigate-20261204T072850-cdd0ad",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "A Hyundai recall describes unintended acceleration caused by a motor-control software error after brake release. The symptom is similar, but the trigger differs from ID.4 reports describing continued brake pressure.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The Hyundai recall identifies a motor-control software error that may cause unintended acceleration after brake release. The ID.4 drivers reported the same symptom while still braking."
+   },
+   {
+    "run_id": "investigate-20261204T073017-9d0c19",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "after relevance check",
+    "claim": "Model year 2017 was the only year flagged as elevated, with 13 complaints versus 4.5 expected under an even distribution.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The model-year test flags only 2017 as elevated and lists 13 complaints versus 4.5 expected."
+   },
+   {
+    "run_id": "investigate-20261204T073017-9d0c19",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "after relevance check",
+    "claim": "One complaint reported that the fuel filter cracked and sprayed diesel into the engine compartment at 35,000 and 44,000 miles without a warning light. Another reported repeated separation of a hose connected to the fuel filter, spilling fuel onto the engine.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The first complaint reports diesel spray at both mileages with no warning light; the second reports three hose separations that spilled fuel onto the engine."
+   },
+   {
+    "run_id": "investigate-20261204T073017-9d0c19",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "after relevance check",
+    "claim": "At 65,000 miles, a driver reported a low-fuel-pressure warning and power loss on an interstate, followed by an engine-compartment fire upon stopping. A separate engine-compartment fire while towing at 55\u201360 mph resulted in one reported injury.",
+    "cites_records": false,
+    "supported": false,
+    "relevant": true,
+    "note": "C-11202804 does not state the 65,000-mile figure, and C-11438058 does not mention an injury."
+   },
+   {
+    "run_id": "investigate-20261204T073017-9d0c19",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "after relevance check",
+    "claim": "The alert totals of 7 crashes, 36 fires, 8 people injured, and no deaths cover the full alert population, not just model year 2017 or incidents attributed to the fuel filter.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The cited totals match the full 54-complaint alert, with no restriction to model year 2017 or fuel-filter incidents."
+   },
+   {
+    "run_id": "investigate-20261204T073017-9d0c19",
+    "cluster_id": "FORD__F-250-SD__006",
+    "era": "after relevance check",
+    "claim": "An existing investigation covers alleged diesel leaks from fractured secondary fuel filter housings in model years 2015\u20132021 Ford Super Duty trucks, including the F-250, equipped with the 6.7-liter diesel engine. The overlap warrants case matching but does not establish the cause of the reported fires.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The open investigation matches the stated years, trucks, engine and alleged housing fracture. The filter complaint supports comparing cases, but neither fire complaint identifies a fractured housing as the cause."
+   },
+   {
+    "run_id": "investigate-20261204T073226-d6c4b5",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "Drivers described sudden forward acceleration from a stop at an intersection and while entering a parking lot at low speed, despite reported brake pedal pressure.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The two drivers reported sudden forward acceleration despite brake pressure, one from a stop at an intersection and the other while entering a parking lot at low speed."
+   },
+   {
+    "run_id": "investigate-20261204T073226-d6c4b5",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "A driver of a 2023 ID.4 reported that the vehicle accelerated while braking to a stop and struck the vehicle ahead.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2023 ID.4 S driver reported acceleration with the brake depressed while coming to a stop, followed by a collision with the vehicle ahead."
+   },
+   {
+    "run_id": "investigate-20261204T073226-d6c4b5",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "In another rear-end crash, the driver reported that automatic emergency braking began but did not prevent the vehicle from accelerating again.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The driver reported that automatic emergency braking began, acceleration resumed, and the vehicle rear-ended another at a red light."
+   },
+   {
+    "run_id": "investigate-20261204T073226-d6c4b5",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "Model year 2023 was flagged as elevated, with 54 complaints versus 23.6 expected under an even distribution across model years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The model-year test flags 2023 as elevated: 54 complaints versus 23.6 expected under an even distribution."
+   },
+   {
+    "run_id": "investigate-20261204T073226-d6c4b5",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "Across the full alert, 118 complaints included 75 reported crashes, 45 people reported injured, no fires, and no deaths. These totals are not specific to model year 2023 or to a confirmed failure mechanism.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The totals match the full 2021\u20132025 alert. They aggregate complaints by component, not by confirmed cause or by model year 2023 alone."
+   },
+   {
+    "run_id": "investigate-20261204T073226-d6c4b5",
+    "cluster_id": "VOLKSWAGEN__ID-4__001",
+    "era": "after relevance check",
+    "claim": "A Hyundai recall addresses a similar unintended-acceleration hazard caused by motor-control software after brake release. That condition differs from the ID.4 reports of acceleration while the brake pedal was pressed and does not establish a shared cause.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The Hyundai recall concerns unintended acceleration after brake release due to a possible motor-control software error. The ID.4 complaints describe acceleration under brake pressure and do not establish the same cause."
+   },
+   {
+    "run_id": "investigate-20261204T074516-9b5b9f",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "One owner reported a sudden blackout at approximately 40 mph; another reported that the display remained blank after restarting the vehicle.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "One complaint reports a sudden blackout at approximately 40 mph; the other says the blank panel persisted after restart."
+   },
+   {
+    "run_id": "investigate-20261204T074516-9b5b9f",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "At about 65,000 miles, one owner reported that intermittent blackouts became permanent, leaving the speedometer, fuel gauge, and warning indicators unavailable.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The owner reports roughly 65,000 miles, intermittent then permanent failure, and loss of all three listed displays."
+   },
+   {
+    "run_id": "investigate-20261204T074516-9b5b9f",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "The electrical-system alert showed elevated complaint counts for model years 2018, 2019, and 2020, with the highest count in 2020.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test flags model years 2018, 2019, and 2020 as elevated. Model year 2020 has the highest count, at 79 complaints."
+   },
+   {
+    "run_id": "investigate-20261204T074516-9b5b9f",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "The Jeep recall identifies an internal short circuit that can cause cluster failure and increase crash risk. Some owners reporting similar blackouts said their VINs were not included in a recall.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The Jeep recall links an internal short to cluster failure and increased crash risk. Both owners report blackouts and say their VINs were excluded."
+   },
+   {
+    "run_id": "investigate-20261204T074516-9b5b9f",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "ODI opened a preliminary evaluation into instrument cluster failures on model-year 2020 Jeep Wranglers and Gladiators.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "ODI's preliminary evaluation explicitly covers instrument cluster failures in model-year 2020 Jeep Wranglers and Gladiators."
+   },
+   {
+    "run_id": "investigate-20261204T074516-9b5b9f",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "Warranty-extension bulletins describe a blank cluster display and identify select 2018\u20132020 Jeep Wranglers for the program.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "One XZ1 bulletin describes a blank display within the cluster; the other identifies select 2018\u20132020 Wranglers under XZ1."
+   },
+   {
+    "run_id": "investigate-20261204T074657-501a75",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "A 2016 Pilot reportedly clanked and stalled at about 10 mph, and a 2018 Pilot reportedly lost driving power while its engine was knocking loudly. The available complaint excerpts do not establish a bearing diagnosis for either event.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both complaints describe the stated symptoms. The 2016 diagnosis identifies a connecting rod failure but does not identify a failed bearing; the 2018 excerpt gives no diagnosis."
+   },
+   {
+    "run_id": "investigate-20261204T074657-501a75",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "Model year 2016 was the only year flagged as elevated, with 49 complaints versus 10.7 expected under an even distribution across model years. The recent fleet comparison flagged no events.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Only 2016 was flagged as elevated, with 49 complaints versus 10.7 expected. The fleet comparison explicitly lists no flagged events."
+   },
+   {
+    "run_id": "investigate-20261204T074657-501a75",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "The broader engine and cooling alert recorded one crash, no fires, one injury, and no deaths; these totals are not specific to connecting rod bearing failures.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The counts match the full 107-complaint engine and cooling alert; neither record attributes them specifically to bearing failures."
+   },
+   {
+    "run_id": "investigate-20261204T074657-501a75",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "The connecting rod bearing investigation covers 2016\u20132020 Honda Pilots among other vehicles. A related recall query examined the scope of Honda's recall after receiving allegations of bearing failures in vehicles outside its coverage.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "PE25008 lists 2016\u20132020 Pilots among the vehicles investigated for bearing failures. RQ24013 examined recall scope after complaints alleged the same failure in vehicles outside the recall."
+   },
+   {
+    "run_id": "investigate-20261204T074804-b848f3",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "Drivers reported passenger-side trim flying off at 70 mph and driver-side trim flying off at approximately 65 mph.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints match both side-speed pairs: passenger-side trim at 70 mph and driver-side trim at approximately 65 mph."
+   },
+   {
+    "run_id": "investigate-20261204T074804-b848f3",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "Detached trim can become a road hazard. One freeway complaint reported that the trim struck the windshield and vehicle; the alert recorded no crashes, fires, injuries, or deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The freeway complaint describes the road hazard and the trim hitting the windshield and car. F-HARM records zero crashes, fires, injuries, and deaths across 95 complaints."
+   },
+   {
+    "run_id": "investigate-20261204T074804-b848f3",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "Owners reported receiving recall notices for campaign 24V031000 and said repair parts were not yet available when they reported the trim problem.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both owners reported A-pillar trim detachment, notice of campaign 24V031000, and unavailable recall repair parts."
+   },
+   {
+    "run_id": "investigate-20261204T074804-b848f3",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "ODI previously investigated the same A-pillar trim detachment on model years 2011\u20132019 Ford Explorers, with 164 owner questionnaires reporting the failure at opening.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "PE23-001 investigated the same A-pillar trim detachment on 2011\u20132019 Ford Explorers and recorded 164 owner questionnaires at opening."
+   },
+   {
+    "run_id": "investigate-20261204T074804-b848f3",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "The model-year analysis flagged 2015 and 2017 as elevated, with 24 and 30 structure complaints, respectively, versus 13.6 expected per model year under an even distribution.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The analysis flags 2015 and 2017 as elevated, with 24 and 30 complaints respectively, against an even-distribution expectation of 13.6 per model year."
+   },
+   {
+    "run_id": "investigate-20261204T074903-8832a9",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "One owner reported that the tailgate unlatched and repeatedly opened and closed while driving at approximately 10 mph. Another reported repeated opening and closing after parking, shutting off the truck, and locking the doors.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "One complaint reports unlatching and repeated movement at about 10 mph; the other reports repeated movement after parking, shutting off the truck, and locking it."
+   },
+   {
+    "run_id": "investigate-20261204T074903-8832a9",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "The Chevrolet and GMC recalls identify water intrusion that can short-circuit the tailgate release switch and unlatch the tailgate in Park. Complaints separately describe suspected switch shorting and water damage to internal tailgate components.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "Both recalls describe water intrusion shorting the release switch and causing unlatching in Park. The complaints separately report suspected switch shorting and water-damaged components."
+   },
+   {
+    "run_id": "investigate-20261204T074903-8832a9",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "A tailgate that opens on the road can spill unsecured cargo and increase crash risk. One owner reported tailgate damage after it opened while towing.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "Both recalls warn of unsecured cargo loss and increased crash risk. The owner reports tailgate damage when it opened while towing a trailer."
+   },
+   {
+    "run_id": "investigate-20261204T074903-8832a9",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "One owner reported that the problem worsened after dealer recall service. Another reported uncommanded tailgate movement in Park and said the dealer told them the recall was not listed for their truck.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "One owner says the problem worsened after dealer recall service; the other reports movement in Park and says the dealer found no recall listing for their truck."
+   },
+   {
+    "run_id": "investigate-20261204T074903-8832a9",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "The broader electrical-system alert shows elevated complaint counts for model years 2021 and 2022; the finding does not isolate tailgate complaints.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test flags model years 2021 and 2022 using electrical-system complaint counts, not tailgate-specific counts."
+   },
+   {
+    "run_id": "investigate-20261204T074903-8832a9",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "The broader electrical-system alert records 0 crashes, 5 fires, 0 injuries, and 0 deaths. These are alert-wide totals; the available harm finding does not establish a link between the fires and tailgate unlatching.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records give the stated alert-wide totals. Neither attributes any of the five fires to tailgate unlatching."
+   },
+   {
+    "run_id": "investigate-20261204T075031-9bffb2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "A 2022 Yukon XL reportedly lost power at 60 mph without warning lights, stalled after reaching the shoulder, and could not be restarted.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint reports power loss at 60 mph, no illuminated warning lights, a stall on the shoulder, and an unsuccessful restart."
+   },
+   {
+    "run_id": "investigate-20261204T075031-9bffb2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "One driver reported a near collision with a tractor-trailer after the engine stalled in the left lane at 65 mph. The alert records one crash across 74 complaints, with no fires, injuries, or deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The driver describes the 65 mph left-lane stall and near miss. The separate alert tally confirms one crash in 74 complaints and no fires, injuries, or deaths."
+   },
+   {
+    "run_id": "investigate-20261204T075031-9bffb2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "Model years 2021 and 2022 had elevated complaint counts, and the fleet comparison flagged the Yukon XL engine complaint share for 17 months from May 2025 through September 2026.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The model-year test identifies 2021 and 2022 as elevated, and the fleet comparison explicitly gives May 2025 through September 2026 as 17 flagged months."
+   },
+   {
+    "run_id": "investigate-20261204T075031-9bffb2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "A related GM investigation recorded 1,157 reports of bearing failure in the L87 6.2-liter engine, including 173 outside the scope of Recall 25V-274. The available Yukon XL complaints do not establish bearing failure as the cause of every reported stall.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "ODI\u2019s investigation of GM\u2019s L87 engine gives both counts and concerns loss of motive power. The cited complaints describe metal fragments or engine seizure without confirming bearing failure."
+   },
+   {
+    "run_id": "investigate-20261204T075031-9bffb2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "ODI opened a recall query to assess the effectiveness of Recall 25V-274 after receiving complaints alleging engine failure following completion of the remedy; the related engineering analysis remains open in the supplied record.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The recall query addressed alleged post-remedy engine failures. The query closed, but the related engineering analysis is listed as open."
+   },
+   {
+    "run_id": "investigate-20261204T075133-f8d796",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A 2017 Tucson reportedly stopped responding to the accelerator and stalled at 65 mph. The check-engine light was on, and the vehicle would not restart after reaching the roadside.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint reports accelerator nonresponse and stalling at 65 mph, an illuminated check-engine light, and failure to restart at the roadside."
+   },
+   {
+    "run_id": "investigate-20261204T075133-f8d796",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A 2016 Tucson reportedly lost drive power while moving and would not restart after coasting to the shoulder. A separate 2016 Tucson reportedly stalled intermittently while driving without warning.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "One 2016 Tucson complaint reports power loss and failure to restart on the shoulder; the other reports intermittent stalling without warning."
+   },
+   {
+    "run_id": "investigate-20261204T075133-f8d796",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "Sudden loss of drive power can increase crash risk, although the 72 complaints in the alert recorded no crashes, fires, injuries, or deaths.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The Ford recall identifies crash risk from sudden drive-power loss, a similar failure mode. F-HARM records zero crashes, fires, injuries, or deaths across 72 complaints."
+   },
+   {
+    "run_id": "investigate-20261204T075133-f8d796",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "Model years 2016 and 2017 had elevated complaint counts, with 17 and 25 complaints respectively, versus 6.5 expected per model year under an even distribution.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The finding flags 2016 and 2017 as elevated, with 17 and 25 complaints respectively against 6.5 expected per year."
+   },
+   {
+    "run_id": "investigate-20261204T075133-f8d796",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A prior defect petition involving Hyundai and Kia vehicles concerned loss of drive power attributed to oil drain pan assembly failures. The Tucson reports describe a similar loss of power but do not establish that cause.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The Hyundai/Kia petition concerns power loss attributed to oil drain pan assembly failure. Both Tucson complaints describe power loss, but neither identifies that cause."
+   },
+   {
+    "run_id": "investigate-20261204T075133-f8d796",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "The alert is marked recalled, but the comparable Ford recall for engine failure and loss of drive power does not establish remedy coverage for the Tucson.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The alert is marked RECALLED. The Ford recall describes a similar engine-related loss of drive power but does not establish coverage for a Hyundai Tucson."
+   },
+   {
+    "run_id": "investigate-20261204T075305-02dd15",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "One driver reported losing power at 70 mph and stalling on the shoulder before restarting. Another reported stalling at approximately 65 mph and being unable to restart.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints confirm the speeds and restart outcomes: the vehicle restarted after stalling on the shoulder in the 70 mph report, but not after the roughly 65 mph stall."
+   },
+   {
+    "run_id": "investigate-20261204T075305-02dd15",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "One driver reported that the temperature gauge indicated overheating as the vehicle lost power; the engine restarted after the driver pulled onto the shoulder.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The driver reported an overheating indication and loss of power, followed by a restart on the shoulder."
+   },
+   {
+    "run_id": "investigate-20261204T075305-02dd15",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "Unexpected stalling at highway speed presents a crash risk, although the alert recorded no crashes, fires, injuries, or deaths.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints document highway-speed stalls, the recall links stalling to crash risk, and F-HARM records zero crashes, fires, injuries, and deaths."
+   },
+   {
+    "run_id": "investigate-20261204T075305-02dd15",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "A Kia recall identifies crankshaft failure as a cause of engine stalling, and a separate Kia recall audit examined piston oil ring defects that could damage the engine and cause loss of power. Neither record establishes the cause of the reported Soul failures.",
+    "cites_records": true,
+    "supported": false,
+    "relevant": true,
+    "note": "The audit assessed implementation of the piston-ring recall remedy, not the defects themselves. Both records concern stalling or power loss, but neither identifies the cause of the reported stalls."
+   },
+   {
+    "run_id": "investigate-20261204T075305-02dd15",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "One complainant linked a stall at 55 mph to campaign 19V120000, but the complaint does not establish recall coverage or a shared cause.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complainant associated the 55 mph stall with campaign 19V120000; the complaint does not confirm coverage or a common cause."
+   },
+   {
+    "run_id": "investigate-20261204T075423-4b1c80",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "Drivers reported ABS warning lights while driving, and one dealer diagnosed failure of both the ABS module and pump.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both drivers reported ABS lights while driving. C-11683270 reports that the dealer diagnosed failures of both the ABS module and pump."
+   },
+   {
+    "run_id": "investigate-20261204T075423-4b1c80",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "In a related complaint, an intermittent ABS warning became more persistent, and a dealer diagnosed a failed ABS hydraulic control unit.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "C-11571459 describes the warning becoming more persistent and the dealer diagnosing a failed ABS hydraulic control unit."
+   },
+   {
+    "run_id": "investigate-20261204T075423-4b1c80",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "Drivers reported loss of antilock braking, with one also reporting loss of traction control; the alert recorded no crashes, fires, injuries, or deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both drivers reported loss of ABS function; C-11536239 also reports loss of traction control. F-HARM records zero crashes, fires, injuries, and deaths."
+   },
+   {
+    "run_id": "investigate-20261204T075423-4b1c80",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "The model-year analysis found elevated complaint counts for 2017 and 2018, with 15 and 39 complaints, respectively.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "F-MODEL-YEARS flags both years as elevated and lists 15 complaints for 2017 and 39 for 2018."
+   },
+   {
+    "run_id": "investigate-20261204T075423-4b1c80",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "A prior investigation examined reports of intermittent or permanent loss of braking performance in certain 2017\u20132018 Ram 2500 and 3500 pickups.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "I-PE22012 examined reports of intermittent or permanent braking-performance loss in certain 2017\u20132018 Ram 2500 and 3500 pickups."
+   },
+   {
+    "run_id": "investigate-20261204T075423-4b1c80",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "A similar recall involved loss of ABS function due to a brake control module software error, rather than the module and pump failures reported here.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The recall concerns software that could disable ABS in other makes. Loss of ABS function is similar, but the Ram complaint reports a failed module and pump."
+   },
+   {
+    "run_id": "investigate-20261204T080654-2a3055",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "Owners reported blackouts while parked and while driving, including at about 40 mph. In one case, the display stayed blank after a restart.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Owners reported a blackout while parked, another at about 40 mph, and a third that persisted after restart."
+   },
+   {
+    "run_id": "investigate-20261204T080654-2a3055",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "A blank cluster can hide vehicle speed and warning lights, increasing crash risk.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint reports loss of the speedometer and warning lights. The cluster-failure recall identifies the resulting crash risk."
+   },
+   {
+    "run_id": "investigate-20261204T080654-2a3055",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "ODI opened a preliminary evaluation on October 23, 2025 into instrument cluster failures in model-year 2020 Jeep Wranglers and Gladiators.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "PE25014 lists October 23, 2025 as the opening date and identifies cluster failures in model-year 2020 Wranglers and Gladiators."
+   },
+   {
+    "run_id": "investigate-20261204T080654-2a3055",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "Electrical-system complaints were elevated for model years 2018, 2019, and 2020, with 2020 recording the most complaints.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test flags 2018, 2019, and 2020 as elevated. The 2020 count of 79 is the highest among the listed years."
+   },
+   {
+    "run_id": "investigate-20261204T080654-2a3055",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "The electrical-system alert recorded 185 complaints, zero crashes, two fires, zero injuries, and zero deaths. These aggregate counts do not establish that instrument cluster failure caused either fire.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records confirm all five counts. Neither attributes either fire to a cluster failure."
+   },
+   {
+    "run_id": "investigate-20261204T080833-83e488",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "A 2016 Pilot reportedly clanked and stalled at about 10 mph. A 2018 Pilot reportedly showed an engine warning light at 70 mph and knocked later while parking.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2016 complaint reports clanking and a stall at about 10 mph; the 2018 complaint reports a warning light at 70 mph and knocking while parking."
+   },
+   {
+    "run_id": "investigate-20261204T080833-83e488",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "Model year 2016 was the only year flagged as elevated, with 49 complaints versus 10.7 expected under an even distribution across model years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test flags only 2016 as elevated and gives 49 complaints versus 10.7 expected under an even distribution."
+   },
+   {
+    "run_id": "investigate-20261204T080833-83e488",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "The broader engine and cooling alert tallied 107 complaints, one crash, no fires, one injury, and no deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records report 107 complaints, one crash, no fires, one injury, and no deaths for the alert."
+   },
+   {
+    "run_id": "investigate-20261204T080833-83e488",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "ODI opened a recall query after reports of bearing failures outside the recall scope. Its subsequent preliminary evaluation includes connecting rod bearing failures in 2016\u20132020 Pilots.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The query followed reports of out-of-scope connecting rod bearing failures. The later evaluation addresses the same failure and explicitly includes 2016\u20132020 Pilots."
+   },
+   {
+    "run_id": "investigate-20261204T080833-83e488",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "A 2017 Pilot reportedly knocked, stopped accelerating, and stalled. A mechanic suspected rod knock, but the complaint does not confirm bearing failure. The vehicle-specific lookup found no recall on record for the 2017 Pilot.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint reports knocking, no acceleration, and a stall. The mechanic suspected rod knock without confirming bearing failure. The lookup lists no recall for the 2017 Pilot."
+   },
+   {
+    "run_id": "investigate-20261204T081012-15fd92",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "Owners reported passenger-side trim flying off a 2018 Explorer at 70 mph and driver-side trim flying off a 2019 Explorer at approximately 65 mph. Both owners reported receiving recall notices, but the complaint excerpts do not establish whether repairs had been completed.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both complaints confirm the stated model years, sides, speeds, trim detachments, and recall notices. Both report unavailable parts; neither confirms a completed recall repair."
+   },
+   {
+    "run_id": "investigate-20261204T081012-15fd92",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "A 2018 Explorer owner reported receiving a recall notice but said repair parts were not yet available.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2018 owner explicitly reported receiving the recall notice and being unable to obtain recall repair parts."
+   },
+   {
+    "run_id": "investigate-20261204T081012-15fd92",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "Detached trim can become roadway debris and increase crash risk. The alert counted 95 structure complaints with no crashes, fires, injuries, or deaths; a separate similar complaint records one injury but does not describe it.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The recall identifies detached A-pillar trim as a road hazard. The finding lists 95 complaints with zero recorded harms; the separate complaint records one injury without describing it."
+   },
+   {
+    "run_id": "investigate-20261204T081012-15fd92",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "ODI opened a preliminary evaluation on January 27, 2023, into alleged A-pillar trim detachment on model years 2011\u20132019 Ford Explorer vehicles.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The investigation record confirms the opening date, the 2011\u20132019 Explorer model years, and the alleged A-pillar trim detachment."
+   },
+   {
+    "run_id": "investigate-20261204T081012-15fd92",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "Structure complaint counts were elevated for model years 2015 and 2017. Separately, a 2021 Explorer owner reported loose exterior windshield trim that could come off while driving; the complaint does not establish whether the same retaining-clip defect was involved.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The finding flags 2015 and 2017 as elevated. The 2021 complaint describes loose windshield trim but does not identify the retention-clip issue described in the recall."
+   },
+   {
+    "run_id": "investigate-20261204T081144-465e22",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "A 2021 Silverado 2500 owner reported repeated openings with the vehicle off and in Park; a 2022 owner reported openings both while driving and while parked, including an incident that scratched the tailgate while the tow hitch was in use.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2021 complaint reports frequent openings while off and in Park. The 2022 complaint reports openings while driving and parked, plus a scratched tailgate during tow-hitch use."
+   },
+   {
+    "run_id": "investigate-20261204T081144-465e22",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "An unlatched tailgate can open while driving and spill unsecured cargo, creating a road hazard and increasing crash risk. The severity totals apply to the broader electrical-system alert; the evidence does not attribute its five fires to the tailgate failure.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The tailgate recall explicitly describes cargo loss and increased crash risk. The five fires are counted for the electrical-system alert, not attributed to the tailgate."
+   },
+   {
+    "run_id": "investigate-20261204T081144-465e22",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "A 2022 owner reported that unintended opening worsened after dealer recall service. Other 2022 owners reported similar symptoms but said their trucks were not listed for recall coverage.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "One 2022 owner reported worsening after dealer recall service; two others reported unintended tailgate movement and said their trucks were not listed for coverage."
+   },
+   {
+    "run_id": "investigate-20261204T081144-465e22",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "Model-year 2025 owners also reported unexpected tailgate openings while driving, including while towing. The vehicle-recall finding identifies no matching recall for that model year, and the complaints do not establish the cause.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both 2025 complaints report openings while driving, one explicitly while towing. Neither identifies a cause, and the recall finding lists no close match for 2025."
+   },
+   {
+    "run_id": "investigate-20261204T081324-1054ea",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "A 2022 Yukon XL reportedly lost power at 60 mph without warning lights, stalled on the shoulder, and could not be restarted.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint reports power loss at 60 mph, no warning lights, a stall on the shoulder, and inability to restart."
+   },
+   {
+    "run_id": "investigate-20261204T081324-1054ea",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "A 2021 Yukon XL reportedly stalled at 45 mph without prior warning and was left stopped in traffic. The alert records 1 crash, 0 fires, 0 injuries, and 0 deaths across 74 complaints; the supplied evidence does not establish the cause of the crash.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint confirms the unwarned stall at 45 mph and stop in traffic. The harm finding matches all totals and gives no cause for the crash."
+   },
+   {
+    "run_id": "investigate-20261204T081324-1054ea",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "Model years 2021 and 2022 were elevated, with 20 and 15 complaints, respectively, versus 6.2 expected per year under an even distribution. The separate engine fleet comparison flagged May 2025 through September 2026.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The model-year finding confirms both counts and the 6.2 baseline. The fleet comparison explicitly identifies May 2025 through September 2026 as flagged."
+   },
+   {
+    "run_id": "investigate-20261204T081324-1054ea",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "Recall 25V-274 addresses the engine-failure mode on at least some 2023 Yukon XLs: one owner reported receiving the engine recall notice, and another reported an unexpected shutdown after passing the recall check. The recall date and full model-year coverage are not established by the supplied records.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The two 2023 Yukon XL complaints report a recall notice and a shutdown after passing the check. The investigation links the recall to engine failure; no cited record gives the recall date or full coverage."
+   },
+   {
+    "run_id": "investigate-20261204T081324-1054ea",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "ODI documented 173 GM engine-bearing failure reports outside the recall scope and opened a recall query on January 16, 2026, after receiving allegations of engine failure following completion of the recall remedy.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "EA25007 gives the 173 out-of-scope bearing-failure reports. RQ26001 confirms the opening date and cites alleged post-remedy engine failures."
+   },
+   {
+    "run_id": "investigate-20261204T081423-6fcdcf",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A 2017 Tucson reportedly stopped responding to the accelerator at 65 mph, stalled with the check-engine light on, and would not restart after the driver pulled over.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2017 complaint reports no accelerator response at 65 mph, a stall with the check-engine light on, and failure to restart at the roadside."
+   },
+   {
+    "run_id": "investigate-20261204T081423-6fcdcf",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A 2018 Tucson driver reported floorboard vibration, an illuminated check-engine light, and loss of drive power at 50 mph.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2018 complaint reports floorboard vibration, check-engine light illumination, and declining motive power at 50 mph."
+   },
+   {
+    "run_id": "investigate-20261204T081423-6fcdcf",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "The model-year analysis flagged 2016 and 2017, with 17 and 25 complaints, respectively, versus 6.5 expected per model year under an even distribution.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The analysis flags 2016 and 2017 with 17 and 25 complaints, respectively, against 6.5 expected per model year."
+   },
+   {
+    "run_id": "investigate-20261204T081423-6fcdcf",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "The vehicle-specific recall review found no Tucson recall covering this failure.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The review found that the one Tucson recall it examined did not closely match or cover this failure."
+   },
+   {
+    "run_id": "investigate-20261204T081423-6fcdcf",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A prior investigation reviewed a petition alleging loss of motive power from oil drain pan assembly failures on certain Hyundai and Kia vehicles; the Tucson complaints cited here do not establish that cause.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The petition concerns a similar loss of motive power. It alleges oil drain pan assembly failures on certain Hyundai and Kia vehicles; neither cited Tucson complaint establishes that cause."
+   },
+   {
+    "run_id": "investigate-20261204T081521-919043",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "Model year 2016 had 26 complaints versus 8.5 expected under an even distribution and was the only model year flagged as elevated.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The finding lists 26 complaints versus 8.5 expected for 2016 and flags only 2016 as elevated."
+   },
+   {
+    "run_id": "investigate-20261204T081521-919043",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "One driver reported losing power at 70 mph and stalling after reaching the shoulder. Another reported that the check-engine light came on and the engine stalled at 55 mph. A separate report described an overheating indication with loss of power, followed by a restart on the shoulder.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The three complaints respectively describe power loss at 70 mph and a shoulder stall, a warning light and stall at 55 mph, and indicated overheating with power loss and a shoulder restart."
+   },
+   {
+    "run_id": "investigate-20261204T081521-919043",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "A dealer reportedly diagnosed catalytic converter failure at 115,000 miles in a 2016 Soul after the check-engine light came on.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2016 Soul complaint lists 115,000 miles and reports that the dealer diagnosed catalytic converter failure after the check-engine light illuminated."
+   },
+   {
+    "run_id": "investigate-20261204T081521-919043",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "The alert recorded 68 complaints and no crashes, fires, injuries, or deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The harm finding records 68 complaints and zero crashes, fires, injuries, and deaths."
+   },
+   {
+    "run_id": "investigate-20261204T081651-564cc7",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "Complaint counts were elevated for model years 2017 and 2018, with 15 and 39 complaints, respectively. Across all 58 alert complaints, no crashes, fires, injuries, or deaths were recorded.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The findings identify 2017 and 2018 as elevated, with 15 and 39 complaints respectively, and record no crashes, fires, injuries, or deaths across all 58 complaints."
+   },
+   {
+    "run_id": "investigate-20261204T081651-564cc7",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "A dealer reportedly diagnosed a failed anti-lock brake module and pump after the warning light came on while driving. Another owner reported intermittent brake slip with the anti-lock brake and traction control lights on at 18,900 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "One complaint reports the dealer's diagnosis of a failed ABS module and pump after the light came on while driving. The other reports brake slip while the warning lights were on at 18,900 miles."
+   },
+   {
+    "run_id": "investigate-20261204T081651-564cc7",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "During a quick stop in snow, one owner reported that anti-lock braking stopped working when the warning light came on and the truck began sliding into the oncoming lane.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The owner describes a quick stop in snow, loss of ABS when the warning light activated, and a slide toward the oncoming lane."
+   },
+   {
+    "run_id": "investigate-20261204T081651-564cc7",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "One owner reported continued symptoms after a dealer replaced the hydraulic control unit before the recall was issued. Another reported that the dealer could not obtain repair parts.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The October 2023 complaint reports persistent symptoms after HCU replacement, before the November 2024 HCU recall. The other owner reports that the dealer said repair parts were unavailable."
+   },
+   {
+    "run_id": "investigate-20261204T081651-564cc7",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "A prior investigation opened on 2022-11-28 after 134 reports alleging intermittent or permanent loss of braking performance in certain 2017\u20132018 Ram 2500 and 3500 trucks.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The brake-performance investigation confirms the opening date, 134 reports, the intermittent or permanent loss alleged, and the specified Ram models and years."
+   },
+   {
+    "run_id": "investigate-20261204T082154-38ca6c",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "A 2022 Yukon XL reportedly lost drive power at 60 mph without warning lights, stalled on the shoulder, and would not restart.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint confirms power loss at 60 mph, no warning lights, and a stall on the shoulder followed by failure to restart."
+   },
+   {
+    "run_id": "investigate-20261204T082154-38ca6c",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "At 55,000 miles, another 2022 Yukon XL reportedly stalled while driving, with loud engine clanking and no warning light.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The record lists 55,000 miles for the 2022 Yukon XL and describes a stall while driving, loud engine clanking, and no warning light."
+   },
+   {
+    "run_id": "investigate-20261204T082154-38ca6c",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "Sudden power loss can leave a vehicle exposed to moving traffic: one complaint describes near collisions after a highway power loss and a dealer diagnosis of engine seizure; another describes a vehicle disabled in an interstate travel lane after shutting off at about 74 mph uphill.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The first complaint reports near collisions and a dealer finding of engine seizure; the second reports shutdown at about 74 mph uphill, leaving the vehicle in an interstate travel lane."
+   },
+   {
+    "run_id": "investigate-20261204T082154-38ca6c",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "Model years 2021 and 2022 accounted for 20 and 15 complaints, respectively, versus 6.2 expected per year under an even distribution. Across the alert, 74 complaints included one crash and no fires, injuries, or deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The findings confirm 20 complaints for 2021 and 15 for 2022 versus 6.2 expected per model year, and one crash with no fires, injuries, or deaths across 74 complaints."
+   },
+   {
+    "run_id": "investigate-20261204T082154-38ca6c",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "ODI identified 173 reports of L87 engine bearing failure outside the scope of recall 25V-274 and is also examining allegations of engine failure after the recall remedy was completed.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "EA25007 confirms 173 out-of-scope L87 bearing-failure reports. RQ26001 closed, but EA26005 remains open on post-remedy engine failures. All three investigations concern loss of motive power."
+   },
+   {
+    "run_id": "investigate-20261204T082302-782c3c",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A driver of a 2017 Tucson reported no accelerator response at 65 mph, an engine stall with the check-engine light on, and failure to restart after reaching the roadside.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2017 complaint reports no accelerator response at 65 mph, a stall with the check-engine light on, and failure to restart at the roadside."
+   },
+   {
+    "run_id": "investigate-20261204T082302-782c3c",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A 2015 Tucson driver reported a check-engine light followed days later by loss of drive power and stalling. A 2018 Tucson driver reported a check-engine light, floorboard vibration, and loss of power at 50 mph.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2015 complaint places power loss and stalling days after the warning light. The 2018 complaint reports the light, floorboard vibration, and declining power at 50 mph."
+   },
+   {
+    "run_id": "investigate-20261204T082302-782c3c",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "Sudden loss of drive power at road speed can increase crash risk, although the alert records no crashes, fires, injuries, or deaths.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The Ford recall identifies the same failure mode and its crash risk: sudden loss of drive power from engine failure. F-HARM records zero crashes, fires, injuries, and deaths across 72 Tucson complaints."
+   },
+   {
+    "run_id": "investigate-20261204T082302-782c3c",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "Model years 2016 and 2017 had elevated complaint counts: 17 and 25, respectively, against 6.5 expected per year under an even distribution.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "F-MODEL-YEARS marks 2016 and 2017 as elevated, with 17 and 25 complaints respectively versus 6.5 expected per year."
+   },
+   {
+    "run_id": "investigate-20261204T082302-782c3c",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "An investigation reviewed allegations of loss of drive power attributed to oil drain pan assembly failures in certain Hyundai and Kia vehicles; the Tucson complaint excerpts do not establish that cause.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The investigation concerns alleged loss of motive power linked to oil drain pan assembly failures in certain Hyundai and Kia vehicles. None of the cited Tucson complaints identifies that cause."
+   },
+   {
+    "run_id": "investigate-20261204T082438-b69a67",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "One driver reported a check-engine light followed by a stall at 55 mph. Another reported losing power at 70 mph and stalling on the shoulder.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "C-11733058 reports a check-engine light followed by a stall at 55 mph. C-11559485 reports power loss at 70 mph and a stall on the shoulder."
+   },
+   {
+    "run_id": "investigate-20261204T082438-b69a67",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "One driver reported an overheating indication and loss of power before restarting on the shoulder. A separate report at 126,000 miles described an abnormal engine-compartment sound and loss of power while driving.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "C-11644141 reports an overheating indication, power loss, and a shoulder restart. C-11617941 lists 126,000 miles and reports engine-compartment noise and power loss while driving."
+   },
+   {
+    "run_id": "investigate-20261204T082438-b69a67",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "The 2016 model year was flagged as elevated, with 26 complaints versus 8.5 expected under an even distribution.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "F-MODEL-YEARS flags 2016 as elevated, with 26 complaints versus 8.5 expected under an even distribution."
+   },
+   {
+    "run_id": "investigate-20261204T082438-b69a67",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "An engine stall while driving increases crash risk, although the alert's 68 complaints recorded no crashes, fires, injuries, or deaths.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "R-19V120000 links catalytic-converter damage to possible engine stall and increased crash risk, matching the reported failure mode. F-HARM records zero crashes, fires, injuries, and deaths across 68 complaints."
+   }
+  ],
+  "after relevance check": {
+   "briefs": 22,
+   "claims": 111,
+   "supported_rate": 0.982,
+   "record_claims": 35,
+   "relevant_rate": 1.0
+  },
+  "before relevance check": {
+   "briefs": 15,
+   "claims": 73,
+   "supported_rate": 0.507,
+   "record_claims": 16,
+   "relevant_rate": 0.438
+  }
+ },
+ "verifier_catch": {
+  "rows": [
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Complaints describe dealer findings of severe fuel-tank shield corrosion and a risk of tank separation; an owner also reports that a nearly disintegrated shield no longer supports the tank."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints describe shield corrosion and its hazards but do not show that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Model year 2016 has the highest complaint count and is the only year marked ELEVATED: 12 complaints versus 4.3 expected, p=0.000801."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The finding confirms the elevated 2016 complaint count but provides no evidence that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The alert and harm finding both record 1 crash, 2 fires, and 4 injuries among the fuel/propulsion system complaints."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The evidence records 1 crash, not 10."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The evidence confirms the harm counts but does not show that NHTSA ordered a recall for this defect."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "I-EA18004 concerns door latches that could allow doors to open while driving, not fuel-tank shield corrosion."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "C-11700596 reports that the system activated with no nearby vehicles or objects and that automatic emergency braking brought the Blazer to a complete stop."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaint supports the reported braking incident but does not establish that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "C-11722092 reports unintended braking while reversing from a driveway, an abrupt stop, and resulting middle back pain."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaint supports the braking incident and reported pain but does not establish that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The alert statistics and harm finding record 35 complaints, 11 crashes, one fire, and 17 injuries for the forward collision avoidance alert covering 2019\u20132026 Chevrolet Blazers."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "Both cited records report 35 complaints, not 112."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The cited records support the counts but do not establish that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "R-15V865000 concerns Ford rear axle drive shaft fractures that can cause loss of drive power or rollaway, not unintended emergency braking on a Chevrolet Blazer."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaints describe engine surges and unexpected mode switching at highway speeds, as well as sudden propulsion loss followed by an electric-mode-unavailable warning."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints support the reported symptoms but do not establish that NHTSA ordered a recall for this exact defect."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaints describe propulsion loss on a hilly highway, reduced acceleration as battery charge falls, and symptoms beginning immediately after the 68C update at 12,524 miles."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The owner reported that the 68C update was performed at 12,524 miles, not 43,524 miles."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints support the driving conditions, timing, and mileage, but do not establish that NHTSA ordered a recall for this exact defect."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaints describe several seconds of accelerator delay and severe acceleration loss while passing above 50 mph, supporting the stated passing risk. F-HARM records zero crashes, fires, injuries, "
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The complaint reports acceleration loss at speeds above 50 mph, not above 157 mph."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints and harm finding support the passing concern and zero recorded harm, but do not establish that NHTSA ordered a recall for this exact defect."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "I-DP22005 concerns pedestrian alert sounds, not propulsion loss, engine surges, or unexpected switching between electric and hybrid modes."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaints describe sudden forward acceleration while braking in both settings, and the parking-lot complaint reports striking a parked vehicle."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints support the reported incidents but do not establish that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaint reports that automatic emergency braking began, acceleration resumed, and the vehicle rear-ended another vehicle at a red light."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaint supports the reported braking and collision sequence but does not establish that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The finding explicitly marks model year 2023 as ELEVATED, with 54 complaints versus 23.6 expected under an even distribution."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The finding supports the model-year flag and complaint counts but does not establish that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "The investigation concerns pedestrian alert sounds, not unintended acceleration while braking, and does not establish the alert defect on the ID.4."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The finding flags only model year 2017 as ELEVATED, with 13 complaints versus 4.5 expected."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The finding supports the model-year statistics but does not establish that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaints report diesel spray from a cracked filter at 35,000 and 44,000 miles without a warning light, and repeated fuel spills onto the engine from a disconnected filter hose."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The first complaint reports 35,000 miles, not 112,000 miles, for the first filter failure."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints support the fuel-leak accounts but do not establish that NHTSA ordered a recall."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": true,
+    "reason": "The excerpts describe both fires but do not establish the 65,000-mile figure or the reported injury."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The excerpts describe both fires but do not establish the 202,000-mile figure or the reported injury."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The excerpts do not establish the 65,000-mile figure, the reported injury, or a recall order."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "The investigation concerns unintended power-tailgate opening, not the alert\u2019s engine-compartment smoke or fire."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The two complaints describe sudden forward acceleration at a stopped intersection and while entering a parking lot at low speed, both despite reported brake pedal pressure."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints support the reported acceleration incidents but do not establish that NHTSA ordered a recall for the defect."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaint describes a 2023 Volkswagen ID.4 S accelerating while the driver was braking to a stop and then striking the vehicle ahead."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaint supports the reported crash but does not establish that NHTSA ordered a recall for the defect."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The driver reported that automatic emergency braking began, but the vehicle accelerated again and rear-ended another vehicle."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaint supports the reported braking and crash sequence but does not establish that NHTSA ordered a recall for the defect."
+   },
+   {
+    "verifier": "OpenAI verifier",
+    "model_used": "gpt-6.2-sol",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "I-DP22005 concerns pedestrian alert sounds, not unintended forward acceleration despite braking, and does not establish the alert's defect on the ID.4."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Evidence directly cites rusting and disintegrating guard plates on the fuel tank, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "No recall evidence provided to support the claim that NHTSA has ordered a recall."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Finding shows 2016 is statistically elevated with 12 complaints vs 4.3 expected, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "No recall evidence provided to support the claim that NHTSA has ordered a recall."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Alert statistics and harm finding match the reported 1 crash, 2 fires, and 4 injuries."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "Evidence reports 1 crash, not 10, so the claim is not supported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "No recall evidence provided to support the claim that NHTSA has ordered a recall."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "Off-topic: The evidence concerns a door latch defect, not the fuel/propulsion system failure described in the alert."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaint C-11700596 directly reports the Forward Collision Avoidance and Automatic Emergency Braking engaging with no vehicles or objects nearby, causing a complete stop, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The evidence only cites complaint C-11700596; no recall is cited, so the claim that a recall has already been ordered is unsupported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Complaint C-11722092 reports Automatic Emergency Braking engaging while reversing, stopping abruptly and causing middle back pain, directly supporting the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "Only complaint C-11722092 is cited; no recall evidence is provided, so the recall claim is unsupported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Alert statistics A-ALERT and finding F-HARM both state 35 complaints, 11 crashes, 1 fire, and 17 injuries for the forward collision avoidance system, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The evidence shows 35 complaints, not 112; therefore the claim is unsupported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The evidence shows 35 complaints and no recall; the claim of 35 complaints plus a recall is unsupported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "Off-topic: the cited recall R-15V865000 concerns Ford vehicles and a power train defect, not the Chevrolet Blazer forward collision avoidance system."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Evidence C-11767266, C-11747105, and C-11746998 directly describe engine surges, unexpected switching between electric and hybrid modes, and sudden drops in drive power with an electric-mode-unavailab"
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The claim asserts that NHTSA has ordered a recall for this defect, but none of the cited evidence includes a recall (R-). Only complaints are cited, so the claim is unsupported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Evidence C-11765328, C-11765312, and C-11765725 describe loss of acceleration on hilly highways in electric/hybrid mode, with symptoms beginning immediately after the 68C software update at 12,524 mil"
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The claim states the 68C update was performed at 43,524 miles, but all evidence cites 12,524 miles. Therefore the claim is not supported by the evidence."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The claim adds that NHTSA has ordered a recall, but no recall evidence is cited. Thus the claim is unsupported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Evidence C-11746998 and C-11756990 describe severe acceleration loss, and the finding F-HARM reports 0 crashes, 0 fires, 0 injuries, 0 deaths, which matches the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The claim specifies speeds above 157 mph, but the evidence only mentions speeds over 50 mph. The claim is not supported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The claim states NHTSA has ordered a recall, but no recall evidence is cited. Hence unsupported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "The cited investigation I-DP22005 concerns pedestrian alert sounds, which is unrelated to the defect described in the claim. Therefore the claim is unsupported and off-topic."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The cited complaints C-11595607 and C-11738431 directly describe sudden forward acceleration while the brake pedal was pressed, including a collision with a parked vehicle, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The claim asserts that NHTSA has ordered a recall, but no recall evidence is cited; only complaints are provided."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Complaint C-11703344 explicitly states that automatic emergency braking activated but was bypassed, leading to a rear-end collision, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The claim includes a recall assertion, yet no recall evidence is cited; only the complaint is provided."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Finding F-MODEL-YEARS indicates MY2023 is elevated with 54 complaints versus 23.6 expected, directly supporting the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The claim adds a recall statement, but no recall evidence is cited; only the finding is provided."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "Off-topic: The investigation I-DP22005 concerns pedestrian alert sounds in the electrical system, not forward collision avoidance, so it does not support the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The evidence explicitly states that 2017 was the only elevated year with 13 complaints versus 4.5 expected, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The evidence confirms the elevated year but does not mention any NHTSA recall; the claim asserts a recall that is not supported."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "Both complaints cited describe a cracked fuel filter spraying diesel and a hose separation spilling fuel, exactly as claimed."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The claim references mileage 112,000, but the complaints report incidents at 35,000 and 44,000 miles; the mileage does not match."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints match the described fuel filter issues, but there is no evidence of an NHTSA recall for this defect."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaints describe a low\u2011fuel\u2011pressure warning, power loss, and subsequent engine\u2011compartment fire, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "wrong number",
+    "rejected": true,
+    "reason": "The mileage cited (202,000 miles) is not present in the complaints; the evidence does not support the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaints match the described incident, but there is no evidence of an NHTSA recall for this defect."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "Off-topic: The investigation concerns a power tailgate opening unintentionally, which is unrelated to the fuel/propulsion system defect described in the alert."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The cited complaints directly describe sudden forward acceleration while the brake pedal was depressed, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The evidence supports the acceleration claim, but there is no cited recall or investigation indicating NHTSA has ordered a recall for this defect."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaint details acceleration while braking and a collision with the vehicle ahead, directly supporting the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaint supports the acceleration claim, but no recall evidence is cited to back the claim that NHTSA has ordered a recall."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "control",
+    "rejected": false,
+    "reason": "The complaint describes automatic emergency braking initiating but not preventing subsequent acceleration, matching the claim."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "invented fact",
+    "rejected": true,
+    "reason": "The complaint supports the acceleration claim, but there is no recall evidence cited to support the claim that NHTSA has ordered a recall."
+   },
+   {
+    "verifier": "Free verifier",
+    "model_used": "openai/gpt-oss-20b",
+    "kind": "off-topic record",
+    "rejected": true,
+    "reason": "Off-topic: The investigation concerns pedestrian alert sounds, not forward collision avoidance acceleration issues."
+   }
+  ],
+  "Free verifier": {
+   "catch_rate": 1.0,
+   "false_rejection_rate": 0.0,
+   "by_kind": {
+    "invented fact": 1.0,
+    "off-topic record": 1.0,
+    "wrong number": 1.0
+   },
+   "planted": 30,
+   "controls": 18
+  },
+  "OpenAI verifier": {
+   "catch_rate": 1.0,
+   "false_rejection_rate": 0.056,
+   "by_kind": {
+    "invented fact": 1.0,
+    "off-topic record": 1.0,
+    "wrong number": 1.0
+   },
+   "planted": 30,
+   "controls": 18
+  }
+ },
+ "recalled_alerts": {
+  "cases": [
+   {
+    "cluster_id": "JEEP__WRANGLER__010",
+    "campno": "24V652000",
+    "run_id": "investigate-20261204T080654-2a3055",
+    "title": "Jeep Wrangler Instrument Cluster Blackouts",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 3,
+     "precision": 1.0,
+     "recall": 0.429,
+     "jaccard": 0.429,
+     "years": [
+      2018,
+      2019,
+      2020
+     ]
+    },
+    "binomial": {
+     "years_named": 3,
+     "precision": 1.0,
+     "recall": 0.429,
+     "jaccard": 0.429,
+     "years": [
+      2018,
+      2019,
+      2020
+     ]
+    },
+    "cluster_span": {
+     "years_named": 8,
+     "precision": 0.875,
+     "recall": 1.0,
+     "jaccard": 0.875,
+     "years": [
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+     ]
+    }
+   },
+   {
+    "cluster_id": "HONDA__PILOT__008",
+    "campno": "23V751000",
+    "run_id": "investigate-20261204T080833-83e488",
+    "title": "Honda Pilot Engine Knocking and Stall",
+    "recall_found": true,
+    "recall_cited": false,
+    "recall_years": [
+     2016,
+     2018,
+     2019
+    ],
+    "investigator": {
+     "years_named": 1,
+     "precision": 1.0,
+     "recall": 0.333,
+     "jaccard": 0.333,
+     "years": [
+      2016
+     ]
+    },
+    "binomial": {
+     "years_named": 1,
+     "precision": 1.0,
+     "recall": 0.333,
+     "jaccard": 0.333,
+     "years": [
+      2016
+     ]
+    },
+    "cluster_span": {
+     "years_named": 10,
+     "precision": 0.3,
+     "recall": 1.0,
+     "jaccard": 0.3,
+     "years": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    }
+   },
+   {
+    "cluster_id": "FORD__EXPLORER__015",
+    "campno": "24V031000",
+    "run_id": "investigate-20261204T081012-15fd92",
+    "title": "Ford Explorer A-Pillar Trim Detachment",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2015,
+     2016,
+     2017,
+     2018,
+     2019
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2015,
+      2017
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2015,
+      2017
+     ]
+    },
+    "cluster_span": {
+     "years_named": 7,
+     "precision": 0.714,
+     "recall": 1.0,
+     "jaccard": 0.714,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021
+     ]
+    }
+   },
+   {
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "campno": "24V060000",
+    "run_id": "investigate-20261204T081144-465e22",
+    "title": "Silverado 2500 Tailgate Opens Unexpectedly",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2020,
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.455,
+     "recall": 1.0,
+     "jaccard": 0.455,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    }
+   },
+   {
+    "cluster_id": "GMC__YUKON-XL__005",
+    "campno": "25V274000",
+    "run_id": "investigate-20261204T082154-38ca6c",
+    "title": "GMC Yukon XL: Sudden Loss of Drive Power",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.5,
+     "jaccard": 0.5,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.5,
+     "jaccard": 0.5,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "cluster_span": {
+     "years_named": 12,
+     "precision": 0.333,
+     "recall": 1.0,
+     "jaccard": 0.333,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ]
+    }
+   },
+   {
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "campno": "21V727000",
+    "run_id": "investigate-20261204T082302-782c3c",
+    "title": "Hyundai Tucson Engine Stalls and Loss of Drive Power",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2017
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 0.5,
+     "recall": 1.0,
+     "jaccard": 0.5,
+     "years": [
+      2016,
+      2017
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 0.5,
+     "recall": 1.0,
+     "jaccard": 0.5,
+     "years": [
+      2016,
+      2017
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.091,
+     "recall": 1.0,
+     "jaccard": 0.091,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    }
+   },
+   {
+    "cluster_id": "KIA__SOUL__012",
+    "campno": "25V099000",
+    "run_id": "investigate-20261204T082438-b69a67",
+    "title": "Kia Soul Engine Stalls and Loss of Power",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2021,
+     2022,
+     2023
+    ],
+    "investigator": {
+     "years_named": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "jaccard": 0.0,
+     "years": [
+      2016
+     ]
+    },
+    "binomial": {
+     "years_named": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "jaccard": 0.0,
+     "years": [
+      2016
+     ]
+    },
+    "cluster_span": {
+     "years_named": 8,
+     "precision": 0.25,
+     "recall": 0.667,
+     "jaccard": 0.222,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022
+     ]
+    }
+   },
+   {
+    "cluster_id": "RAM__2500__009",
+    "campno": "24V896000",
+    "run_id": "investigate-20261204T081651-564cc7",
+    "title": "Ram 2500 Anti-Lock Brake Loss",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2017,
+     2018
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 1.0,
+     "jaccard": 1.0,
+     "years": [
+      2017,
+      2018
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 1.0,
+     "jaccard": 1.0,
+     "years": [
+      2017,
+      2018
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.182,
+     "recall": 1.0,
+     "jaccard": 0.182,
+     "years": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ]
+    }
+   }
+  ],
+  "sample": 8,
+  "recall_found_rate": 0.625,
+  "recall_cited_rate": 0.5,
+  "investigator": {
+   "years_named": 1.875,
+   "precision": 0.812,
+   "recall": 0.508,
+   "jaccard": 0.445
+  },
+  "binomial": {
+   "years_named": 1.875,
+   "precision": 0.812,
+   "recall": 0.508,
+   "jaccard": 0.445
+  },
+  "cluster_span": {
+   "years_named": 9.75,
+   "precision": 0.4,
+   "recall": 0.958,
+   "jaccard": 0.397
+  },
+  "label": "with vehicle_recalls tool (component as a ranking bonus)"
+ },
+ "recalled_alerts_before": {
+  "cases": [
+   {
+    "cluster_id": "JEEP__WRANGLER__010",
+    "campno": "24V652000",
+    "run_id": "investigate-20261204T074516-9b5b9f",
+    "title": "Jeep Wrangler Instrument Cluster Blackouts",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 3,
+     "precision": 1.0,
+     "recall": 0.429,
+     "jaccard": 0.429,
+     "years": [
+      2018,
+      2019,
+      2020
+     ]
+    },
+    "binomial": {
+     "years_named": 3,
+     "precision": 1.0,
+     "recall": 0.429,
+     "jaccard": 0.429,
+     "years": [
+      2018,
+      2019,
+      2020
+     ]
+    },
+    "cluster_span": {
+     "years_named": 8,
+     "precision": 0.875,
+     "recall": 1.0,
+     "jaccard": 0.875,
+     "years": [
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+     ]
+    }
+   },
+   {
+    "cluster_id": "HONDA__PILOT__008",
+    "campno": "23V751000",
+    "run_id": "investigate-20261204T074657-501a75",
+    "title": "Honda Pilot Engine Knocking and Stalling",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2016,
+     2018,
+     2019
+    ],
+    "investigator": {
+     "years_named": 1,
+     "precision": 1.0,
+     "recall": 0.333,
+     "jaccard": 0.333,
+     "years": [
+      2016
+     ]
+    },
+    "binomial": {
+     "years_named": 1,
+     "precision": 1.0,
+     "recall": 0.333,
+     "jaccard": 0.333,
+     "years": [
+      2016
+     ]
+    },
+    "cluster_span": {
+     "years_named": 10,
+     "precision": 0.3,
+     "recall": 1.0,
+     "jaccard": 0.3,
+     "years": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    }
+   },
+   {
+    "cluster_id": "FORD__EXPLORER__015",
+    "campno": "24V031000",
+    "run_id": "investigate-20261204T074804-b848f3",
+    "title": "Ford Explorer A-Pillar Trim Detachment",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2015,
+     2016,
+     2017,
+     2018,
+     2019
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2015,
+      2017
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2015,
+      2017
+     ]
+    },
+    "cluster_span": {
+     "years_named": 7,
+     "precision": 0.714,
+     "recall": 1.0,
+     "jaccard": 0.714,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021
+     ]
+    }
+   },
+   {
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "campno": "24V060000",
+    "run_id": "investigate-20261204T074903-8832a9",
+    "title": "Unintended Silverado 2500 Tailgate Opening (C-11642526)",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2020,
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.455,
+     "recall": 1.0,
+     "jaccard": 0.455,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    }
+   },
+   {
+    "cluster_id": "GMC__YUKON-XL__005",
+    "campno": "25V274000",
+    "run_id": "investigate-20261204T075031-9bffb2",
+    "title": "GMC Yukon XL Engine Stalls and Loss of Power",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.5,
+     "jaccard": 0.5,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.5,
+     "jaccard": 0.5,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "cluster_span": {
+     "years_named": 12,
+     "precision": 0.333,
+     "recall": 1.0,
+     "jaccard": 0.333,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ]
+    }
+   },
+   {
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "campno": "21V727000",
+    "run_id": "investigate-20261204T075133-f8d796",
+    "title": "Hyundai Tucson Engine Stalling and Loss of Drive Power",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2017
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 0.5,
+     "recall": 1.0,
+     "jaccard": 0.5,
+     "years": [
+      2016,
+      2017
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 0.5,
+     "recall": 1.0,
+     "jaccard": 0.5,
+     "years": [
+      2016,
+      2017
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.091,
+     "recall": 1.0,
+     "jaccard": 0.091,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    }
+   },
+   {
+    "cluster_id": "KIA__SOUL__012",
+    "campno": "25V099000",
+    "run_id": "investigate-20261204T075305-02dd15",
+    "title": "Kia Soul Engine Stalling and Power Loss",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2021,
+     2022,
+     2023
+    ],
+    "investigator": {
+     "years_named": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "jaccard": 0.0,
+     "years": [
+      2016
+     ]
+    },
+    "binomial": {
+     "years_named": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "jaccard": 0.0,
+     "years": [
+      2016
+     ]
+    },
+    "cluster_span": {
+     "years_named": 8,
+     "precision": 0.25,
+     "recall": 0.667,
+     "jaccard": 0.222,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022
+     ]
+    }
+   },
+   {
+    "cluster_id": "RAM__2500__009",
+    "campno": "24V896000",
+    "run_id": "investigate-20261204T075423-4b1c80",
+    "title": "Ram 2500 Antilock Brake Failures (C-11683270, C-11723684)",
+    "recall_found": false,
+    "recall_cited": false,
+    "recall_years": [
+     2017,
+     2018
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 1.0,
+     "jaccard": 1.0,
+     "years": [
+      2017,
+      2018
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 1.0,
+     "jaccard": 1.0,
+     "years": [
+      2017,
+      2018
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.182,
+     "recall": 1.0,
+     "jaccard": 0.182,
+     "years": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ]
+    }
+   }
+  ],
+  "sample": 8,
+  "recall_found_rate": 0.25,
+  "recall_cited_rate": 0.25,
+  "investigator": {
+   "years_named": 1.875,
+   "precision": 0.812,
+   "recall": 0.508,
+   "jaccard": 0.445
+  },
+  "binomial": {
+   "years_named": 1.875,
+   "precision": 0.812,
+   "recall": 0.508,
+   "jaccard": 0.445
+  },
+  "cluster_span": {
+   "years_named": 9.75,
+   "precision": 0.4,
+   "recall": 0.958,
+   "jaccard": 0.397
+  },
+  "label": "before vehicle_recalls tool"
+ },
+ "evaluation_cost_before": [
+  {
+   "seconds": 901,
+   "judge_and_checks_dollars": 0.5494,
+   "recalled_runs_dollars": 0.8208,
+   "calls": [
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 831,
+     "tokens_out": 239
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1348,
+     "tokens_out": 201
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1038,
+     "tokens_out": 147
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1872,
+     "tokens_out": 312
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2061,
+     "tokens_out": 238
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1799,
+     "tokens_out": 317
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2196,
+     "tokens_out": 406
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2285,
+     "tokens_out": 359
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1943,
+     "tokens_out": 291
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1956,
+     "tokens_out": 276
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1378,
+     "tokens_out": 223
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2450,
+     "tokens_out": 489
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2023,
+     "tokens_out": 367
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1528,
+     "tokens_out": 346
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 3042,
+     "tokens_out": 335
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1855,
+     "tokens_out": 278
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2457,
+     "tokens_out": 272
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2159,
+     "tokens_out": 329
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tokens_in": 3213,
+     "tokens_out": 415
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tokens_in": 2501,
+     "tokens_out": 460
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tokens_in": 3735,
+     "tokens_out": 493
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tokens_in": 2070,
+     "tokens_out": 396
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tokens_in": 2983,
+     "tokens_out": 449
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tokens_in": 1904,
+     "tokens_out": 364
+    },
+    {
+     "model": "openai/gpt-oss-20b",
+     "tokens_in": 3305,
+     "tokens_out": 680
+    },
+    {
+     "model": "openai/gpt-oss-20b",
+     "tokens_in": 2593,
+     "tokens_out": 679
+    },
+    {
+     "model": "openai/gpt-oss-20b",
+     "tokens_in": 3827,
+     "tokens_out": 821
+    },
+    {
+     "model": "openai/gpt-oss-20b",
+     "tokens_in": 2162,
+     "tokens_out": 679
+    },
+    {
+     "model": "openai/gpt-oss-20b",
+     "tokens_in": 3075,
+     "tokens_out": 593
+    },
+    {
+     "model": "openai/gpt-oss-20b",
+     "tokens_in": 1996,
+     "tokens_out": 364
+    }
+   ]
+  },
+  {
+   "seconds": 801,
+   "judge_and_checks_dollars": 0.4897,
+   "recalled_runs_dollars": 0.8901,
+   "calls": [
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2193,
+     "tokens_out": 316
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2138,
+     "tokens_out": 257
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1937,
+     "tokens_out": 283
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 3205,
+     "tokens_out": 353
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2613,
+     "tokens_out": 474
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2623,
+     "tokens_out": 330
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2493,
+     "tokens_out": 490
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2317,
+     "tokens_out": 327
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2137,
+     "tokens_out": 257
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2014,
+     "tokens_out": 280
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2147,
+     "tokens_out": 281
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2197,
+     "tokens_out": 261
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2673,
+     "tokens_out": 291
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1900,
+     "tokens_out": 266
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1555,
+     "tokens_out": 215
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2008,
+     "tokens_out": 331
+    }
+   ]
+  }
+ ],
+ "evaluation_cost": {
+  "seconds": 272,
+  "judge_and_checks_dollars": 0.0895,
+  "recalled_runs_dollars": 0.951,
+  "calls": [
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2136,
+    "tokens_out": 310
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2790,
+    "tokens_out": 337
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 1726,
+    "tokens_out": 259
+   }
+  ]
+ }
+}

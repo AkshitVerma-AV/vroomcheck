@@ -45,6 +45,7 @@ SEED_COMPLAINTS = 3        # typical complaints read at the start, so the planne
 QUESTIONS = [
     ("which model years are affected", {"affected_model_years"}),
     ("how severe it is (crashes, fires, injuries, deaths)", {"harm_counts"}),
+    ("whether this vehicle already has a recall for this failure", {"vehicle_recalls"}),
     ("whether similar defects were recalled before, by any manufacturer", {"similar_recalls"}),
     ("whether the manufacturer issued service bulletins about it", {"related_tsbs"}),
     ("whether NHTSA opened an investigation on this vehicle (and whether it is still open)",
@@ -55,7 +56,7 @@ QUESTIONS = [
 ]
 # The call the guardrail makes for a question the planner tried to skip (first tool of the question).
 _GUARDRAIL_TOOL = {"which model years": "affected_model_years", "how severe": "harm_counts",
-                   "whether similar": "similar_recalls", "whether the manufacturer": "related_tsbs",
+                   "whether similar": "similar_recalls", "whether this vehicle already": "vehicle_recalls", "whether the manufacturer": "related_tsbs",
                    "whether NHTSA": "related_investigations",
                    "whether this vehicle": "p_score_history", "what else owners": "search_complaints"}
 EVIDENCE_TEXT_CHARS = 300   # per record, in the writer's prompt
@@ -82,6 +83,9 @@ class InvestigationState(TypedDict, total=False):
     revision: int                   # revision round (0 = first draft)
     revision_calls_left: int        # tool calls the planner may still make in this revision
     to_settle: str                  # rejected claims, with citations and reasons, for the planner and writer
+    guidance: str                   # a note from whoever asked for the investigation (Supervisor or reviewer)
+    hide_recall: bool               # evaluation: don't show the planner which recall matched this alert
+    requested_by: str               # the Supervisor run (or review) that asked for it, if any
     brief: dict
     trace: list[str]
 
@@ -125,7 +129,7 @@ def _absorb(name: str, result: dict, evidence: dict, findings: dict) -> tuple[di
             if rec["type"] == "recall":     # the verifier reads "text": give recalls their defect and consequence
                 rec["text"] = f"{it.get('defect', '')} Consequence: {it.get('consequence', '')}".strip()
             evidence.setdefault(rid, rec)
-    if not lists and name in ("affected_model_years", "harm_counts", "p_score_history"):
+    if not lists and name in ("affected_model_years", "harm_counts", "p_score_history", "vehicle_recalls"):
         r = dict(result)
         if name == "p_score_history" and "months" in r:
             r["months"] = r["months"][-12:]
@@ -138,6 +142,8 @@ def _absorb(name: str, result: dict, evidence: dict, findings: dict) -> tuple[di
 def _finding_record(name: str, r: dict) -> tuple[str, str]:
     """A citable ID and a plain statement of a numeric tool result, so the numbers in a brief can be
     cited and checked like any complaint or recall."""
+    if name == "vehicle_recalls":             # no recall on this vehicle matched: that is itself evidence
+        return "F-VEHICLE-RECALLS", f"Recalls already issued for this vehicle: {r.get('note', 'none found')}."
     if name == "affected_model_years":
         years = "; ".join(f"MY{y['model_year']}: {y['complaints']} complaints vs {y['expected_if_even']} expected "
                           f"if spread evenly (p={y['p_value']}){' ELEVATED' if y['elevated'] else ''}"
@@ -173,9 +179,14 @@ def _digest(name: str, result: dict) -> str:
         return f"{len(rows)} complaints, e.g. " + "; ".join(
             f"{c['id']} ({c['vehicle']}{', crash' if c.get('crash') else ''}{', fire' if c.get('fire') else ''}"
             f"{', injured' if c.get('injured') else ''}): {c['text'][:90]}" for c in rows[:4])
+    if result.get("recalls") and name == "vehicle_recalls":
+        return f"{len(result['recalls'])} recalls on this vehicle: " + "; ".join(
+            f"{r['id']} ({r['date']}, MY{r['model_years'][0]}-{r['model_years'][-1]}"
+            f"{', similarity ' + str(r['similarity']) if 'similarity' in r else ''}): {r['defect'][:80]}"
+            for r in result["recalls"][:4])
     if result.get("recalls"):
         return f"{len(result['recalls'])} recalls: " + "; ".join(
-            f"{r['id']} (similarity {r['similarity']}, {r['makes']}): {r['defect'][:80]}" for r in result["recalls"][:4])
+            f"{r['id']} (similarity {r.get('similarity')}, {r['makes']}): {r['defect'][:80]}" for r in result["recalls"][:4])
     if result.get("bulletins"):
         return f"{len(result['bulletins'])} bulletins: " + "; ".join(
             f"{b['id']} ({b['date']}): {b['text'][:80]}" for b in result["bulletins"][:4])
@@ -206,6 +217,8 @@ def start(state: InvestigationState) -> InvestigationState:
         "cluster_id", "make", "model", "min_model_year", "max_model_year", "size", "top_component", "keywords",
         "n_crash", "n_fire", "n_injured", "n_deaths", "status", "first_spike_month", "last_spike_month",
         "matched_campno")})
+    if state.get("hide_recall"):        # the evaluation measures whether the Investigator finds it itself
+        alert.pop("matched_campno", None)
     m = q.cluster_monthly(cid).tail(12)
     alert["complaints_by_month_last_12"] = {str(k.date()): int(v) for k, v in zip(m.month, m.n)}
     # The alert's own most typical complaints: they tell the planner what the failure actually is
@@ -230,7 +243,9 @@ def start(state: InvestigationState) -> InvestigationState:
           f"{alert['size']} complaints about {alert['top_component']}, {len(evidence) - 1} typical complaints read"
     return {"alert": alert, "evidence": evidence, "findings": {}, "history": [], "tool_calls": 0, "failures": 0,
             "tokens": 0, "started": time.time(), "attempts": 0, "trace": _trace(state, msg),
-            "_log": {"agent": "investigator", "tool": "warehouse", "input": {"cluster_id": cid}, "summary": msg}}
+            "_log": {"agent": "investigator", "tool": "warehouse", "summary": msg,
+                     "input": {"cluster_id": cid,
+                               **{k: state[k] for k in ("requested_by", "guidance") if state.get(k)}}}}
 
 
 PLAN_SYSTEM = """You are a vehicle-safety defect investigator. You investigate ONE alert by calling tools, one at a
@@ -238,8 +253,9 @@ time, until you have enough evidence for a brief an NHTSA reviewer would trust.
 
 You get the alert's statistics and its typical complaints, so you already know what owners report.
 Each turn you also get the QUESTIONS STILL OPEN for a thorough investigation, each with the tools that
-answer it. Work through them, most important first: model years, severity, past recalls, NHTSA
-investigations, service bulletins, the fleet trend. Choose "finish" only when every open question is answered or no tool can
+answer it. Work through them, most important first: model years, severity, this vehicle's own recalls,
+similar recalls from other makers, NHTSA investigations, service bulletins, the fleet trend. For
+vehicle_recalls, describe the failure the way the typical complaints do. Choose "finish" only when every open question is answered or no tool can
 answer it (say which), or when the remaining calls cannot change the brief.
 Never repeat a call with the same arguments. Use the alert's make, model, model years and cluster_id in
 tool arguments, and describe the failure the way the typical complaints do. A "component" argument must be
@@ -270,6 +286,8 @@ def _guardrail_call(history: list[dict], alert: dict) -> tuple[str, str, dict] |
         args = {"affected_model_years": {"cluster_id": cid}, "harm_counts": {"cluster_id": cid},
                 "similar_recalls": {"cluster_id": cid},
                 "related_investigations": {"make": mk, "model": md, "year_from": y0, "year_to": y1},
+                "vehicle_recalls": {"make": mk, "model": md, "year_from": y0, "year_to": y1,
+                                    "query": str(alert.get("keywords") or alert["top_component"])},
                 "related_tsbs": {"make": mk, "model": md, "year_from": y0, "year_to": y1,
                                  "query": str(alert.get("keywords") or alert["top_component"])},
                 "p_score_history": {"make": mk, "model": md, "component": alert["top_component"]},
@@ -312,8 +330,10 @@ def plan(state: InvestigationState) -> InvestigationState:
 
     steps = "\n".join(f"{h['n']}. {h['tool']}({json.dumps(h['args'], default=str)}) -> {h['result']}"
                       for h in state["history"]) or "none yet"
-    user = (f"ALERT:\n{json.dumps(state['alert'], default=str)}\n\nTOOLS:\n{_catalogue()}\n\n"
-            f"STEPS SO FAR:\n{steps}\n\n")
+    user = f"ALERT:\n{json.dumps(state['alert'], default=str)}\n\n"
+    if state.get("guidance"):
+        user += f"NOTE FROM WHOEVER ASKED FOR THIS INVESTIGATION (take it into account):\n{state['guidance']}\n\n"
+    user += f"TOOLS:\n{_catalogue()}\n\nSTEPS SO FAR:\n{steps}\n\n"
     if revising:
         user += (f"THE VERIFIER REJECTED THESE CLAIMS IN THE BRIEF (claim, what it cited, why):\n"
                  f"{state.get('to_settle')}\n\n"
@@ -395,6 +415,12 @@ evidence ID listed under EVIDENCE, exactly as given: C- complaint, R- recall, T-
 A-ALERT for the alert's own statistics and F- for a tool finding (model years, harm counts, fleet trend).
 Numbers must come from those records and cite them. Never cite anything else, and do not invent IDs,
 numbers or facts.
+Cite a recall, bulletin or investigation only if it is about the same failure as the alert (or a closely
+similar failure mode); leave records about other parts, symptoms or vehicles out of the brief.
+If a recall on THIS vehicle covers the same failure, say so plainly in the summary and a claim (with its date
+and model years), and make the recommended action about that recall: whether its remedy covers these
+complaints and model years, and whether repaired vehicles still fail. If F-VEHICLE-RECALLS says no recall on
+this vehicle matches, you may state that no recall covers the failure yet, citing it.
 Return JSON with keys:
   title (string, <= 12 words),
   risk_level ("HIGH" | "MEDIUM" | "LOW"),
@@ -417,6 +443,9 @@ def write(state: InvestigationState) -> InvestigationState:
     ev = {k: {**v, "text": str(v.get("text", ""))[:EVIDENCE_TEXT_CHARS if k[:2] not in ("A-", "F-") else 1500]}
           for k, v in state["evidence"].items()}
     user = f"EVIDENCE:\n{json.dumps(ev, default=str, indent=1)}"
+    if str(state.get("requested_by", "")).startswith("review"):
+        # a reviewer sent the last brief back: the writer must see the objection as well as the planner
+        user += f"\n\nA REVIEWER SENT THE PREVIOUS BRIEF BACK; ADDRESS THEIR COMMENT:\n{state['guidance']}"
     if state.get("to_settle"):
         kept = [{"text": c["text"], "citations": c["citations"]}
                 for c in state["verification"]["claims"] if c["verdict"] == "verified"]
@@ -498,6 +527,7 @@ def publish(state: InvestigationState) -> InvestigationState:
         "planned_by": llm.model_name("plan"),
         "verified_by": llm.model_name("verify") if llm.active_provider() != "offline" else "rules",
         "attempts": state.get("attempts"), "revisions": state.get("revision", 0), "tokens": state.get("tokens"),
+        "guidance": state.get("guidance"), "requested_by": state.get("requested_by"),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "trace": state.get("trace", []) + ["publish: brief saved"],
     }
@@ -562,11 +592,15 @@ def build_graph():
 _GRAPH = None
 
 
-def investigate(cluster_id: str) -> dict:
-    """Investigate one alert and return the published brief (also saved to ML.BRIEFS and ML.BRIEF_RUNS)."""
+def investigate(cluster_id: str, guidance: str | None = None, requested_by: str | None = None,
+                hide_recall: bool = False) -> dict:
+    """Investigate one alert and return the published brief (also saved to ML.BRIEFS and ML.BRIEF_RUNS).
+    guidance is a note for the planner, from the Supervisor or a reviewer who sent a brief back."""
     global _GRAPH
     _GRAPH = _GRAPH or build_graph()
-    state = {"cluster_id": cluster_id, "run_id": runlog.new_run_id("investigate")}
+    state = {"cluster_id": cluster_id, "run_id": runlog.new_run_id("investigate"),
+             **({"guidance": guidance} if guidance else {}), **({"requested_by": requested_by} if requested_by else {}),
+             **({"hide_recall": True} if hide_recall else {})}
     return _GRAPH.invoke(state, {"recursion_limit": 100})["brief"]
 
 

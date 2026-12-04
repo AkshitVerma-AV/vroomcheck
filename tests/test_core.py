@@ -3,6 +3,7 @@ the causal spike test, the ESV26-289 indicator and model-year test, narrative
 cleaning and the verifier guardrail."""
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -240,3 +241,52 @@ def test_graph_retries_when_too_many_claims_rejected():
     assert graph.route_after_verify({"verification": {"reject_rate": 0.6}, "attempts": 1}) == "retry"
     assert graph.route_after_verify({"verification": {"reject_rate": 0.6}, "attempts": 2}) == "publish"
     assert graph.route_after_verify({"verification": {"reject_rate": 0.0}, "attempts": 1}) == "publish"
+
+
+def _verify_with(monkeypatch, results, claims, evidence, cluster=None):
+    seen = {}
+
+    def fake_chat_json(system, user, temperature=0.1, role="draft"):
+        seen["payload"] = json.loads(user)
+        return {"results": results}
+
+    monkeypatch.setattr(graph.llm, "active_provider", lambda: "groq")
+    monkeypatch.setattr(graph.llm, "chat_json", fake_chat_json)
+    state = {"evidence": evidence, "draft": {"claims": claims}, "trace": [], **({"cluster": cluster} if cluster else {})}
+    return graph.verifier_agent(state)["verification"], seen["payload"]
+
+
+def test_an_accurate_but_off_topic_claim_is_rejected(monkeypatch):
+    """The VW ID.4 case: bulletins about unwanted braking cited for a defect of unwanted acceleration."""
+    ev = {"C-1": {"type": "complaint", "selected_as": "representative",
+                  "text": "car accelerated on its own while parking with the brake pressed"},
+          "T-1": {"type": "service_bulletin", "text": "unwanted autonomous emergency braking"}}
+    claims = [{"text": "Owners report acceleration while parking.", "citations": ["C-1"]},
+              {"text": "Bulletins document unwanted emergency braking.", "citations": ["T-1"]}]
+    v, payload = _verify_with(monkeypatch, [
+        {"index": 0, "verdict": "supported", "relevant": True, "reason": "matches"},
+        {"index": 1, "verdict": "supported", "relevant": False, "reason": "braking, not acceleration"}],
+        claims, ev, cluster={"make": "VOLKSWAGEN", "model": "ID.4", "min_model_year": 2021, "max_model_year": 2025,
+                             "top_component": "FORWARD COLLISION AVOIDANCE", "keywords": "accelerated, parking"})
+    assert [c["verdict"] for c in v["claims"]] == ["verified", "rejected"]
+    assert v["claims"][1]["reason"].startswith("Off-topic:") and v["claims"][1]["off_topic"]
+    assert v["off_topic"] == 1
+    # the verifier was told what the failure is, from the cluster and its representative complaints
+    assert payload["alert"]["vehicle"] == "2021-2025 VOLKSWAGEN ID.4"
+    assert "accelerated on its own" in payload["alert"]["owner_reports"][0]
+    assert [c["index"] for c in payload["claims"]] == [0, 1]
+
+
+def test_missing_relevance_answer_does_not_reject_a_supported_claim(monkeypatch):
+    ev = {"C-1": {"type": "complaint", "text": "door handle snapped"}}
+    v, _ = _verify_with(monkeypatch, [{"index": 0, "verdict": "supported", "reason": "ok"}],
+                        [{"text": "Door handles snap.", "citations": ["C-1"]}], ev)
+    assert v["claims"][0]["verdict"] == "verified" and v["off_topic"] == 0
+
+
+def test_verifier_sees_complaint_mileage_and_harm():
+    rec = graph._verifier_record({"type": "complaint", "text": "fuel pressure warning then fire",
+                                  "vehicle": "2017 FORD F-250 SD", "miles": 65000, "injured": 1, "fire": True,
+                                  "similarity": 0.56, "cluster_id": None})
+    assert rec["miles"] == 65000 and rec["injured"] == 1 and rec["fire"] is True
+    assert "similarity" not in rec and "cluster_id" not in rec

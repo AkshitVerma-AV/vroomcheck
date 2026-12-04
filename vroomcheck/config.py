@@ -76,11 +76,27 @@ INVESTIGATOR_MIN_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_MIN_TOOL_CALLS", "4
 # up to this many drafts in all (so MAX_DRAFTS - 1 revisions), each with a few extra tool calls.
 INVESTIGATOR_MAX_DRAFTS = int(os.getenv("VC_INVESTIGATOR_MAX_DRAFTS", "2"))     # 3 allows two revisions
 INVESTIGATOR_REVISION_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_REVISION_TOOL_CALLS", "2"))
+# Supervisor: how many alerts it investigates per run and per day, and how long a brief stays fresh
+SUPERVISOR_BATCH = int(os.getenv("VC_SUPERVISOR_BATCH", "3"))
+SUPERVISOR_DAILY_INVESTIGATIONS = int(os.getenv("VC_SUPERVISOR_DAILY_INVESTIGATIONS", "5"))
+SUPERVISOR_FRESH_DAYS = int(os.getenv("VC_SUPERVISOR_FRESH_DAYS", "7"))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).
 # 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.
 GEMINI_MODEL = os.getenv("VC_GEMINI_MODEL", "gemini-3.8-flash")
 GEMINI_FALLBACK_MODEL = os.getenv("VC_GEMINI_FALLBACK_MODEL", "gemini-3.6-flash")
+# OpenAI (paid, prepaid credit): the roles listed in VC_OPENAI_ROLES use it first; every other role keeps it
+# as a backup after Groq. Without a key nothing changes.
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("VC_OPENAI_MODEL", "gpt-6.2-sol")
+# verify too: in testing the free gpt-oss-20b passed an off-topic citation that gpt-6.2-sol rejected
+OPENAI_ROLES = [r.strip() for r in os.getenv("VC_OPENAI_ROLES", "plan,draft,verify").split(",") if r.strip()]
+# $ per 1M tokens (input, output), for cost reporting; free Groq and Gemini models cost nothing
+MODEL_PRICES = {"gpt-6.2-astra": (8.0, 40.0), "gpt-6.2-sol": (2.0, 10.0), "gpt-6.1-terra": (1.0, 5.0),
+                "gpt-6-luna": (0.10, 0.50)}
+# Evaluation: a stronger model than the verifier re-checks published claims, so the verifier is not marking
+# its own work
+EVAL_JUDGE_MODEL = os.getenv("VC_EVAL_JUDGE_MODEL", "gpt-6.2-astra")
 
 # ---------------------------------------------------------------- snowflake (dbt target + raw loader)
 # Key-pair login when SNOWFLAKE_PRIVATE_KEY_PATH is set, otherwise password.
