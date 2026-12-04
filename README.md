@@ -92,7 +92,7 @@ flowchart LR
 
 **Detection (`vroomcheck/detection`)**
 * `embed.py`: strips call-centre boilerplate ("THE CONTACT OWNS A…"), then embeds narratives with `all-MiniLM-L6-v2` on the GPU (~860 texts/s on an RTX 3060, ~38 texts/s on CPU). Runs incrementally.
-* `cluster.py`: one HDBSCAN run per vehicle line (make + model, model years pooled), after PCA to 32 dimensions. Each cluster gets a keyword label from class-based TF-IDF. Clusters regularly mix component labels, which shows owners file the same failure under different components (median component purity is 64%).
+* `cluster.py`: one HDBSCAN run per vehicle line (make + model, model years pooled), after PCA to 32 dimensions. Each cluster gets a keyword label from class-based TF-IDF. Clusters regularly mix component labels, which shows owners file the same failure under different components (median component purity is 64%). **IDs stay stable** across re-clustering: HDBSCAN numbers its clusters afresh each run, so each new cluster takes the ID of the previous cluster it shares the most complaints with (at least half of the smaller one, one to one), and any other cluster gets a number never used before. In a test that re-clustered with 5% of complaints changed, HDBSCAN's own numbers moved for 9 of 12 Ford F-250 SD clusters; with the matching, 11 of 12 kept their ID and the twelfth got a new number, so briefs and reviews never point at a different failure.
 * `spike.py`: a causal test. It compares the last 3 months with a 12-month baseline, adjusts for fleet growth of the rest of the vehicle line, and runs a Poisson tail test. Clusters are then linked to recalls in two ways:
   * **cited**: at least 20% of the cluster's complaints cite the campaign number
   * **semantic**: cosine similarity, re-ranked with component agreement and timing
@@ -140,7 +140,7 @@ Run it from the Review queue (*▶ Run the Supervisor*), or with `python -m vroo
 
 Each decision is a row in `ML.BRIEF_REVIEWS` and a step in `ML.AGENT_RUNS`, so the chain Supervisor → Investigator → analyst → follow-up can be traced.
 
-**Ask Vroomcheck (`vroomcheck/agents/ask.py`, Akshit).** Answers a plain-English question about the warehouse with one read-only SQL query: the LLM writes a single SELECT, guardrails check it, it runs on the read-only role, and the LLM writes the answer from the rows. Guardrails, parsed with `sqlglot` rather than a regex: exactly one SELECT or WITH statement, MARTS and ML tables only (no RAW, STAGING or system views), and at most 200 rows. A rejected query or a Snowflake error is sent back to the LLM (at most 2 retries); a question the tables can't answer gets "no matching data", never a guess. A test set of 25 questions with known answers is in `tests/ask_vroomcheck_questions.csv` (`scripts/score_ask_vroomcheck.py` scores the agent on it). Try it with `python -m vroomcheck.agents.ask "How many EMERGING alerts are there?"`; a dashboard page and an MCP tool are in progress.
+**Ask Vroomcheck (`vroomcheck/agents/ask.py`, Akshit).** Answers a plain-English question about the warehouse with one read-only SQL query: the LLM writes a single SELECT, guardrails check it, it runs on the read-only role, and the LLM writes the answer from the rows. Guardrails, parsed with `sqlglot` rather than a regex: exactly one SELECT or WITH statement, MARTS and ML tables only (no RAW, STAGING or system views), and at most 200 rows. A rejected query or a Snowflake error is sent back to the LLM (at most 2 retries); a question the tables can't answer gets "no matching data", never a guess. A test set of 25 questions with known answers is in `tests/ask_vroomcheck_questions.csv` (`scripts/score_ask_vroomcheck.py` scores the agent on it). A request to change data is refused. It is on both dashboards (v1: the **Ask Vroomcheck** page; v2: **Agents → Ask Vroomcheck**), which also replay the last 10 questions from the run log without calling the LLM, and it is the MCP tool `ask_vroomcheck`. Try it with `python -m vroomcheck.agents.ask "How many EMERGING alerts are there?"`.
 
 **Models (`vroomcheck/agents/llm.py`).** Each role (plan, draft, verify) has its own model list. With `OPENAI_API_KEY` set, OpenAI **`gpt-6.2-sol`** comes first for the roles in `VC_OPENAI_ROLES` (default: all three). It is paid from prepaid credit, so it is used where quality matters: on the evaluation it never needed the planner guardrail (the free models needed it in 54% of runs), and as verifier it caught an off-topic citation that the free `gpt-oss-20b` passed. Behind it come the free models: Groq `openai/gpt-oss-120b` (plan, draft) and `openai/gpt-oss-20b` (verify), then Gemini 3.8 Flash and 3.6 Flash. On a rate limit, an error or exhausted credit, the client moves to the next model; with no key at all, drafting falls back to a template. Any role can be pointed at another model with `VC_MODEL_<ROLE>=provider:model`. Token prices are in `config.MODEL_PRICES`, so every run's cost can be worked out from `ML.AGENT_RUNS`.
 
@@ -152,14 +152,14 @@ Each decision is a row in `ML.BRIEF_REVIEWS` and a step in `ML.AGENT_RUNS`, so t
 
 | Concern | Pitch | Implemented now |
 |---|---|---|
-| Ingestion | Python loaders, Airflow | Python loaders ✅, Airflow DAG ✅ ([airflow/](airflow); Docker, since Airflow does not run natively on Windows) and an equivalent local runner `scripts/run_pipeline.py` |
+| Ingestion | Python loaders, Airflow | Python loaders ✅, daily Airflow DAG ✅ ([airflow/](airflow), in Docker: download → load → quality gate → dbt → indicator → embed → cluster → Pinecone → model years → detect → back-test → Supervisor). Each task runs one step of `scripts/run_pipeline.py`, so a local run does exactly the same |
 | Warehouse | Snowflake, Iceberg | Snowflake ✅: RAW, REF, STAGING, MARTS, ML and ML_BEFORE in database `VROOMCHECK`, X-Small warehouse `VROOMCHECK_WH` (`VC_BACKEND=snowflake`, the default). A local DuckDB target is kept only for offline dbt development |
 | Transform | dbt Core | dbt Core 1.12 with dbt-snowflake: 18 models (4 staging views, 14 mart tables), 5 seeds, 64 tests ✅ |
 | Embeddings | sentence-transformers, HDBSCAN | sentence-transformers 6.2 + scikit-learn HDBSCAN ✅ |
 | Agents and RAG | LangGraph | LangGraph 1.2 ✅: the Supervisor, the Defect Investigator (plans its own tool calls, reflects, revises rejected claims), the quick signal → retrieval → drafting → verifier graph, Ask Vroomcheck (guarded text-to-SQL), an 8-tool library, a verifier that checks support and relevance, human approval, the read-only `VROOMCHECK_READER` role, the `ML.AGENT_RUNS` run log with per-run briefs, and an evaluation (`scripts/evaluate_agents.py`). RAG retrieves from Pinecone, then reads the records from Snowflake by ID |
 | Vector database | Pinecone | Pinecone ✅: serverless index `vroomcheck` (384-d, cosine) with namespaces `complaints` (351,157) and `recalls` (5,405), synced incrementally from Snowflake by `scripts/sync_pinecone.py` (pipeline step `pinecone`). It serves semantic search to the agents, dashboard and MCP tools. On 20 test queries it returned the same top 10 as Snowflake's exact search, with a median of 0.07 s against 0.56 s. Snowflake stays the system of record and the automatic fallback (`VC_VECTOR_STORE=pinecone\|snowflake`) |
 | LLMs | Llama (Groq), Gemini | OpenAI `gpt-6.2-sol` ✅ first for planning, drafting and verifying (prepaid credit, about $0.10 per investigation), `gpt-6.2-astra` as the evaluation judge. Groq ✅: `openai/gpt-oss-120b` and `openai/gpt-oss-20b` (free; Groq retired Llama 3.3 70B on 16 Aug 2026, and gpt-oss-120b is its replacement). Gemini 3.8 Flash and 3.6 Flash ✅ as the last backup. **Needs `GROQ_API_KEY` in `.env`; `OPENAI_API_KEY` optional** |
-| Integration | MCP server | `mcp_server/server.py`, 6 tools ✅; `get_defect_brief` says whether an analyst approved the brief |
+| Integration | MCP server | `mcp_server/server.py`, 9 tools ✅; `get_defect_brief` says whether an analyst approved the brief, `ask_vroomcheck` answers plain-English questions with guarded SQL |
 | Interface | Streamlit | Two dashboards ✅: `app/streamlit_app.py` (9 views, including the Agent Console, Review queue and Evaluation) and the redesigned `app/streamlit_app_v2.py` (Rudrang: Overview, Vehicles, VIN check, Search, Proof, Method, and an Agents tab with the same three agent pages) |
 
 ## 6. Current results
@@ -257,7 +257,6 @@ Limitation found while testing: complaint shares sum to one, so a surge in one c
 * Hybrid (keyword + vector) search in Pinecone and a retrieval evaluation (top-5 accuracy on complaints that cite their recall).
 * Return more recall candidates (8–10) and let the planner compare their causes with the complaints, for the recalls still missed.
 * Show the newest *approved* brief as the published one when a newer draft is waiting, and let the Supervisor skip approved alerts until new complaints arrive.
-* An Ask Vroomcheck page and MCP tool.
 * CD: CI (lint, unit tests and a dbt parse on every push, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) is in place; next is a `dbt build` against Snowflake and deployment.
 
 ## 7. How to run
@@ -269,6 +268,7 @@ python -m venv .venv
 cp .env.example .env            # add GROQ_API_KEY for LLM briefs; OPENAI_API_KEY, GEMINI_API_KEY and PINECONE_API_KEY are optional
 .venv/Scripts/python scripts/run_pipeline.py              # full pipeline, ~25 min on GPU
 .venv/Scripts/python scripts/run_pipeline.py --from detect # re-score only
+.venv/Scripts/python scripts/run_pipeline.py --only supervise   # let the Supervisor investigate the top alerts
 .venv/Scripts/streamlit run app/streamlit_app.py           # dashboard at http://localhost:8501
 .venv/Scripts/streamlit run app/streamlit_app_v2.py --server.port 8502   # redesigned dashboard at http://localhost:8502
 .venv/Scripts/python -m vroomcheck.agents.supervisor --dry-run   # which alerts the Supervisor would investigate next
@@ -320,6 +320,22 @@ The MCP server is registered in [.mcp.json](.mcp.json) and starts with `python -
 * `similar_past_recalls`
 * `backtest_summary`
 * `search_complaints`
+* `ask_vroomcheck`: a plain-English question answered with one guarded, read-only SQL query; returns the answer, status, SQL, columns, up to 50 rows, attempts and run ID
+* `review_queue`: AI briefs waiting for an analyst's review
+* `evaluation_summary`: the headline numbers from the last agent evaluation (`app/eval_results.json`)
+
+**Daily pipeline in Airflow.** With Docker running:
+
+```bash
+cd airflow && docker compose up --build -d     # first build takes several minutes; then http://localhost:8080 (admin / admin)
+```
+
+The DAG starts **paused**, so nothing runs until you switch it on. Turn on the `vroomcheck_daily` DAG in the Airflow UI; it then runs every day at 06:00 UTC while Docker is running (if the computer was off, the missed run starts once it is back). Use *Trigger DAG* for a run now. The container reads the project's `.env`, with three differences:
+* the Snowflake private key folder is mounted read-only from `~/.ssh/snowflake` (set `VC_SNOWFLAKE_KEY_DIR` and `VC_SNOWFLAKE_KEY_FILE` in `airflow/.env` if yours is elsewhere, for example on Windows)
+* **OpenAI is off**, so a scheduled run never spends credit: the Supervisor's investigations use the free Groq and Gemini models (set `VC_AIRFLOW_OPENAI_API_KEY` in `airflow/.env` to allow it)
+* the project's packages live in their own virtualenv inside the image, so they can't break Airflow's dependencies
+
+Each run brings in the complaints, recalls, bulletins and investigations NHTSA published since the last one (NHTSA's files trail by a day or two), re-clusters with stable IDs, re-scores the alerts, and sends at most 5 new investigations a day to the Review queue.
 
 Step timings on an RTX 3060 laptop:
 
@@ -336,9 +352,9 @@ Step timings on an RTX 3060 laptop:
 
 1. **Data**: open *Data & pipeline* and show the row counts by layer and the DQ gate. In Snowsight, show the `VROOMCHECK` database (RAW, MARTS, ML) and one raw narrative.
 2. **Model**: walk through [docs/data_model.md](docs/data_model.md) and the dbt lineage (`dbt docs generate && dbt docs serve` in `dbt/vroomcheck`).
-3. **Pipeline**: show [airflow/dags/vroomcheck_dag.py](airflow/dags/vroomcheck_dag.py), then run `scripts/run_pipeline.py --from detect` live.
+3. **Pipeline**: show the `vroomcheck_daily` DAG's task graph in the Airflow UI (or [airflow/dags/vroomcheck_dag.py](airflow/dags/vroomcheck_dag.py)) and the last run's green tasks, then run `scripts/run_pipeline.py --from detect` live.
 4. **Detect**: open *Emerging defects* and pick the Jeep Wrangler cluster. Show the spike chart, the representative complaints and the similar past recalls.
-5. **Explain**: open *Agent Console* (v2: *Agents → Agent Console*) and press *⭐ Replay the demo run* (the VW ID.4 investigation, replayed from `app/demo_run.json`, so it spends no tokens and needs no LLM). Walk through how the Investigator chose its tools and why, the guardrail step, and the verified claims; open a citation to show the real complaint, or `F-MODEL-YEARS` for the model-year test. If time allows, run the *Quick brief* live for comparison.
+5. **Explain**: open *Agent Console* (v2: *Agents → Agent Console*) and press *⭐ Replay the demo run* (the VW ID.4 investigation, replayed from `app/demo_run.json`, so it spends no tokens and needs no LLM). It's the 4 Dec run on `gpt-6.2-sol`: walk through how the Investigator chose its 7 tools and why, then the verifier sending the first draft back (one claim had a "200-mile" detail the complaint doesn't contain), the re-plan, and the redraft with all 6 claims verified; open a citation to show the real complaint, or `F-MODEL-YEARS` for the model-year test. If time allows, run the *Quick brief* live for comparison.
 6. **Approve**: open *Review queue*, show the Supervisor's ranking (safety tier first), then approve one brief and reject or send back another with a comment.
 7. **Evaluate**: open *Evaluation*: 98% of published claims supported and 100% on-topic, every planted mistake caught, and 5 of 8 later recalls found.
 8. **Check a vehicle**: enter a VIN.
@@ -355,7 +371,7 @@ mcp_server/       MCP server
 app/              Streamlit dashboards: streamlit_app.py (9 views) and streamlit_app_v2.py (redesign); demo_run.json, eval_results.json
 scripts/          local pipeline runner, Pinecone sync, Snowflake migration, demo-run saver, agent evaluation,
                   Ask Vroomcheck answer check and scoring
-tests/            unit tests (spike causality, ESV26-289 indicator and model years, verifier guardrail, cleaning,
+tests/            unit tests (spike causality, stable cluster IDs, ESV26-289 indicator and model years, verifier guardrail, cleaning,
                   LLM fallback, agent tools, the Investigator loop and guardrails, Supervisor ranking, approval step,
                   evaluation scoring, Ask Vroomcheck guardrails and test questions, vector store, run log, Snowflake reconnects)
 docs/             data model, NHTSA field layouts, architecture diagrams, Snowflake setup and demo SQL,

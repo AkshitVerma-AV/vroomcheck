@@ -1,0 +1,4 @@
+# The Airflow image (airflow/Dockerfile) only needs requirements.txt; the project itself is mounted
+# at run time, so keep data, virtualenvs and warehouse files out of the build context.
+*
+!requirements.txt

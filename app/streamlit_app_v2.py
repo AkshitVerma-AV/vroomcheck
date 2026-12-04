@@ -21,6 +21,8 @@ from vroomcheck.agents import llm  # noqa: E402
 from vroomcheck.services import queries as q  # noqa: E402
 from vroomcheck.services import ui_data as ui  # noqa: E402
 
+from ask_page import render as page_ask  # noqa: E402
+
 st.set_page_config(page_title="Vroomcheck", page_icon="🚗", layout="wide", initial_sidebar_state="collapsed")
 
 BLUE, GREEN, AMBER, VIOLET, RED = "#4f7cf7", "#12a06b", "#e08a1e", "#7c5ce6", "#e5484d"
@@ -1239,7 +1241,7 @@ def page_evaluation():
         st.dataframe(pd.DataFrame(cs.get("runs", [])), hide_index=True, width="stretch")
 
 
-AGENT_TABS = {"Agent Console": "console", "Review queue": "review", "Evaluation": "evaluation"}
+AGENT_TABS = {"Agent Console": "console", "Review queue": "review", "Evaluation": "evaluation", "Ask Vroomcheck": "ask"}
 
 
 def page_agents():
@@ -1257,7 +1259,7 @@ def page_agents():
 
     st.segmented_control("Section", list(AGENT_TABS), key="v2_agent_tab", on_change=tab_changed, label_visibility="collapsed")
     sub = AGENT_TABS.get(st.session_state.get("v2_agent_tab") or "Agent Console")
-    {"console": page_console, "review": page_review, "evaluation": page_evaluation}[sub]()
+    {"console": page_console, "review": page_review, "evaluation": page_evaluation, "ask": page_ask}[sub]()
 
 
 
