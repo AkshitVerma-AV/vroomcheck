@@ -107,3 +107,43 @@ def test_vehicle_recalls_says_when_no_recall_covers_the_failure(monkeypatch):
     assert out["recalls"] == [] and "no recall covers it yet" in out["note"]
     monkeypatch.setattr(tools, "_rows", lambda sql, params=None: [])
     assert "no recalls on record" in tools.vehicle_recalls("TOYOTA", "TACOMA", 2015, 2026)["note"]
+
+
+def _many_recalls(scores):
+    return [{"campno": f"2{i}V000000", "recall_date": "2024-01-01", "component_tops": "ENGINE", "potentially_affected": 10.0,
+             "defect_summary": f"defect {i}", "consequence_summary": f"consequence {i}", "years": [2021], "score": s}
+            for i, s in enumerate(scores)]
+
+
+def test_vehicle_recalls_keeps_up_to_ten_candidates_down_to_0_25(monkeypatch):
+    import numpy as np
+
+    from vroomcheck.detection import embed
+
+    # 12 recalls scoring 0.60 down to 0.06; with the +0.05 component bonus, 0.21 and above pass 0.25
+    scores = [0.60, 0.55, 0.50, 0.45, 0.40, 0.35, 0.30, 0.27, 0.24, 0.21, 0.12, 0.06]
+    rows = _many_recalls(scores)
+    monkeypatch.setattr(tools, "_rows", lambda sql, params=None: [dict(r) for r in rows])
+
+    def fake_embed(texts):
+        if len(texts) == 1:                                   # the query
+            return np.array([[1.0, 0.0]])
+        return np.array([[s, (1 - s * s) ** 0.5] for s in scores])
+
+    monkeypatch.setattr(embed, "embed_texts", fake_embed)
+    out = tools.vehicle_recalls("kia", "soul", 2015, 2022, query="engine stalls", component="ENGINE")
+    sims = [r["similarity"] for r in out["recalls"]]
+    assert len(sims) == 10 == tools.VEHICLE_RECALL_CANDIDATES      # was 5
+    assert min(sims) >= tools.VEHICLE_RECALL_MIN_SIMILARITY == 0.25
+    assert sims == sorted(sims, reverse=True)                       # best match first, nothing reordered
+    assert all("consequence" in r for r in out["recalls"])
+    assert tools.MIN_TSB_SIMILARITY == 0.30                         # bulletins keep their own, stricter cut-off
+
+
+def test_planner_sees_every_vehicle_recall_with_its_consequence():
+    from vroomcheck.agents.investigator import _digest
+
+    recalls = [{"id": f"R-2{i}V000000", "date": "2024-01-01", "model_years": [2021, 2023], "similarity": 0.5 - i / 100,
+                "defect": f"defect {i}", "consequence": f"stall risk {i}"} for i in range(7)]
+    d = _digest("vehicle_recalls", {"recalls": recalls})
+    assert d.startswith("7 recalls") and "R-26V000000" in d and "Consequence: stall risk 6" in d

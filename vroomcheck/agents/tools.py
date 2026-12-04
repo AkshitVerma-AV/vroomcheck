@@ -26,6 +26,12 @@ log = logging.getLogger(__name__)
 MAX_ROWS = 20
 TEXT_CHARS = 300          # snippet length returned to the LLM, to keep tokens low
 MIN_TSB_SIMILARITY = 0.30  # below this a bulletin is about something else; say so instead of returning it
+# A vehicle's own recalls get a lower bar and a longer list: owners describe symptoms ("stalls") while a recall
+# often names the internal cause ("connecting rod bearings"), so the matching recall can score 0.25-0.30 and rank
+# 4th-7th. In the evaluation this hid the actual recall for 3 of 8 recalled alerts; at 0.25 and 10 candidates the
+# same searches return all 8, and the 5 already found stay at rank 1.
+VEHICLE_RECALL_MIN_SIMILARITY = 0.25
+VEHICLE_RECALL_CANDIDATES = 10
 
 
 class ToolError(ValueError):
@@ -255,10 +261,11 @@ def related_tsbs(make: str, model: str, year_from: int, year_to: int, query: str
 
 
 def vehicle_recalls(make: str, model: str, year_from: int, year_to: int, query: str | None = None,
-                    component: str | None = None, k: int = 5) -> dict:
-    """Recalls already issued for this vehicle and model-year range, ranked by how closely their defect
-    matches a description of the failure. Shows whether the failure is already covered by a recall,
-    with each recall's date and the model years it covers."""
+                    component: str | None = None, k: int = VEHICLE_RECALL_CANDIDATES) -> dict:
+    """Recalls already issued for this vehicle and model-year range, ranked by how closely their defect and
+    consequence match a description of the failure (up to 10 candidates). Shows whether the failure is already
+    covered by a recall, with each recall's date, the model years it covers and its consequence. The best match
+    by wording is not always the right one: compare each candidate's consequence with the symptoms owners report."""
     mk, md = _name(make, "make"), _name(model, "model")
     y0, y1 = _year(year_from, "year_from", True), _year(year_to, "year_to", True)
     if y0 > y1:
@@ -290,7 +297,7 @@ def vehicle_recalls(make: str, model: str, year_from: int, year_to: int, query: 
             bonus = 0.05 if comp and comp in str(r["component_tops"] or "") else 0.0
             r["similarity"] = round(float(s) + bonus, 3)
         rows.sort(key=lambda r: r["similarity"], reverse=True)
-        close = [r for r in rows if r["similarity"] >= MIN_TSB_SIMILARITY]
+        close = [r for r in rows if r["similarity"] >= VEHICLE_RECALL_MIN_SIMILARITY]
         if not close:
             return {"recalls": [], "note": f"none of the {len(rows)} recalls for {y0}-{y1} {mk} {md} closely matches "
                                            f"this failure (best similarity {rows[0]['similarity']}): no recall covers it yet"}
@@ -305,7 +312,7 @@ def vehicle_recalls(make: str, model: str, year_from: int, year_to: int, query: 
                          "vehicles_affected": None if r["potentially_affected"] is None
                          or np.isnan(r["potentially_affected"]) else int(r["potentially_affected"]),
                          "defect": _snip(r["defect"]), "consequence": _snip(r["consequence_summary"], 200)}
-                        for r in rows[:_k(k, 5)]]}
+                        for r in rows[:_k(k, VEHICLE_RECALL_CANDIDATES)]]}
 
 
 def related_investigations(make: str, model: str, year_from: int, year_to: int, k: int = 5) -> dict:

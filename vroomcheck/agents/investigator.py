@@ -181,10 +181,13 @@ def _digest(name: str, result: dict) -> str:
             f"{c['id']} ({c['vehicle']}{', crash' if c.get('crash') else ''}{', fire' if c.get('fire') else ''}"
             f"{', injured' if c.get('injured') else ''}): {c['text'][:90]}" for c in rows[:4])
     if result.get("recalls") and name == "vehicle_recalls":
-        return f"{len(result['recalls'])} recalls on this vehicle: " + "; ".join(
+        # every candidate, with its consequence: the matching recall often ranks 4th-7th, and its consequence
+        # ("can cause an engine stall") is what matches the owners' symptoms, not its cause
+        return f"{len(result['recalls'])} recalls on this vehicle (best wording match first): " + "; ".join(
             f"{r['id']} ({r['date']}, MY{r['model_years'][0]}-{r['model_years'][-1]}"
-            f"{', similarity ' + str(r['similarity']) if 'similarity' in r else ''}): {r['defect'][:80]}"
-            for r in result["recalls"][:4])
+            f"{', similarity ' + str(r['similarity']) if 'similarity' in r else ''}): {r['defect'][:70]} "
+            f"Consequence: {(r.get('consequence') or '')[:60]}"
+            for r in result["recalls"])
     if result.get("recalls"):
         return f"{len(result['recalls'])} recalls: " + "; ".join(
             f"{r['id']} (similarity {r.get('similarity')}, {r['makes']}): {r['defect'][:80]}" for r in result["recalls"][:4])
@@ -256,7 +259,10 @@ You get the alert's statistics and its typical complaints, so you already know w
 Each turn you also get the QUESTIONS STILL OPEN for a thorough investigation, each with the tools that
 answer it. Work through them, most important first: model years, severity, this vehicle's own recalls,
 similar recalls from other makers, NHTSA investigations, service bulletins, the fleet trend. For
-vehicle_recalls, describe the failure the way the typical complaints do. Choose "finish" only when every open question is answered or no tool can
+vehicle_recalls, describe the failure the way the typical complaints do. Its candidates are ranked by wording,
+and owners describe symptoms ("stalls, loses power") while a recall often names the internal cause ("connecting
+rod bearings may wear"): read each candidate's consequence and model years, since a lower-ranked one may be the
+match. If an NHTSA investigation names a recall, check for it with vehicle_recalls. Choose "finish" only when every open question is answered or no tool can
 answer it (say which), or when the remaining calls cannot change the brief.
 Never repeat a call with the same arguments. Use the alert's make, model, model years and cluster_id in
 tool arguments, and describe the failure the way the typical complaints do. A "component" argument must be
@@ -418,6 +424,10 @@ Numbers must come from those records and cite them. Never cite anything else, an
 numbers or facts.
 Cite a recall, bulletin or investigation only if it is about the same failure as the alert (or a closely
 similar failure mode); leave records about other parts, symptoms or vehicles out of the brief.
+A recall on THIS vehicle covers the failure when its consequence matches what owners report and its model
+years overlap the complaints, even if it names an internal cause owners never mention (a recall for worn
+connecting rod bearings "can cause an engine stall" covers complaints that the engine stalls); it need not be
+the first candidate listed. Don't claim a recall covers the failure when its consequence describes something else.
 If a recall on THIS vehicle covers the same failure, say so plainly in the summary and a claim (with its date
 and model years), and make the recommended action about that recall: whether its remedy covers these
 complaints and model years, and whether repaired vehicles still fail. If F-VEHICLE-RECALLS says no recall on
