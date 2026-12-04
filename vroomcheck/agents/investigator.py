@@ -401,6 +401,8 @@ evidence ID listed under EVIDENCE, exactly as given: C- complaint, R- recall, T-
 A-ALERT for the alert's own statistics and F- for a tool finding (model years, harm counts, fleet trend).
 Numbers must come from those records and cite them. Never cite anything else, and do not invent IDs,
 numbers or facts.
+Cite a recall, bulletin or investigation only if it is about the same failure as the alert (or a closely
+similar failure mode); leave records about other parts, symptoms or vehicles out of the brief.
 Return JSON with keys:
   title (string, <= 12 words),
   risk_level ("HIGH" | "MEDIUM" | "LOW"),

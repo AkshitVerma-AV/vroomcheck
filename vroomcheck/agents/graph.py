@@ -147,6 +147,8 @@ def retrieval_agent(state: BriefState) -> BriefState:
 DRAFT_SYSTEM = """You are a vehicle-safety analyst writing an early-warning defect brief for NHTSA-style reviewers.
 Use ONLY the evidence provided. Every claim must cite one or more evidence IDs exactly as given
 (e.g. C-11234567, R-23V456000, T-10234567, I-PE23010). Do not invent IDs, numbers or facts.
+Cite a recall, bulletin or investigation only if it is about the same failure as the cluster (or a closely
+similar failure mode); leave out records about other parts, symptoms or vehicles.
 State dates and statuses exactly as the evidence gives them: call an investigation open or active only
 if its status is "open"; for a closed one say when it closed and whether it led to a recall.
 Return JSON with keys:
@@ -212,11 +214,44 @@ def drafting_agent(state: BriefState) -> BriefState:
                                  f"via {used}")}
 
 
-VERIFY_SYSTEM = """You check whether claims are supported by cited evidence. For each claim decide
-"supported" only if the cited evidence directly supports it, including its dates, status and makes
-(a claim that an investigation is open or active is unsupported when its status is "closed");
-otherwise "unsupported".
-Return JSON: {"results": [{"index": int, "verdict": "supported"|"unsupported", "reason": string}]}"""
+VERIFY_SYSTEM = """You check the claims in a vehicle-safety defect brief. You get the ALERT (the vehicle and
+the failure its owners report) and the CLAIMS, each with the evidence it cites. For each claim decide:
+1. verdict: "supported" only if the cited evidence directly supports the claim, including its dates,
+   status, numbers and makes (a claim that an investigation is open or active is unsupported when its
+   status is "closed"; a model year may be called elevated only if the evidence marks it ELEVATED);
+   otherwise "unsupported".
+2. relevant: true only if every recall (R-), service bulletin (T-) and investigation (I-) the claim cites
+   is about the same failure as the alert, or a closely similar failure mode (another maker's recall for
+   the same symptom counts). false if a cited record is about a different part or symptom, even on the same
+   vehicle, or about another vehicle presented as evidence for this one. Claims citing only complaints (C-)
+   and statistics (A-, F-) are relevant.
+For a supported claim that is not relevant, start the reason with "Off-topic:".
+Return JSON: {"results": [{"index": int, "verdict": "supported"|"unsupported", "relevant": true|false,
+"reason": string}]}"""
+
+
+def failure_context(state: BriefState) -> dict:
+    """The alert's vehicle and failure, so the verifier can tell whether a cited recall, bulletin or
+    investigation is about it (the Investigator's state has "alert", the quick brief's "cluster")."""
+    a = state.get("alert") or state.get("cluster") or {}
+    reports = list(a.get("typical_complaints") or [])[:3]
+    if not reports:
+        reports = [f"{k}: {str(v.get('text', ''))[:200]}" for k, v in state.get("evidence", {}).items()
+                   if k.startswith("C-") and v.get("selected_as") == "representative"][:3]
+    return {"vehicle": f"{a.get('min_model_year')}-{a.get('max_model_year')} {a.get('make')} {a.get('model')}",
+            "component": a.get("top_component"), "keywords": a.get("keywords"), "owner_reports": reports}
+
+
+def _judge(v: dict | None) -> tuple[str, str, bool]:
+    """(verdict, reason, off_topic) from one verifier result: verified only if supported AND relevant."""
+    if not v:
+        return "rejected", "not confirmed by verifier", False
+    reason = str(v.get("reason") or "")
+    if v.get("verdict") != "supported":
+        return "rejected", reason or "not supported by the cited evidence", False
+    if v.get("relevant") is False:
+        return "rejected", reason if reason.lower().startswith("off-topic") else f"Off-topic: {reason}", True
+    return "verified", reason, False
 
 
 _VERIFIER_FIELDS = ("type", "text", "subject", "date", "opened", "closed", "status", "recall", "led_to_recall",
@@ -287,30 +322,26 @@ def verifier_agent(state: BriefState) -> BriefState:
     summary_check = {"verdict": "unchecked", "reason": ""}
     if pending and llm.active_provider() != "offline":
         # the whole record (dates, status, makes), not only its text, so facts outside the text can be checked
-        payload = [{"index": c["index"], "claim": c["text"],
-                    "evidence": {x: _verifier_record(ev[x]) for x in c["citations"]}} for c in pending]
+        items = [{"index": c["index"], "claim": c["text"],
+                  "evidence": {x: _verifier_record(ev[x]) for x in c["citations"]}} for c in pending]
         # the summary is published too, so it is checked against everything the claims cite
         if summary:
             cited = sorted({x for c in pending for x in c["citations"]})
-            payload.append({"index": len(claims), "claim": summary,
-                            "evidence": {x: _verifier_record(ev[x]) for x in cited}})
+            items.append({"index": len(claims), "claim": summary,
+                          "evidence": {x: _verifier_record(ev[x]) for x in cited}})
+        payload = {"alert": failure_context(state), "claims": items}
         try:
-            res = llm.chat_json(VERIFY_SYSTEM, json.dumps(payload), role="verify")
+            res = llm.chat_json(VERIFY_SYSTEM, json.dumps(payload, default=str), role="verify")
             verdicts = {r["index"]: r for r in res.get("results", [])}
         except Exception as e:  # verifier must fail closed
             log.warning("LLM verification failed (%s); rejecting unverified claims", e)
             verdicts = {}
         for c in pending:
-            v = verdicts.get(c["index"])
-            if v and v.get("verdict") == "supported":
-                c.update(verdict="verified", reason=v.get("reason", ""))
-            else:
-                c.update(verdict="rejected", reason=(v or {}).get("reason", "not confirmed by verifier"))
+            verdict, reason, off_topic = _judge(verdicts.get(c["index"]))
+            c.update(verdict=verdict, reason=reason, off_topic=off_topic)
         if summary:
-            v = verdicts.get(len(claims))
-            ok = bool(v) and v.get("verdict") == "supported"
-            summary_check = {"verdict": "verified" if ok else "rejected",
-                             "reason": (v or {}).get("reason", "not confirmed by verifier")}
+            verdict, reason, _ = _judge(verdicts.get(len(claims)))
+            summary_check = {"verdict": verdict, "reason": reason}
     else:
         for c in pending:
             c.update(verdict="verified", reason="citations resolve to warehouse records")
@@ -320,8 +351,11 @@ def verifier_agent(state: BriefState) -> BriefState:
     feedback = "\n".join(f"- claim {c['index']}: {c['reason']}" for c in rejected)
     if summary_check["verdict"] == "rejected":
         feedback += ("\n" if feedback else "") + f"- summary: {summary_check['reason']}"
-    note = ", summary rejected" if summary_check["verdict"] == "rejected" else ""
-    return {"verification": {"claims": checked, "reject_rate": rate, "summary": summary_check},
+    off_topic = sum(bool(c.get("off_topic")) for c in checked)
+    note = (f" ({off_topic} off-topic)" if off_topic else "") + \
+           (", summary rejected" if summary_check["verdict"] == "rejected" else "")
+    return {"verification": {"claims": checked, "reject_rate": rate, "summary": summary_check,
+                             "off_topic": off_topic},
             "feedback": feedback,
             "trace": _log(state, f"verifier_agent: {len(checked) - len(rejected)} verified, "
                                  f"{len(rejected)} rejected{note}")}

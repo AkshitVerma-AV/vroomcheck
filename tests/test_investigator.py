@@ -61,7 +61,7 @@ def script_llm(monkeypatch, plans, verdict="supported"):
             return plans.pop(0) if plans else {"action": "finish", "reason": "enough"}
         if role == "verify":
             import json
-            idx = [c["index"] for c in json.loads(user)]
+            idx = [c["index"] for c in json.loads(user)["claims"]]
             return {"results": [{"index": i, "verdict": verdict, "reason": "checked"} for i in idx]}
         return {"title": "Tacoma door handles", "risk_level": "HIGH", "summary": "Handles break.",
                 "component": "interior door handle", "affected_model_years": [2025],
@@ -167,7 +167,7 @@ def test_rejected_claim_goes_back_to_the_planner_which_finds_evidence(world, mon
             return {"action": "finish", "reason": "done"}
         if role == "verify":
             import json
-            items = json.loads(user)
+            items = json.loads(user)["claims"]
             checks.append(items)
             first = len(checks) == 1
             return {"results": [{"index": c["index"], "verdict": "unsupported" if first and "recall" in c["claim"]

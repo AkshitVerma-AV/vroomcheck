@@ -89,7 +89,8 @@ GEMINI_FALLBACK_MODEL = os.getenv("VC_GEMINI_FALLBACK_MODEL", "gemini-3.6-flash"
 # as a backup after Groq. Without a key nothing changes.
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("VC_OPENAI_MODEL", "gpt-6.2-sol")
-OPENAI_ROLES = [r.strip() for r in os.getenv("VC_OPENAI_ROLES", "plan,draft").split(",") if r.strip()]
+# verify too: in testing the free gpt-oss-20b passed an off-topic citation that gpt-6.2-sol rejected
+OPENAI_ROLES = [r.strip() for r in os.getenv("VC_OPENAI_ROLES", "plan,draft,verify").split(",") if r.strip()]
 
 # ---------------------------------------------------------------- snowflake (dbt target + raw loader)
 # Key-pair login when SNOWFLAKE_PRIVATE_KEY_PATH is set, otherwise password.

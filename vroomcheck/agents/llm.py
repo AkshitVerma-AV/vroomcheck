@@ -4,10 +4,10 @@ Each agent asks for a *role*, and each role has its own model:
 
     plan    planning agents (Investigator, Supervisor)   openai gpt-6.2-sol   (groq gpt-oss-120b without a key)
     draft   writing the brief                            openai gpt-6.2-sol   (groq gpt-oss-120b without a key)
-    verify  checking claims against evidence             groq   openai/gpt-oss-20b
+    verify  checking claims against evidence             openai gpt-6.2-sol   (groq gpt-oss-20b without a key)
 
-OpenAI is used first only for the roles in VC_OPENAI_ROLES (plan, draft), where model quality matters
-most; for the others it is a paid backup after Groq. Without OPENAI_API_KEY everything runs on the free
+OpenAI is used first for the roles in VC_OPENAI_ROLES (plan, draft, verify: the free gpt-oss-20b missed an
+off-topic citation that Sol rejected); a role left out of the list keeps it as a paid backup after Groq. Without OPENAI_API_KEY everything runs on the free
 Groq and Gemini models as before.
 
 Groq counts rate limits per model, so splitting the work across two models roughly doubles the free
