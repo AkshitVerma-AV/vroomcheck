@@ -71,7 +71,8 @@ def existing_ids(rest_index, ns: str, expected: int, have: int) -> set[str]:
     log.info("%s: listing %s IDs already in Pinecone", ns, f"{have:,}")
     ids: set[str] = set()
     for page in rest_index.list(namespace=ns):
-        ids.update(page)
+        # pinecone >= 10 yields pages of ListItem objects (with .id); older clients yielded plain ID strings
+        ids.update(str(getattr(item, "id", item)) for item in page)
     return ids
 
 
