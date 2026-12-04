@@ -26,7 +26,7 @@ st.sidebar.title("Vroomcheck")
 st.sidebar.caption("Early warning for vehicle safety defects hidden in public complaint data")
 page = st.sidebar.radio("View", ["Emerging defects", "Check a vehicle (VIN)", "Back-test",
                                  "Paper method (ESV26-289)", "Search complaints", "Data & pipeline",
-                                 "Agent Console"])
+                                 "Agent Console", "Review queue"])
 st.sidebar.markdown(f"**LLM:** `{llm.model_name('draft')}` · verifier `{llm.model_name('verify')}` "
                     f"({llm.active_provider()})")
 
@@ -157,6 +157,57 @@ def evidence_lists(brief: dict) -> None:
                              if k not in ("text", "type") and _plain(v)]
                     st.caption(" · ".join(facts))
                     st.write(_plain(e.get("text")) or "No text stored for this record.")
+
+
+# ------------------------------------------------------------------ run comparison (Agent Console)
+def load_run(run_id: str, demo: dict | None) -> tuple[pd.DataFrame, dict | None]:
+    """A run's steps and brief; the demo run comes from its file."""
+    if demo and run_id == demo["run_id"]:
+        return pd.DataFrame(demo["steps"]), demo["brief"]
+    return q.run_steps(run_id), q.load_run_brief(run_id)
+
+
+def run_facts(run_id: str, steps: pd.DataFrame, brief: dict | None) -> dict:
+    """The numbers that tell two runs of the same alert apart."""
+    b = brief or {}
+    no_brief = "(brief not kept)"
+    return {
+        "Agent": "Investigator" if run_id.startswith("investigate") else "Quick brief",
+        "Steps": len(steps),
+        "Tool calls": int((steps.agent == "tool").sum()),
+        "Guardrail steps": int((steps.status == "guardrail").sum()),
+        "Revisions": int((steps.agent == "revise").sum()),
+        "Tokens": f"{int(steps.tokens_in.sum() + steps.tokens_out.sum()):,}",
+        "Time": f"{steps.seconds.sum():.0f} s",
+        "Risk level": b.get("risk_level") or (no_brief if not brief else "-"),
+        "Affected model years": ", ".join(str(y) for y in b.get("affected_model_years") or []) or "-",
+        "Verified claims": len(b.get("claims", [])) if brief else no_brief,
+        "Rejected claims": len(b.get("rejected_claims", [])) if brief else no_brief,
+        "Stopped because": b.get("stop_reason") or "-",
+    }
+
+
+def compare_runs(run_a: str, run_b: str, labels: dict, demo: dict | None) -> None:
+    (steps_a, brief_a), (steps_b, brief_b) = load_run(run_a, demo), load_run(run_b, demo)
+    name_a, name_b = "This run", "Compared run"
+    table = pd.DataFrame({name_a: run_facts(run_a, steps_a, brief_a),
+                          name_b: run_facts(run_b, steps_b, brief_b)}).astype(str)
+    table.insert(0, "", ["" if a == b else "≠" for a, b in zip(table[name_a], table[name_b])])
+    st.caption(f"**{name_a}:** {labels.get(run_a, run_a)}  \n**{name_b}:** {labels.get(run_b, run_b)}")
+    st.table(table)
+    col_a, col_b = st.columns(2)
+    for col, steps, brief, name in ((col_a, steps_a, brief_a, name_a), (col_b, steps_b, brief_b, name_b)):
+        with col:
+            st.markdown(f"**{name}: tools, in order**")
+            rows, used = list(steps.itertuples()), []
+            for j, s in enumerate(rows):
+                if s.agent == "tool":     # a guardrail decision is logged on the step just before the call
+                    forced = j > 0 and rows[j - 1].status == "guardrail"
+                    used.append(f"{len(used) + 1}. {s.tool}{' (guardrail)' if forced else ''}")
+            st.caption("  \n".join(used) or "No tool calls (the quick brief always retrieves the same evidence).")
+            st.markdown(f"**{name}: verified claims**")
+            claims = (brief or {}).get("claims", [])
+            st.caption("  \n".join(f"✓ {_md(c['text'])}" for c in claims) or "None kept.")
 
 
 # ------------------------------------------------------------------ pages
@@ -389,6 +440,12 @@ elif page == "Agent Console":
     t4.metric("Time", f"{steps.seconds.sum():.0f} s")
     t5.metric("Retries", int((steps.status == "retry").sum()))
 
+    others = [r for r in ids if r != run_id]
+    if others:
+        with st.expander("🔍 Compare with another run of this alert"):
+            other = st.selectbox("Compare with", others, format_func=run_labels.get, key="compare_run")
+            compare_runs(run_id, other, run_labels, demo)
+
     left, right = st.columns([1, 1])
     with left:
         st.subheader("What the agents did")
@@ -461,6 +518,51 @@ elif page == "Agent Console":
                 st.info(f"**Recommended action:** {brief['recommended_action']}")
             evidence_lists(brief)
             st.caption(f"Written by `{brief.get('generated_by')}` · checked by `{brief.get('verified_by')}`")
+
+elif page == "Review queue":
+    st.header("Review queue")
+    st.caption("An AI brief only counts as published once an analyst has read it and approved it. "
+               "The newest brief for each alert waits here.")
+    st.info("**Layout preview.** The decision buttons start working with the Supervisor agent and the "
+            "approval step: Approve publishes the brief, Reject keeps it out with the reason, and "
+            "Send back re-runs the investigation with the reviewer's comment.", icon="🚧")
+
+    queue = q.review_queue()
+    if queue.empty:
+        st.caption("No briefs yet. Run the agents from the Agent Console.")
+        st.stop()
+    risk_pick = st.segmented_control("Risk", ["All", "HIGH", "MEDIUM", "LOW"], default="All")
+    shown = queue if risk_pick in (None, "All") else queue[queue.risk_level.str.upper() == risk_pick]
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Waiting for review", len(queue))
+    m2.metric("High risk", int((queue.risk_level.str.upper() == "HIGH").sum()))
+    m3.metric("With rejected claims", int((queue.rejected.fillna(0) > 0).sum()))
+
+    for r in shown.itertuples():
+        risk = str(r.risk_level or "unknown").upper()
+        colour = {"HIGH": "red", "MEDIUM": "orange", "LOW": "green"}.get(risk, "gray")
+        with st.container(border=True):
+            st.markdown(f"#### {_md(str(r.title or r.cluster_id))}")
+            st.markdown(f":{colour}-badge[{risk}] :blue-badge[⏳ Waiting for review] "
+                        f":gray-badge[{'Investigator' if r.agent == 'investigator' else 'Quick brief'}]")
+            st.caption(f"{r.vehicle or r.cluster_id} · {int(r.verified or 0)} verified claims"
+                       f"{f', {int(r.rejected)} rejected' if r.rejected else ''} · written by "
+                       f"{r.generated_by} · {pd.Timestamp(r.saved_at):%d %b %Y %H:%M}")
+            if r.summary:
+                st.write(r.summary)
+            with st.expander("Read the claims and the recommended action"):
+                for c in json.loads(r.claims or "[]"):
+                    st.markdown(f"✓ {_md(c['text'])}  \n<small>evidence: {', '.join(c.get('citations', []))}</small>",
+                                unsafe_allow_html=True)
+                if r.recommended_action:
+                    st.info(f"**Recommended action:** {r.recommended_action}")
+                st.caption("Full brief, evidence and agent steps: Agent Console → this alert → run "
+                           f"`{r.run_id}`.")
+            st.text_area("Reviewer comment", key=f"review_comment_{r.run_id}", height=68, disabled=True,
+                         placeholder="Why you approve, reject or send it back (saved from the approval step on)")
+            b1, b2, b3 = st.columns(3)
+            for col, label in ((b1, "✅ Approve"), (b2, "✖ Reject"), (b3, "↩ Send back")):
+                col.button(label, key=f"{label}_{r.run_id}", width="stretch", disabled=True)
 
 elif page == "Search complaints":
     st.header("Semantic search over owner narratives")

@@ -367,6 +367,23 @@ def load_run_brief(run_id: str) -> dict | None:
     return json.loads(row[0]) if row else None
 
 
+def review_queue(limit: int = 30) -> pd.DataFrame:
+    """The newest brief for each alert, newest first, for the Review queue page. The brief's main
+    fields come back as columns; claims as a JSON list."""
+    with ro() as con:
+        _ensure_brief_runs(con)
+        return con.execute(f"""
+            select run_id, cluster_id, saved_at,
+                   brief:title::string as title, brief:risk_level::string as risk_level,
+                   brief:vehicle::string as vehicle, coalesce(brief:agent::string, 'quick brief') as agent,
+                   brief:summary::string as summary, brief:recommended_action::string as recommended_action,
+                   to_json(brief:claims) as claims, array_size(brief:claims) as verified,
+                   array_size(brief:rejected_claims) as rejected, brief:generated_by::string as generated_by
+            from ml.brief_runs
+            qualify row_number() over (partition by cluster_id order by saved_at desc) = 1
+            order by saved_at desc limit {int(limit)}""").df()
+
+
 # ------------------------------------------------------------------ agent runs (Agent Console)
 def list_runs(cluster_id: str, limit: int = 20) -> pd.DataFrame:
     """Past agent runs for one alert, newest first, with their total tokens and seconds."""
