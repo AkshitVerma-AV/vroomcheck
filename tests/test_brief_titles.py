@@ -38,3 +38,9 @@ def test_writers_say_other_makers_recalls_are_precedents_not_remedies():
         assert "precedent, never a remedy" in prompt
         assert "suspend sales" in prompt
     assert "on this vehicle" in graph.SAFE_ACTION
+
+
+def test_writers_name_the_failure_not_the_nhtsa_label():
+    for prompt in (graph.DRAFT_SYSTEM, investigator.WRITE_SYSTEM):
+        assert "filed under" in prompt
+        assert "not the NHTSA component label" in prompt

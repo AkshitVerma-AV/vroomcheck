@@ -65,6 +65,8 @@ REASONING_EFFORT = os.getenv("VC_REASONING_EFFORT", "low")              # gpt-os
 # Planning (choosing the Investigator's next tool) gains most from extra thinking; drafting and checking stay low.
 REASONING_EFFORT_PLAN = os.getenv("VC_REASONING_EFFORT_PLAN", "medium")
 LLM_MAX_WAIT_SECONDS = int(os.getenv("VC_LLM_MAX_WAIT_SECONDS", "30"))   # longest pause on a rate limit before moving on
+# Gemini's free plan sometimes hangs instead of answering; give up after this and try the next model
+GEMINI_TIMEOUT_SECONDS = int(os.getenv("VC_GEMINI_TIMEOUT_SECONDS", "45"))
 # Defect Investigator limits, so one investigation cannot run away with the free LLM allowance
 INVESTIGATOR_MAX_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_MAX_TOOL_CALLS", "8"))
 INVESTIGATOR_TOKEN_BUDGET = int(os.getenv("VC_INVESTIGATOR_TOKEN_BUDGET", "40000"))

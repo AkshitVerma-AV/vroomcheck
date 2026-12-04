@@ -2,6 +2,7 @@
 and failures. Fakes stand in for Snowflake, the LLM and the Investigator."""
 from __future__ import annotations
 
+import json
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -63,6 +64,8 @@ def world(monkeypatch):
     monkeypatch.setattr(sup.q, "list_alerts", lambda *a, **k: ALERTS)
     monkeypatch.setattr(sup.q, "latest_brief_times", lambda: {})
     monkeypatch.setattr(sup.q, "investigations_today", lambda: 0)
+    monkeypatch.setattr(sup.q, "cluster_complaints", lambda cid, k=2, harmful_extra=0: pd.DataFrame(
+        {"narrative": [f"{cid}: the car braked hard with nothing ahead"] * k}))
     monkeypatch.setattr(runlog, "log_step", lambda run_id, agent, **kw: steps.append({"agent": agent, **kw}))
     monkeypatch.setattr(llm, "take_usage", lambda: (0, 0))
     monkeypatch.setattr(sup, "_GRAPH", None)
@@ -137,3 +140,26 @@ def test_investigator_passes_guidance_to_the_planner(monkeypatch):
                                  requested_by="supervise-test")
     assert "Focus: check door-handle recalls." in seen[0] and "NOTE FROM WHOEVER ASKED" in seen[0]
     assert b["guidance"] == "Focus: check door-handle recalls." and b["requested_by"] == "supervise-test"
+
+
+def test_triage_sees_typical_complaints_and_trusts_them(world, monkeypatch):
+    seen = {}
+
+    def fake(system, user, temperature=0.1, role="draft"):
+        seen["system"], seen["rows"] = system, json.loads(user)
+        return {"notes": []}
+
+    monkeypatch.setattr(llm, "chat_json", fake)
+    sup.supervise(batch=1)
+    assert "trust the complaints" in seen["system"]
+    row = seen["rows"][0]
+    assert len(row["typical_complaints"]) == sup.TRIAGE_COMPLAINTS
+    assert "braked hard" in row["typical_complaints"][0]
+
+
+def test_triage_works_without_the_complaints(world, monkeypatch):
+    def broken(*a, **k):
+        raise RuntimeError("warehouse unreachable")
+
+    monkeypatch.setattr(sup.q, "cluster_complaints", broken)
+    assert sup._typical_complaints("X") == []

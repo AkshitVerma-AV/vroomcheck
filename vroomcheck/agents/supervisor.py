@@ -126,10 +126,12 @@ def rank(state: SupervisorState) -> SupervisorState:
 
 
 TRIAGE_SYSTEM = """You are the supervisor of a vehicle-safety defect team. For each alert chosen for
-investigation, write two short sentences for the investigator, using ONLY the statistics given:
+investigation, write two short sentences for the investigator, using ONLY the statistics and complaints given:
   why_now: why this alert deserves attention now (harm, size, how sharp or recent the spike is),
-  focus: what the investigation should establish first, given the failure the keywords describe
+  focus: what the investigation should establish first about the failure owners describe
          (for example the model years, a similar past recall, or whether NHTSA is already investigating).
+Each alert comes with two of its most typical complaints. Name the failure the way those complaints describe
+it: the keywords and the NHTSA component label can be misleading, so when they disagree, trust the complaints.
 Do not invent numbers, recalls or investigations. Reply with JSON only:
 {"notes": [{"cluster_id": "...", "why_now": "...", "focus": "..."}]}"""
 
@@ -139,13 +141,27 @@ def _template_note(p: dict) -> dict:
             "focus": "Establish the affected model years, the severity, and any similar past recall."}
 
 
+TRIAGE_COMPLAINTS = 2       # typical complaints per alert shown to triage (about 250 more tokens each)
+
+
+def _typical_complaints(cluster_id: str) -> list[str]:
+    """The alert's most typical complaints, shortened: they show triage what owners actually report."""
+    try:
+        df = q.cluster_complaints(cluster_id, k=TRIAGE_COMPLAINTS, harmful_extra=0)
+    except Exception as e:                       # triage still works from the statistics alone
+        log.warning("could not read typical complaints for %s: %s", cluster_id, e)
+        return []
+    return [" ".join(str(t).split())[:240] for t in df.get("narrative", [])]
+
+
 def triage(state: SupervisorState) -> SupervisorState:
     picks = state["picks"]
     if not picks or state.get("dry_run"):
         return {"notes": {}, "trace": _trace(state, "triage: nothing to brief"),
                 "_log": {"agent": "triage", "tool": "none", "summary": "nothing to brief", "status": "ok"}}
-    rows = [{k: p[k] for k in ("cluster_id", "vehicle", "component", "complaints", "harm", "priority",
-                               "last_spike", "keywords")} for p in picks]
+    rows = [{**{k: p[k] for k in ("cluster_id", "vehicle", "component", "complaints", "harm", "priority",
+                                  "last_spike", "keywords")},
+             "typical_complaints": _typical_complaints(p["cluster_id"])} for p in picks]
     try:
         out = llm.chat_json(TRIAGE_SYSTEM, json.dumps(rows, default=str), temperature=0.2, role="plan")
         got = {n.get("cluster_id"): n for n in out.get("notes", []) if isinstance(n, dict)}

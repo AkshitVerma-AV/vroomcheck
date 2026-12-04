@@ -151,8 +151,12 @@ Cite a recall, bulletin or investigation only if it is about the same failure as
 similar failure mode); leave out records about other parts, symptoms or vehicles.
 State dates and statuses exactly as the evidence gives them: call an investigation open or active only
 if its status is "open"; for a closed one say when it closed and whether it led to a recall.
+Name the failure the way the complaints describe it, in the title, the summary and the claims. The NHTSA
+component label is only how owners filed their complaints, and it can be wrong (sudden acceleration filed under
+"Forward Collision Avoidance"): keep it out of the title unless it matches what owners describe, and if it
+differs, mention it once as "filed under <label>".
 Return JSON with keys:
-  title (string, <= 12 words),
+  title (string, <= 12 words: the vehicle and the failure owners describe, not the NHTSA component label),
   risk_level ("HIGH" | "MEDIUM" | "LOW"),
   summary (2-3 sentences, no citations needed),
   claims (list of {"text": string, "citations": [ids]}; 4-7 claims covering: the failure mode,

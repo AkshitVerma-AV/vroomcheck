@@ -422,8 +422,12 @@ If a recall on THIS vehicle covers the same failure, say so plainly in the summa
 and model years), and make the recommended action about that recall: whether its remedy covers these
 complaints and model years, and whether repaired vehicles still fail. If F-VEHICLE-RECALLS says no recall on
 this vehicle matches, you may state that no recall covers the failure yet, citing it.
+Name the failure the way the complaints describe it, in the title, the summary and the claims. The NHTSA
+component label is only how owners filed their complaints, and it can be wrong (sudden acceleration filed under
+"Forward Collision Avoidance"): keep it out of the title unless it matches what owners describe, and if it
+differs, mention it once as "filed under <label>".
 Return JSON with keys:
-  title (string, <= 12 words),
+  title (string, <= 12 words: the vehicle and the failure owners describe, not the NHTSA component label),
   risk_level ("HIGH" | "MEDIUM" | "LOW"),
   summary (2-3 sentences),
   component (the failing part, in plain words),
