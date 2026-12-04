@@ -428,6 +428,7 @@ def review_queue(limit: int = 30) -> pd.DataFrame:
                    array_size(brief:rejected_claims) as rejected, brief:generated_by::string as generated_by,
                    brief:requested_by::string as requested_by, brief:guidance::string as guidance
             from ml.brief_runs b left join rev on rev.run_id = b.run_id
+            where coalesce(b.brief:requested_by::string, '') not like 'evaluation%'   -- test runs, not for review
             qualify row_number() over (partition by b.cluster_id order by b.saved_at desc) = 1
             order by b.saved_at desc limit {int(limit)}""").df()
 

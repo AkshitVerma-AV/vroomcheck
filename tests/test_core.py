@@ -282,3 +282,11 @@ def test_missing_relevance_answer_does_not_reject_a_supported_claim(monkeypatch)
     v, _ = _verify_with(monkeypatch, [{"index": 0, "verdict": "supported", "reason": "ok"}],
                         [{"text": "Door handles snap.", "citations": ["C-1"]}], ev)
     assert v["claims"][0]["verdict"] == "verified" and v["off_topic"] == 0
+
+
+def test_verifier_sees_complaint_mileage_and_harm():
+    rec = graph._verifier_record({"type": "complaint", "text": "fuel pressure warning then fire",
+                                  "vehicle": "2017 FORD F-250 SD", "miles": 65000, "injured": 1, "fire": True,
+                                  "similarity": 0.56, "cluster_id": None})
+    assert rec["miles"] == 65000 and rec["injured"] == 1 and rec["fire"] is True
+    assert "similarity" not in rec and "cluster_id" not in rec

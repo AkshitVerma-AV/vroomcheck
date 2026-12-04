@@ -91,6 +91,12 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("VC_OPENAI_MODEL", "gpt-6.2-sol")
 # verify too: in testing the free gpt-oss-20b passed an off-topic citation that gpt-6.2-sol rejected
 OPENAI_ROLES = [r.strip() for r in os.getenv("VC_OPENAI_ROLES", "plan,draft,verify").split(",") if r.strip()]
+# $ per 1M tokens (input, output), for cost reporting; free Groq and Gemini models cost nothing
+MODEL_PRICES = {"gpt-6.2-astra": (8.0, 40.0), "gpt-6.2-sol": (2.0, 10.0), "gpt-6.1-terra": (1.0, 5.0),
+                "gpt-6-luna": (0.10, 0.50)}
+# Evaluation: a stronger model than the verifier re-checks published claims, so the verifier is not marking
+# its own work
+EVAL_JUDGE_MODEL = os.getenv("VC_EVAL_JUDGE_MODEL", "gpt-6.2-astra")
 
 # ---------------------------------------------------------------- snowflake (dbt target + raw loader)
 # Key-pair login when SNOWFLAKE_PRIVATE_KEY_PATH is set, otherwise password.

@@ -230,7 +230,7 @@ def test_guardrail_keeps_a_planner_from_stopping_before_the_basic_checks(world, 
     script_llm(monkeypatch, [{"action": "finish", "reason": "all open questions addressed"}] * 4)
     brief = inv.investigate("TOYOTA__TACOMA__001")
     tools_run = [s["tool"] for s in brief["investigation"]]
-    assert tools_run[:3] == ["affected_model_years", "harm_counts", "similar_recalls"]   # guardrail, in order
+    assert tools_run[:3] == ["affected_model_years", "harm_counts", "vehicle_recalls"]   # guardrail, in order
     guarded = [s for s in world if s.get("status") == "guardrail"]
     assert len(guarded) == 3 and "all open questions addressed" in guarded[0]["output_summary"]
     assert tools_run[3:] == []          # minimum reached: the planner's next finish is accepted
@@ -239,11 +239,12 @@ def test_guardrail_keeps_a_planner_from_stopping_before_the_basic_checks(world, 
 def test_bulletins_and_investigations_are_separate_checks(world, monkeypatch):
     """Both are checked: with one shared question the planner always picked bulletins and never saw
     NHTSA investigations (it missed RQ24012 'Loss of Motive Power' on the Jeep Wrangler 4xe)."""
-    monkeypatch.setattr(config, "INVESTIGATOR_MIN_TOOL_CALLS", 5)
-    script_llm(monkeypatch, [{"action": "finish", "reason": "enough"}] * 6)
+    monkeypatch.setattr(config, "INVESTIGATOR_MIN_TOOL_CALLS", 6)
+    script_llm(monkeypatch, [{"action": "finish", "reason": "enough"}] * 7)
     brief = inv.investigate("TOYOTA__TACOMA__001")
     assert [s["tool"] for s in brief["investigation"]] == [
-        "affected_model_years", "harm_counts", "similar_recalls", "related_tsbs", "related_investigations"]
+        "affected_model_years", "harm_counts", "vehicle_recalls", "similar_recalls", "related_tsbs",
+        "related_investigations"]
 
 
 @pytest.mark.parametrize("text,unsafe", [
@@ -273,3 +274,16 @@ def test_investigator_brief_replaces_an_unsafe_action(world, monkeypatch):
     brief = inv.investigate("TOYOTA__TACOMA__001")
     assert "disable" not in brief["recommended_action"] and "preliminary evaluation" in brief["recommended_action"]
     assert "disable" in brief["recommended_action_replaced"]
+
+
+def test_no_matching_vehicle_recall_becomes_a_citable_finding(world, monkeypatch):
+    """When no recall on the vehicle matches, "no recall covers it yet" is evidence the writer can cite."""
+    from vroomcheck.agents import tools
+    note = "none of the 24 recalls for 2015-2026 TOYOTA TACOMA closely matches this failure: no recall covers it yet"
+    monkeypatch.setattr(tools, "call_tool", lambda name, args: {"recalls": [], "note": note}
+                        if name == "vehicle_recalls" else FAKE_RESULTS.get(name, {"error": "tool failed"}))
+    script_llm(monkeypatch, [call("vehicle_recalls", make="TOYOTA", model="TACOMA", year_from=2015, year_to=2026,
+                                  query="door handle breaks")])
+    brief = inv.investigate("TOYOTA__TACOMA__001")
+    assert "no recall covers it yet" in brief["evidence"]["F-VEHICLE-RECALLS"]["text"]
+    assert brief["findings"]["vehicle_recalls"]["note"] == note

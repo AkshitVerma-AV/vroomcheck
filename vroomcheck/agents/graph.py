@@ -255,7 +255,10 @@ def _judge(v: dict | None) -> tuple[str, str, bool]:
 
 
 _VERIFIER_FIELDS = ("type", "text", "subject", "date", "opened", "closed", "status", "recall", "led_to_recall",
-                    "makes", "model_year", "component", "consequence")
+                    "makes", "model_year", "component", "consequence",
+                    # complaint facts kept outside the narrative (the evaluation found a correct "65,000 miles"
+                    # claim rejected because the verifier saw only the text)
+                    "vehicle", "received", "miles", "crash", "fire", "injured", "deaths")
 
 
 def _verifier_record(e: dict) -> dict:
