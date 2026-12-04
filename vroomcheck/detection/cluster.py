@@ -19,7 +19,7 @@ from sklearn.decomposition import PCA
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, CountVectorizer
 
 from vroomcheck import config
-from vroomcheck.db import connect
+from vroomcheck.db import connect, table_exists
 from vroomcheck.detection.text import LABEL_STOPWORDS, clean_narrative
 
 log = logging.getLogger(__name__)
@@ -105,6 +105,78 @@ def cluster_vehicle_line(con, make: str, model: str) -> tuple[pd.DataFrame, pd.D
     return pd.DataFrame(rows), pd.DataFrame(members)
 
 
+def _line(cluster_id: str) -> str:
+    return cluster_id.rsplit("__", 1)[0]
+
+
+def _number(cluster_id: str) -> int:
+    tail = cluster_id.rsplit("__", 1)[-1]
+    return int(tail) if tail.isdigit() else -1
+
+
+def stable_ids(new_members: pd.DataFrame, old_members: pd.DataFrame, reserved: set[str] | None = None,
+               min_share: float = 0.5) -> dict[str, str]:
+    """Map each new cluster ID to the ID it should keep, so re-clustering doesn't renumber alerts.
+
+    HDBSCAN numbers its clusters afresh on every run, so new complaints can shift the numbers and an ID
+    like FORD__EXPLORER__015 would then name a different failure, orphaning its briefs and reviews.
+    A new cluster takes the ID of the previous cluster it shares the most complaints with, when they
+    share at least `min_share` of the smaller one (pairs are taken largest overlap first, one to one, so
+    when a cluster splits the bigger part keeps the ID). Any other new cluster gets a number never used
+    before for its vehicle line: above every previous ID and every ID in `reserved` (e.g. IDs that have
+    briefs), so a retired ID is never reused for a different failure.
+    """
+    reserved = set(reserved or ())
+    new_ids = sorted(new_members.cluster_id.unique())
+    if old_members is None or old_members.empty:
+        old_members = pd.DataFrame(columns=["odino", "cluster_id"])
+    old = old_members[["odino", "cluster_id"]].astype({"odino": str})
+    new_members = new_members[["odino", "cluster_id"]].astype({"odino": str})
+    new_size = new_members.groupby("cluster_id").size()
+    old_size = old.groupby("cluster_id").size()
+    overlap = (new_members
+               .merge(old, on="odino", suffixes=("_new", "_old"))
+               .groupby(["cluster_id_new", "cluster_id_old"]).size()
+               .sort_values(ascending=False))
+    mapping: dict[str, str] = {}
+    taken: set[str] = set()
+    for (nid, oid), n in overlap.items():
+        if nid in mapping or oid in taken or _line(nid) != _line(oid):
+            continue
+        if n >= min_share * min(new_size[nid], old_size[oid]):
+            mapping[nid] = oid
+            taken.add(oid)
+    # every other new cluster: the next number never used for its vehicle line
+    highest: dict[str, int] = {}
+    for cid in set(old.cluster_id) | reserved:
+        highest[_line(cid)] = max(highest.get(_line(cid), -1), _number(cid))
+    for nid in new_ids:
+        if nid not in mapping:
+            line = _line(nid)
+            highest[line] = highest.get(line, -1) + 1
+            mapping[nid] = f"{line}__{highest[line]:03d}"
+    return mapping
+
+
+def _keep_ids(con, clusters: pd.DataFrame, members: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Rename this run's clusters with stable_ids, against the clusters saved by the previous run."""
+    if not table_exists(con, "ml", "cluster_members"):
+        return clusters, members
+    old = con.execute("select odino, cluster_id from ml.cluster_members").df()
+    old.columns = [c.lower() for c in old.columns]
+    reserved: set[str] = set()
+    for table in ("brief_runs", "briefs"):
+        if table_exists(con, "ml", table):
+            reserved |= {r[0] for r in con.execute(f"select distinct cluster_id from ml.{table}").fetchall()}
+    mapping = stable_ids(members, old, reserved)
+    previous = set(old.cluster_id)
+    kept = sum(1 for v in mapping.values() if v in previous)
+    log.info("cluster IDs: %d kept from the previous run, %d new, %d previous clusters retired",
+             kept, len(mapping) - kept, len(previous) - kept)
+    return (clusters.assign(cluster_id=clusters.cluster_id.map(mapping)),
+            members.assign(cluster_id=members.cluster_id.map(mapping)))
+
+
 def save_clusters(con, clusters: pd.DataFrame, members: pd.DataFrame) -> None:
     """Write ml.clusters (centroid as VECTOR) and ml.cluster_members."""
     con.write_df(clusters.drop(columns=["built_at"], errors="ignore"), "ml._clusters_stage")
@@ -138,6 +210,7 @@ def run_clustering() -> int:
                  i, len(groups), make, model, n, len(c), 100 * len(m) / n)
     clusters = pd.concat(all_c, ignore_index=True)
     members = pd.concat(all_m, ignore_index=True)
+    clusters, members = _keep_ids(con, clusters, members)
     save_clusters(con, clusters, members)
     con.close()
     log.info("built %d clusters covering %d complaints", len(clusters), len(members))

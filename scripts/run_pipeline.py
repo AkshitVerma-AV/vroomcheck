@@ -1,5 +1,5 @@
-"""Run the full Vroomcheck pipeline locally, in the same task order as the
-Airflow DAG (airflow/dags/vroomcheck_dag.py).
+"""Run the full Vroomcheck pipeline locally. The Airflow DAG (airflow/dags/vroomcheck_dag.py) runs
+these same steps, one task each, in this order.
 
     python scripts/run_pipeline.py                 # everything
     python scripts/run_pipeline.py --from embed    # resume from a step
@@ -37,19 +37,18 @@ def step_download():
 
 def step_load():
     if config.BACKEND == "snowflake":
-        # PUT + COPY INTO RAW; a full load ends with the 19-check gate on Snowflake RAW
+        # PUT + COPY INTO RAW; the 19-check gate runs as its own step (dq) right after
         from vroomcheck.ingestion.load_raw_snowflake import load_all
+        load_all(run_gate=False)
     else:
         from vroomcheck.ingestion.load_raw import load_all
-    load_all()
+        load_all()
 
 
 def step_dq():
-    if config.BACKEND == "snowflake":
-        log.info("the quality gate already ran at the end of the Snowflake load")
-        return
+    """The 19-check data-quality gate: raises, and so stops the pipeline, if a critical check fails."""
     from vroomcheck.ingestion.quality_checks import run_checks
-    run_checks()
+    run_checks(True, "snowflake" if config.BACKEND == "snowflake" else "duckdb")
 
 
 def step_dbt():
@@ -101,15 +100,21 @@ def step_backtest():
     run_backtest()
 
 
-def step_briefs():
-    from vroomcheck.agents.graph import generate_top_briefs
-    generate_top_briefs(5)
+def step_supervise():
+    """The Supervisor ranks the alerts and investigates the top ones; the briefs wait in the Review queue.
+    It skips alerts with a recent brief and stops at the daily cap, so a re-run the same day is cheap."""
+    from vroomcheck.agents.supervisor import supervise
+    report = supervise()
+    log.info("supervisor run %s: picked %s%s", report["run_id"], [p["cluster_id"] for p in report["picks"]] or "nothing",
+             f" ({report['cap_note']})" if report.get("cap_note") else "")
+    for r in report.get("results", []):
+        log.info("  %s: %s", r.get("cluster_id"), r.get("status"))
 
 
 STEPS = [("download", step_download), ("load", step_load), ("dq", step_dq), ("dbt", step_dbt),
          ("indicator", step_indicator), ("embed", step_embed), ("cluster", step_cluster),
          ("pinecone", step_pinecone), ("model_years", step_model_years), ("detect", step_detect),
-         ("backtest", step_backtest), ("briefs", step_briefs)]
+         ("backtest", step_backtest), ("supervise", step_supervise)]
 
 
 def main():
