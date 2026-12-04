@@ -89,6 +89,7 @@ CSS = """
 .vc .claim small{display:block;opacity:.75;margin-top:3px}
 .vc .ev{padding:10px 0 4px;border-top:1px solid var(--line);font-size:.92rem}
 [class*="st-key-v2top"] div[data-testid="stHorizontalBlock"]{align-items:flex-start}
+.st-key-nav [data-testid="stButtonGroup"] > div{flex-wrap:wrap;row-gap:6px}   /* tabs wrap instead of hiding in narrow windows */
 div[data-testid="stHorizontalBlock"]{align-items:center}
 @media(max-width:800px){.vc .steps,.vc .kv{grid-template-columns:1fr 1fr}}
 </style>
@@ -277,7 +278,7 @@ def chart(fig, key=None, target=None):
     fig.update_yaxes(fixedrange=True)
     cfg = {"displayModeBar": True, "scrollZoom": True, "displaylogo": False, "doubleClick": "reset+autosize",
            "modeBarButtons": [["pan2d", "zoomIn2d", "zoomOut2d", "resetScale2d"]]}
-    (target or st).plotly_chart(fig, use_container_width=True, config=cfg, key=key)
+    (target or st).plotly_chart(fig, width="stretch", config=cfg, key=key)
 
 
 def ring(pct: float, height=190):
@@ -321,7 +322,7 @@ def page_home():
     for col, (t_, d_, b_, pg) in zip(st.columns(4), cases):
         with col.container(border=True):
             H(f'<b>{t_}</b><p class="sub" style="font-size:.88rem;margin:4px 0 8px">{d_}</p>')
-            st.button(b_, key="case" + pg, on_click=go_to, args=(pg,), use_container_width=True)
+            st.button(b_, key="case" + pg, on_click=go_to, args=(pg,), width="stretch")
     H('<div class="eyebrow" style="margin-top:28px">Needs attention</div><h2 style="margin-top:4px">Highest-priority emerging patterns</h2>'
       '<p class="sub">Ranked by recent growth and harm. Open any one for the full story.</p>')
     with st.container(border=True):
@@ -329,11 +330,11 @@ def page_home():
             c1, c2, c3, c4 = st.columns([5, 2, 2, 1.3])
             kw = ", ".join(a["keywords"].split(",")[:3])
             c1.markdown(f"**{vlabel(a['make'], a['model'])}**  \n<span style='opacity:.65;font-size:.88rem'>{nice(a['top_component'])} · {esc(kw)}</span>", unsafe_allow_html=True)
-            c2.plotly_chart(spark_fig(a["spark"]), use_container_width=True, config={"displayModeBar": False}, key="sp" + a["cluster_id"])
+            c2.plotly_chart(spark_fig(a["spark"]), width="stretch", config={"displayModeBar": False}, key="sp" + a["cluster_id"])
             harm = (f'<span class="vc"><span class="pill red">{a["n_crash"]} crash · {a["n_fire"]} fire</span></span>'
                     if a["n_crash"] or a["n_fire"] or a["n_injured"] else '<span class="vc"><span class="pill gray">No harm reported</span></span>')
             c3.markdown(f"{harm}  \n<span style='opacity:.65;font-size:.85rem'>{a['size']} complaints</span>", unsafe_allow_html=True)
-            c4.button("Open", key="o" + a["cluster_id"], on_click=go_to, args=("vehicle", a["make"], a["model"]), use_container_width=True)
+            c4.button("Open", key="o" + a["cluster_id"], on_click=go_to, args=("vehicle", a["make"], a["model"]), width="stretch")
     H(f"""<h2>It would have caught {nf(bt['flagged_early'])} past recalls early</h2>
     <p class="sub">Back-tested on real recalls since 2017, including where it falls short.</p>""")
     st.button("See the proof", on_click=go_to, args=("proof",))
@@ -363,7 +364,7 @@ def page_vehicles():
         "Complaints": v.complaints.astype(int), "Crashes": v.crashes.astype(int), "Fires": v.fires.astype(int),
         "Recalls": v.recalls.astype(int)})
     st.caption(f"{len(view):,} vehicles. Select a row to open it.")
-    ev = st.dataframe(view, hide_index=True, use_container_width=True, height=560, on_select="rerun", selection_mode="single-row",
+    ev = st.dataframe(view, hide_index=True, width="stretch", height=560, on_select="rerun", selection_mode="single-row",
                       column_config={"Complaints": st.column_config.ProgressColumn(format="%d", min_value=0, max_value=int(max(1, view.Complaints.max())))})
     if ev.selection.rows:
         r = v.iloc[ev.selection.rows[0]]
@@ -543,7 +544,7 @@ def page_proof():
     with c1:
         with st.container(border=True):
             a, b = st.columns([1, 1.2])
-            a.plotly_chart(ring(r["pct_flagged_of_detectable"]), use_container_width=True, config={"displayModeBar": False})
+            a.plotly_chart(ring(r["pct_flagged_of_detectable"]), width="stretch", config={"displayModeBar": False})
             b.markdown(f"<div class='vc'><div class='eyebrow'>Caught early</div><div class='stat'><div class='v'>{nf(r['flagged_early'])} of {nf(r['recalls_detectable'])}</div>"
                        f"<div class='l'>detectable recalls flagged before the recall date</div></div><p class='sub' style='margin-top:10px;font-size:.85rem'>{names[mode][1]}</p></div>", unsafe_allow_html=True)
     with c2:
@@ -606,7 +607,7 @@ def page_vin():
     with st.form("vinform", border=False):
         c1, c2 = st.columns([4, 1])
         vin = c1.text_input("VIN", value=st.session_state.get("vin", ""), placeholder="e.g. 5YJ3E1EA7KF000000", label_visibility="collapsed", max_chars=17)
-        submitted = c2.form_submit_button("Check VIN", type="primary", use_container_width=True)
+        submitted = c2.form_submit_button("Check VIN", type="primary", width="stretch")
     if submitted:
         st.session_state.vin = vin.strip().upper()
     vin = st.session_state.get("vin", "")
@@ -693,7 +694,7 @@ def page_search():
         mk = c1.text_input("Make", placeholder="Make (optional)", label_visibility="collapsed")
         md = c2.text_input("Model", placeholder="Model (optional)", label_visibility="collapsed")
         k = c3.selectbox("Results", [10, 20, 30], label_visibility="collapsed")
-        submitted = c4.form_submit_button("Search", type="primary", use_container_width=True)
+        submitted = c4.form_submit_button("Search", type="primary", width="stretch")
     if submitted:
         st.session_state.sq = text
         st.session_state.sparams = (text, mk.strip() or None, md.strip() or None, k)
@@ -711,7 +712,7 @@ def page_search():
     for col, ((mk_, md_), n) in zip(cols, top.items()):
         with col:
             H(f'<div class="card stat"><div class="v">{n}</div><div class="l">{esc(vlabel(mk_, md_))}</div></div>')
-            st.button("Open", key=f"sv{mk_}{md_}", on_click=go_to, args=("vehicle", mk_, md_), use_container_width=True)
+            st.button("Open", key=f"sv{mk_}{md_}", on_click=go_to, args=("vehicle", mk_, md_), width="stretch")
     H('<h2>Matching complaints</h2>')
     for t in res.itertuples():
         H(f"""<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -1294,7 +1295,7 @@ def nav_changed():
 cur = st.session_state.page if st.session_state.page in nav.values() else ("vehicles" if st.session_state.page == "vehicle" else "home")
 st.session_state["nav"] = next(k for k, v in nav.items() if v == cur)
 b2.segmented_control("Navigate", list(nav), key="nav", on_change=nav_changed, label_visibility="collapsed")
-b3.selectbox("Search", choices, index=None, placeholder="Search any vehicle, e.g. Ford F-150", format_func=lambda x: vlabel(*x),
+b3.selectbox("Search", choices, index=None, placeholder="Find a vehicle, e.g. F-150", format_func=lambda x: vlabel(*x),
              key="vsearch", on_change=search_changed, label_visibility="collapsed")
 st.divider()
 

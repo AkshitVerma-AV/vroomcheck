@@ -35,7 +35,8 @@ from langgraph.graph import END, StateGraph
 
 from vroomcheck import config
 from vroomcheck.agents import llm, runlog, tools
-from vroomcheck.agents.graph import MAX_REJECT_RATE, _template_draft, final_summary, safe_action, verifier_agent
+from vroomcheck.agents.graph import (MAX_REJECT_RATE, _template_draft, final_summary, safe_action, tidy_title,
+                                    verifier_agent)
 from vroomcheck.services import queries as q
 
 log = logging.getLogger(__name__)
@@ -433,8 +434,11 @@ Return JSON with keys:
           mileage, the safety consequence, and any similar recall, bulletin or investigation found),
   recommended_action (string: the next step for a safety regulator or the manufacturer's safety team,
           e.g. open a preliminary evaluation, request field reports and warranty data from the manufacturer,
-          check whether an existing recall remedy covers it, or keep monitoring for crashes. Never tell owners
-          to disable, switch off or bypass a safety system, and never give mechanical or driving advice)."""
+          check whether an existing recall on THIS vehicle covers it, or keep monitoring for crashes. A recall
+          from another manufacturer or on another vehicle is a precedent, never a remedy: only a recall on this
+          same vehicle can cover these complaints. Don't order a recall, suspend sales or tell owners to stop
+          driving; those are decisions for the regulator after an investigation. Never tell owners to disable,
+          switch off or bypass a safety system, and never give mechanical or driving advice)."""
 
 
 def write(state: InvestigationState) -> InvestigationState:
@@ -512,7 +516,7 @@ def publish(state: InvestigationState) -> InvestigationState:
     brief = {
         "run_id": state["run_id"], "agent": "investigator", "cluster_id": state["cluster_id"],
         "vehicle": f"{a['min_model_year']}-{a['max_model_year']} {a['make']} {a['model']}", "status": a["status"],
-        "title": d.get("title"), "risk_level": d.get("risk_level"), "summary": summary,
+        "title": tidy_title(d.get("title")), "risk_level": d.get("risk_level"), "summary": summary,
         "summary_replaced": summary_replaced,
         "component": d.get("component"), "affected_model_years": d.get("affected_model_years"),
         "severity": d.get("severity"),
