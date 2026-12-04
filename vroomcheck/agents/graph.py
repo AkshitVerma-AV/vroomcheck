@@ -151,16 +151,23 @@ Cite a recall, bulletin or investigation only if it is about the same failure as
 similar failure mode); leave out records about other parts, symptoms or vehicles.
 State dates and statuses exactly as the evidence gives them: call an investigation open or active only
 if its status is "open"; for a closed one say when it closed and whether it led to a recall.
+Name the failure the way the complaints describe it, in the title, the summary and the claims. The NHTSA
+component label is only how owners filed their complaints, and it can be wrong (sudden acceleration filed under
+"Forward Collision Avoidance"): keep it out of the title unless it matches what owners describe, and if it
+differs, mention it once as "filed under <label>".
 Return JSON with keys:
-  title (string, <= 12 words),
+  title (string, <= 12 words: the vehicle and the failure owners describe, not the NHTSA component label),
   risk_level ("HIGH" | "MEDIUM" | "LOW"),
   summary (2-3 sentences, no citations needed),
   claims (list of {"text": string, "citations": [ids]}; 4-7 claims covering: the failure mode,
           conditions / mileage, safety consequence, any similar past recall, any related bulletin or investigation),
   recommended_action (string: the next step for a safety regulator or the manufacturer's safety team,
           e.g. open a preliminary evaluation, request field reports and warranty data from the manufacturer,
-          check whether an existing recall remedy covers it, or keep monitoring for crashes. Never tell owners
-          to disable, switch off or bypass a safety system, and never give mechanical or driving advice)."""
+          check whether an existing recall on THIS vehicle covers it, or keep monitoring for crashes. A recall
+          from another manufacturer or on another vehicle is a precedent, never a remedy: only a recall on this
+          same vehicle can cover these complaints. Don't order a recall, suspend sales or tell owners to stop
+          driving; those are decisions for the regulator after an investigation. Never tell owners to disable,
+          switch off or bypass a safety system, and never give mechanical or driving advice)."""
 
 
 def _template_draft(c: dict, ev: dict) -> dict:
@@ -258,7 +265,10 @@ _VERIFIER_FIELDS = ("type", "text", "subject", "date", "opened", "closed", "stat
                     "makes", "model_year", "component", "consequence",
                     # complaint facts kept outside the narrative (the evaluation found a correct "65,000 miles"
                     # claim rejected because the verifier saw only the text)
-                    "vehicle", "received", "miles", "crash", "fire", "injured", "deaths")
+                    "vehicle", "received", "miles", "crash", "fire", "injured", "deaths",
+                    # a recall's covered model years and size (the evaluation found correct claims about the right
+                    # recall rejected as "does not list covered model years": the field was never shown)
+                    "model_years", "models", "vehicles_affected")
 
 
 def _verifier_record(e: dict) -> dict:
@@ -278,7 +288,7 @@ def _verifier_record(e: dict) -> dict:
 _UNSAFE_ACTION = re.compile(r"\b(disable|disabling|deactivate|deactivating|switch(ing)?\s+off|turn(ing)?\s+off|"
                             r"bypass(ing)?)\b", re.I)
 SAFE_ACTION = ("Open a preliminary evaluation: review the cited complaints, request field reports and warranty data "
-               "from the manufacturer, and check whether an existing recall remedy covers this failure.")
+               "from the manufacturer, and check whether an existing recall on this vehicle covers this failure.")
 
 
 def safe_action(text: str | None) -> tuple[str, str | None]:
@@ -290,6 +300,36 @@ def safe_action(text: str | None) -> tuple[str, str | None]:
     if m:
         return SAFE_ACTION, f"replaced: the draft advised '{m.group(0)}' a safety system or part"
     return text, None
+
+
+# Titles come back from the model in mixed styles; in testing one was all capitals ("WRANGLER 4XE POWERTRAIN
+# ISSUE"). An all-capitals title is rewritten in title case, keeping vehicle names and acronyms as they are written.
+_TITLE_KEEP = {"ID.4", "ID.BUZZ", "SD", "HD", "MDX", "RDX", "TLX", "AWD", "FWD", "RWD", "4WD", "AEB", "ACC", "EV", "HEV",
+               "PHEV", "NHTSA", "ODI", "ABS", "ESC", "CVT", "SUV", "GMC", "BMW", "VW", "LED", "CR-V", "HR-V", "C-HR",
+               "RAV4", "BMS", "ADAS", "MY", "US", "USB", "TPMS", "DIC", "ECU", "PCM", "TCM", "BCM"}
+_TITLE_LOWER = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with", "vs"}
+
+
+def _title_word(word: str, first: bool) -> str:
+    core = word.strip("()[]:,;'\"")
+    if core.upper() in _TITLE_KEEP:
+        return word.replace(core, core.upper())
+    if any(ch.isdigit() for ch in core):                 # model codes: F-250, 4XE -> F-250, 4xe
+        return word.replace(core, core[0] + core[1:].lower() if core[0].isdigit() else core[:1] + core[1:])
+    if not first and core.lower() in _TITLE_LOWER:
+        return word.lower()
+    return "-".join(part[:1].upper() + part[1:].lower() for part in word.split("-"))
+
+
+def tidy_title(title: str | None) -> str | None:
+    """The title to publish: trimmed, without a closing full stop, and in title case if it came back in capitals."""
+    if not title:
+        return title
+    t = " ".join(str(title).split()).rstrip(".")
+    letters = [ch for ch in t if ch.isalpha()]
+    if letters and sum(ch.isupper() for ch in letters) / len(letters) > 0.8:
+        t = " ".join(_title_word(w, i == 0) for i, w in enumerate(t.split(" ")))
+    return t
 
 
 def final_summary(draft: dict, verification: dict) -> tuple[str | None, str | None]:
@@ -382,7 +422,7 @@ def publish(state: BriefState) -> BriefState:
         "cluster_id": state["cluster_id"],
         "vehicle": f"{c['min_model_year']}-{c['max_model_year']} {c['make']} {c['model']}",
         "status": c["status"],
-        "title": d.get("title"), "risk_level": d.get("risk_level"), "summary": summary,
+        "title": tidy_title(d.get("title")), "risk_level": d.get("risk_level"), "summary": summary,
         "summary_replaced": summary_replaced,
         "claims": [{"text": x["text"], "citations": x["citations"]} for x in verified],
         "rejected_claims": [{"text": x["text"], "reason": x["reason"]} for x in v["claims"] if x["verdict"] == "rejected"],

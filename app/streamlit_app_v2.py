@@ -89,6 +89,7 @@ CSS = """
 .vc .claim small{display:block;opacity:.75;margin-top:3px}
 .vc .ev{padding:10px 0 4px;border-top:1px solid var(--line);font-size:.92rem}
 [class*="st-key-v2top"] div[data-testid="stHorizontalBlock"]{align-items:flex-start}
+.st-key-nav [data-testid="stButtonGroup"] > div{flex-wrap:wrap;row-gap:6px}   /* tabs wrap instead of hiding in narrow windows */
 div[data-testid="stHorizontalBlock"]{align-items:center}
 @media(max-width:800px){.vc .steps,.vc .kv{grid-template-columns:1fr 1fr}}
 </style>
@@ -277,7 +278,7 @@ def chart(fig, key=None, target=None):
     fig.update_yaxes(fixedrange=True)
     cfg = {"displayModeBar": True, "scrollZoom": True, "displaylogo": False, "doubleClick": "reset+autosize",
            "modeBarButtons": [["pan2d", "zoomIn2d", "zoomOut2d", "resetScale2d"]]}
-    (target or st).plotly_chart(fig, use_container_width=True, config=cfg, key=key)
+    (target or st).plotly_chart(fig, width="stretch", config=cfg, key=key)
 
 
 def ring(pct: float, height=190):
@@ -321,7 +322,7 @@ def page_home():
     for col, (t_, d_, b_, pg) in zip(st.columns(4), cases):
         with col.container(border=True):
             H(f'<b>{t_}</b><p class="sub" style="font-size:.88rem;margin:4px 0 8px">{d_}</p>')
-            st.button(b_, key="case" + pg, on_click=go_to, args=(pg,), use_container_width=True)
+            st.button(b_, key="case" + pg, on_click=go_to, args=(pg,), width="stretch")
     H('<div class="eyebrow" style="margin-top:28px">Needs attention</div><h2 style="margin-top:4px">Highest-priority emerging patterns</h2>'
       '<p class="sub">Ranked by recent growth and harm. Open any one for the full story.</p>')
     with st.container(border=True):
@@ -329,11 +330,11 @@ def page_home():
             c1, c2, c3, c4 = st.columns([5, 2, 2, 1.3])
             kw = ", ".join(a["keywords"].split(",")[:3])
             c1.markdown(f"**{vlabel(a['make'], a['model'])}**  \n<span style='opacity:.65;font-size:.88rem'>{nice(a['top_component'])} · {esc(kw)}</span>", unsafe_allow_html=True)
-            c2.plotly_chart(spark_fig(a["spark"]), use_container_width=True, config={"displayModeBar": False}, key="sp" + a["cluster_id"])
+            c2.plotly_chart(spark_fig(a["spark"]), width="stretch", config={"displayModeBar": False}, key="sp" + a["cluster_id"])
             harm = (f'<span class="vc"><span class="pill red">{a["n_crash"]} crash · {a["n_fire"]} fire</span></span>'
                     if a["n_crash"] or a["n_fire"] or a["n_injured"] else '<span class="vc"><span class="pill gray">No harm reported</span></span>')
             c3.markdown(f"{harm}  \n<span style='opacity:.65;font-size:.85rem'>{a['size']} complaints</span>", unsafe_allow_html=True)
-            c4.button("Open", key="o" + a["cluster_id"], on_click=go_to, args=("vehicle", a["make"], a["model"]), use_container_width=True)
+            c4.button("Open", key="o" + a["cluster_id"], on_click=go_to, args=("vehicle", a["make"], a["model"]), width="stretch")
     H(f"""<h2>It would have caught {nf(bt['flagged_early'])} past recalls early</h2>
     <p class="sub">Back-tested on real recalls since 2017, including where it falls short.</p>""")
     st.button("See the proof", on_click=go_to, args=("proof",))
@@ -363,7 +364,7 @@ def page_vehicles():
         "Complaints": v.complaints.astype(int), "Crashes": v.crashes.astype(int), "Fires": v.fires.astype(int),
         "Recalls": v.recalls.astype(int)})
     st.caption(f"{len(view):,} vehicles. Select a row to open it.")
-    ev = st.dataframe(view, hide_index=True, use_container_width=True, height=560, on_select="rerun", selection_mode="single-row",
+    ev = st.dataframe(view, hide_index=True, width="stretch", height=560, on_select="rerun", selection_mode="single-row",
                       column_config={"Complaints": st.column_config.ProgressColumn(format="%d", min_value=0, max_value=int(max(1, view.Complaints.max())))})
     if ev.selection.rows:
         r = v.iloc[ev.selection.rows[0]]
@@ -543,7 +544,7 @@ def page_proof():
     with c1:
         with st.container(border=True):
             a, b = st.columns([1, 1.2])
-            a.plotly_chart(ring(r["pct_flagged_of_detectable"]), use_container_width=True, config={"displayModeBar": False})
+            a.plotly_chart(ring(r["pct_flagged_of_detectable"]), width="stretch", config={"displayModeBar": False})
             b.markdown(f"<div class='vc'><div class='eyebrow'>Caught early</div><div class='stat'><div class='v'>{nf(r['flagged_early'])} of {nf(r['recalls_detectable'])}</div>"
                        f"<div class='l'>detectable recalls flagged before the recall date</div></div><p class='sub' style='margin-top:10px;font-size:.85rem'>{names[mode][1]}</p></div>", unsafe_allow_html=True)
     with c2:
@@ -606,7 +607,7 @@ def page_vin():
     with st.form("vinform", border=False):
         c1, c2 = st.columns([4, 1])
         vin = c1.text_input("VIN", value=st.session_state.get("vin", ""), placeholder="e.g. 5YJ3E1EA7KF000000", label_visibility="collapsed", max_chars=17)
-        submitted = c2.form_submit_button("Check VIN", type="primary", use_container_width=True)
+        submitted = c2.form_submit_button("Check VIN", type="primary", width="stretch")
     if submitted:
         st.session_state.vin = vin.strip().upper()
     vin = st.session_state.get("vin", "")
@@ -693,7 +694,7 @@ def page_search():
         mk = c1.text_input("Make", placeholder="Make (optional)", label_visibility="collapsed")
         md = c2.text_input("Model", placeholder="Model (optional)", label_visibility="collapsed")
         k = c3.selectbox("Results", [10, 20, 30], label_visibility="collapsed")
-        submitted = c4.form_submit_button("Search", type="primary", use_container_width=True)
+        submitted = c4.form_submit_button("Search", type="primary", width="stretch")
     if submitted:
         st.session_state.sq = text
         st.session_state.sparams = (text, mk.strip() or None, md.strip() or None, k)
@@ -711,7 +712,7 @@ def page_search():
     for col, ((mk_, md_), n) in zip(cols, top.items()):
         with col:
             H(f'<div class="card stat"><div class="v">{n}</div><div class="l">{esc(vlabel(mk_, md_))}</div></div>')
-            st.button("Open", key=f"sv{mk_}{md_}", on_click=go_to, args=("vehicle", mk_, md_), use_container_width=True)
+            st.button("Open", key=f"sv{mk_}{md_}", on_click=go_to, args=("vehicle", mk_, md_), width="stretch")
     H('<h2>Matching complaints</h2>')
     for t in res.itertuples():
         H(f"""<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -1139,11 +1140,24 @@ def page_review():
             st.dataframe(hist, hide_index=True, width="stretch")
 
 
-def eval_chart(labels, before, after, before_name, after_name):
+ROUND_NAMES = {"before vehicle_recalls tool": "Before the vehicle_recalls tool",
+               "with vehicle_recalls tool (component as a ranking bonus)": "With the vehicle_recalls tool",
+               "10 candidates, 0.25 cut-off": "10 candidates, 0.25 cut-off"}
+
+
+def round_name(r: dict) -> str:
+    """A recall round's display name, from the label saved with it."""
+    label = str(r.get("label") or "earlier round")
+    return ROUND_NAMES.get(label, label[:1].upper() + label[1:])
+
+
+def eval_chart(labels, before, after, before_name, after_name, earlier=None):
     dark = getattr(getattr(st.context, "theme", None), "type", "dark") == "dark"
     cb, ca = EVAL_COLORS["dark" if dark else "light"]
+    grey = "#7d8590" if dark else "#a3abb5"
     fig = go.Figure()
-    for name, vals, colour in ((before_name, before, cb), (after_name, after, ca)):
+    series = [(n, v, grey) for n, v in (earlier or [])] + [(before_name, before, cb), (after_name, after, ca)]
+    for name, vals, colour in series:
         fig.add_bar(name=name, x=labels, y=[v * 100 for v in vals], marker_color=colour, marker_cornerradius=4,
                     text=[f"{v:.0%}" for v in vals], textposition="outside", cliponaxis=False,
                     hovertemplate="%{x}<br>" + name + ": %{y:.0f}%<extra></extra>")
@@ -1171,13 +1185,15 @@ def page_evaluation():
     catch = vc.get("OpenAI verifier") or next((v for k, v in vc.items() if k != "rows"), {})
     n = ra.get("sample", 0)
     found, found_before = round(ra.get("recall_found_rate", 0) * n), round(rb.get("recall_found_rate", 0) * n)
+    hist = ev.get("recalled_alerts_history", [])
+    was = f"was {found_before} of {n}" + (f", and {round(hist[0].get('recall_found_rate', 0) * n)} at first" if hist else "")
     Hs(f"""<h2 style="margin-top:6px">How good are the AI agents?</h2><p class="sub">Saved results from <code>scripts/evaluate_agents.py</code>
     ({esc(ev.get("generated_at", "")[:16].replace("T", " "))} UTC). This page reads a file: it makes no LLM calls and costs nothing to show.</p>
     <div class="grid" style="grid-template-columns:repeat(5,1fr)">
     <div class="card stat"><div class="v">{_pct(aj.get("supported_rate"))}</div><div class="l">published claims backed by their evidence (was {_pct(bj.get("supported_rate"))})</div></div>
     <div class="card stat"><div class="v">{_pct(aj.get("relevant_rate"))}</div><div class="l">cited records about the alert's failure (was {_pct(bj.get("relevant_rate"))})</div></div>
     <div class="card stat"><div class="v">{_pct(catch.get("catch_rate"))}</div><div class="l">planted mistakes the verifier rejected</div></div>
-    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later-recalled alerts where the agent found that recall (was {found_before} of {n})</div></div>
+    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later-recalled alerts where the agent found that recall ({was})</div></div>
     <div class="card stat"><div class="v">${sol.get("mean_cost", 0):.2f}</div><div class="l">per investigation on OpenAI, {sol.get("median_seconds", 0):.0f} s median</div></div></div>""")
 
     Hs(f"""<h2>1 · Are the published claims true and on-topic?</h2><p class="sub">An independent, stronger model ({esc(jc.get("judge_model"))}) re-read every
@@ -1209,24 +1225,22 @@ def page_evaluation():
     Hs(f"""<h2>3 · Does the Investigator find the recall that actually followed?</h2><p class="sub">{n} alerts that NHTSA later recalled were investigated
     <b>without telling the agent which recall</b>. Did it find and cite that recall, and name the model years it covers?</p>""")
     if rb:
-        eval_chart(["Actual recall found", "Actual recall cited in the brief"],
-                   [rb.get("recall_found_rate", 0), rb.get("recall_cited_rate", 0)], [ra.get("recall_found_rate", 0), ra.get("recall_cited_rate", 0)],
-                   "Before the vehicle_recalls tool", "With the vehicle_recalls tool")
+        rates = lambda r: [r.get("recall_found_rate", 0), r.get("recall_cited_rate", 0)]   # noqa: E731
+        eval_chart(["Actual recall found", "Actual recall cited in the brief"], rates(rb), rates(ra), round_name(rb), round_name(ra),
+                   earlier=[(round_name(h), rates(h)) for h in hist])
     before_cases = {c["cluster_id"]: c for c in rb.get("cases", [])}
     yes = lambda b: _pc("green", "yes") if b else _pc("gray", "no")   # noqa: E731
     rows = "".join(f'<tr><td>{esc(c["cluster_id"])}<br><small style="opacity:.6">{esc(c["title"])}</small></td><td>{esc(c["campno"])}</td>'
                    f'<td>{yes(before_cases.get(c["cluster_id"], {}).get("recall_found"))}</td><td>{yes(c["recall_found"])}</td><td>{yes(c["recall_cited"])}</td>'
                    f'<td>{esc(", ".join(map(str, c["recall_years"])))}</td><td>{esc(", ".join(map(str, c["investigator"]["years"])))}</td></tr>'
                    for c in ra.get("cases", []))
-    Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found before</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
+    Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found (previous round)</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
     rows = "".join(f'<tr class="{"me" if key == "investigator" else ""}"><td>{name}</td><td>{ra.get(key, {}).get("years_named", 0):.1f}</td>'
                    f'<td>{_pct(ra.get(key, {}).get("precision"))}</td><td>{_pct(ra.get(key, {}).get("recall"))}</td><td>{_pct(ra.get(key, {}).get("jaccard"))}</td></tr>'
                    for key, name in (("cluster_span", "Whole year span of the pattern"), ("binomial", "Statistical test (ESV26-289)"), ("investigator", "Investigator brief")))
     Hs(f"""<h3 style="margin:16px 0 6px;font-size:1rem">Model years named, against the years the recall covers</h3>
     <div class="card"><table class="cmp"><tr><th>Method</th><th>Years named</th><th>Of those named, right</th><th>Of the true years, found</th><th>Overlap</th></tr>{rows}</table></div>
-    <p class="sub" style="margin-top:10px">The Investigator names the statistical test's years, so it scores the same: far more precise than the whole span, but it misses
-    some years the recall covers. Of the recalls still not found, two describe an internal cause (connecting-rod bearings, piston oil rings) that owners report only as
-    stalling, which matching by meaning cannot link; the third ranked just outside the top five.</p>""")
+    <p class="sub" style="margin-top:10px">With 10 candidates and a 0.25 cut-off the Investigator found the actual recall for all 8 alerts. In three briefs the writer cited the right recall but the verifier rejected the claim: for the Ram 2500 and the Hyundai Tucson it was not shown which model years and models a recall covers (fixed since; re-checked, the Ram claim now passes, while the Tucson claim is still rejected for not citing the complaints that report stalling). For the Kia Soul the writer chose an older Kia recall for other model years. The Investigator names the statistical test's model years, so it scores the same as the test: far more precise than the whole span, but it misses some years the recall covers.</p>""")
 
     rows = "".join(f'<tr><td>{"Free (Groq gpt-oss, Gemini)" if k == "free" else "OpenAI gpt-6.2-sol"}</td><td>{v.get("investigations")}</td>'
                    f'<td>{v.get("median_seconds", 0):.0f} s</td><td>{v.get("median_tokens", 0):,}</td><td>${v.get("mean_cost", 0):.3f}</td>'
@@ -1294,7 +1308,7 @@ def nav_changed():
 cur = st.session_state.page if st.session_state.page in nav.values() else ("vehicles" if st.session_state.page == "vehicle" else "home")
 st.session_state["nav"] = next(k for k, v in nav.items() if v == cur)
 b2.segmented_control("Navigate", list(nav), key="nav", on_change=nav_changed, label_visibility="collapsed")
-b3.selectbox("Search", choices, index=None, placeholder="Search any vehicle, e.g. Ford F-150", format_func=lambda x: vlabel(*x),
+b3.selectbox("Search", choices, index=None, placeholder="Find a vehicle, e.g. F-150", format_func=lambda x: vlabel(*x),
              key="vsearch", on_change=search_changed, label_visibility="collapsed")
 st.divider()
 

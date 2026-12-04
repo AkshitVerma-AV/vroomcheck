@@ -35,7 +35,8 @@ from langgraph.graph import END, StateGraph
 
 from vroomcheck import config
 from vroomcheck.agents import llm, runlog, tools
-from vroomcheck.agents.graph import MAX_REJECT_RATE, _template_draft, final_summary, safe_action, verifier_agent
+from vroomcheck.agents.graph import (MAX_REJECT_RATE, _template_draft, final_summary, safe_action, tidy_title,
+                                    verifier_agent)
 from vroomcheck.services import queries as q
 
 log = logging.getLogger(__name__)
@@ -180,10 +181,13 @@ def _digest(name: str, result: dict) -> str:
             f"{c['id']} ({c['vehicle']}{', crash' if c.get('crash') else ''}{', fire' if c.get('fire') else ''}"
             f"{', injured' if c.get('injured') else ''}): {c['text'][:90]}" for c in rows[:4])
     if result.get("recalls") and name == "vehicle_recalls":
-        return f"{len(result['recalls'])} recalls on this vehicle: " + "; ".join(
+        # every candidate, with its consequence: the matching recall often ranks 4th-7th, and its consequence
+        # ("can cause an engine stall") is what matches the owners' symptoms, not its cause
+        return f"{len(result['recalls'])} recalls on this vehicle (best wording match first): " + "; ".join(
             f"{r['id']} ({r['date']}, MY{r['model_years'][0]}-{r['model_years'][-1]}"
-            f"{', similarity ' + str(r['similarity']) if 'similarity' in r else ''}): {r['defect'][:80]}"
-            for r in result["recalls"][:4])
+            f"{', similarity ' + str(r['similarity']) if 'similarity' in r else ''}): {r['defect'][:70]} "
+            f"Consequence: {(r.get('consequence') or '')[:60]}"
+            for r in result["recalls"])
     if result.get("recalls"):
         return f"{len(result['recalls'])} recalls: " + "; ".join(
             f"{r['id']} (similarity {r.get('similarity')}, {r['makes']}): {r['defect'][:80]}" for r in result["recalls"][:4])
@@ -255,7 +259,10 @@ You get the alert's statistics and its typical complaints, so you already know w
 Each turn you also get the QUESTIONS STILL OPEN for a thorough investigation, each with the tools that
 answer it. Work through them, most important first: model years, severity, this vehicle's own recalls,
 similar recalls from other makers, NHTSA investigations, service bulletins, the fleet trend. For
-vehicle_recalls, describe the failure the way the typical complaints do. Choose "finish" only when every open question is answered or no tool can
+vehicle_recalls, describe the failure the way the typical complaints do. Its candidates are ranked by wording,
+and owners describe symptoms ("stalls, loses power") while a recall often names the internal cause ("connecting
+rod bearings may wear"): read each candidate's consequence and model years, since a lower-ranked one may be the
+match. If an NHTSA investigation names a recall, check for it with vehicle_recalls. Choose "finish" only when every open question is answered or no tool can
 answer it (say which), or when the remaining calls cannot change the brief.
 Never repeat a call with the same arguments. Use the alert's make, model, model years and cluster_id in
 tool arguments, and describe the failure the way the typical complaints do. A "component" argument must be
@@ -417,12 +424,20 @@ Numbers must come from those records and cite them. Never cite anything else, an
 numbers or facts.
 Cite a recall, bulletin or investigation only if it is about the same failure as the alert (or a closely
 similar failure mode); leave records about other parts, symptoms or vehicles out of the brief.
+A recall on THIS vehicle covers the failure when its consequence matches what owners report and its model
+years overlap the complaints, even if it names an internal cause owners never mention (a recall for worn
+connecting rod bearings "can cause an engine stall" covers complaints that the engine stalls); it need not be
+the first candidate listed. Don't claim a recall covers the failure when its consequence describes something else.
 If a recall on THIS vehicle covers the same failure, say so plainly in the summary and a claim (with its date
 and model years), and make the recommended action about that recall: whether its remedy covers these
 complaints and model years, and whether repaired vehicles still fail. If F-VEHICLE-RECALLS says no recall on
 this vehicle matches, you may state that no recall covers the failure yet, citing it.
+Name the failure the way the complaints describe it, in the title, the summary and the claims. The NHTSA
+component label is only how owners filed their complaints, and it can be wrong (sudden acceleration filed under
+"Forward Collision Avoidance"): keep it out of the title unless it matches what owners describe, and if it
+differs, mention it once as "filed under <label>".
 Return JSON with keys:
-  title (string, <= 12 words),
+  title (string, <= 12 words: the vehicle and the failure owners describe, not the NHTSA component label),
   risk_level ("HIGH" | "MEDIUM" | "LOW"),
   summary (2-3 sentences),
   component (the failing part, in plain words),
@@ -433,8 +448,11 @@ Return JSON with keys:
           mileage, the safety consequence, and any similar recall, bulletin or investigation found),
   recommended_action (string: the next step for a safety regulator or the manufacturer's safety team,
           e.g. open a preliminary evaluation, request field reports and warranty data from the manufacturer,
-          check whether an existing recall remedy covers it, or keep monitoring for crashes. Never tell owners
-          to disable, switch off or bypass a safety system, and never give mechanical or driving advice)."""
+          check whether an existing recall on THIS vehicle covers it, or keep monitoring for crashes. A recall
+          from another manufacturer or on another vehicle is a precedent, never a remedy: only a recall on this
+          same vehicle can cover these complaints. Don't order a recall, suspend sales or tell owners to stop
+          driving; those are decisions for the regulator after an investigation. Never tell owners to disable,
+          switch off or bypass a safety system, and never give mechanical or driving advice)."""
 
 
 def write(state: InvestigationState) -> InvestigationState:
@@ -512,7 +530,7 @@ def publish(state: InvestigationState) -> InvestigationState:
     brief = {
         "run_id": state["run_id"], "agent": "investigator", "cluster_id": state["cluster_id"],
         "vehicle": f"{a['min_model_year']}-{a['max_model_year']} {a['make']} {a['model']}", "status": a["status"],
-        "title": d.get("title"), "risk_level": d.get("risk_level"), "summary": summary,
+        "title": tidy_title(d.get("title")), "risk_level": d.get("risk_level"), "summary": summary,
         "summary_replaced": summary_replaced,
         "component": d.get("component"), "affected_model_years": d.get("affected_model_years"),
         "severity": d.get("severity"),

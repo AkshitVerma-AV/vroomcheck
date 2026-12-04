@@ -163,3 +163,63 @@ def test_used_up_openai_credit_falls_straight_to_groq(with_openai, monkeypatch):
     monkeypatch.setitem(llm._CALLERS, "groq", lambda model, *a: {"ok": "groq"})
     assert llm.chat_json("s", "u", role="draft") == {"ok": "groq"}
     assert posts == ["gpt-6.2-sol"]                     # tried once, no waiting or retries
+
+
+def test_malformed_reply_is_retried_once_on_the_same_model(groq_only, monkeypatch):
+    calls = []
+
+    def fake(model, *a):
+        calls.append(model)
+        if len(calls) == 1:
+            raise llm._Malformed("json_validate_failed")
+        return {"ok": True}
+
+    monkeypatch.setitem(llm._CALLERS, "groq", fake)
+    assert llm.chat_json("s", "u", role="draft") == {"ok": True}
+    assert calls == ["openai/gpt-oss-120b", "openai/gpt-oss-120b"]
+
+
+def test_malformed_twice_moves_to_the_next_model(groq_only, monkeypatch):
+    calls = []
+
+    def fake(model, *a):
+        calls.append(model)
+        if model.endswith("120b"):
+            raise llm._Malformed("tool_use_failed")
+        return {"ok": True}
+
+    monkeypatch.setitem(llm._CALLERS, "groq", fake)
+    assert llm.chat_json("s", "u", role="draft") == {"ok": True}
+    assert calls == ["openai/gpt-oss-120b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+
+
+def test_text_that_is_not_json_counts_as_malformed():
+    assert llm._parse_json('Sure! {"a": 1}') == {"a": 1}
+    with pytest.raises(llm._Malformed):
+        llm._parse_json("I can't answer that in JSON")
+
+
+def test_groq_400_json_validate_failed_is_malformed(groq_only, monkeypatch):
+    import groq
+    import httpx
+
+    req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    resp = httpx.Response(400, request=req, json={"error": {"code": "json_validate_failed", "message": "bad json"}})
+    err = groq.BadRequestError("Error code: 400 - json_validate_failed", response=resp,
+                               body={"error": {"code": "json_validate_failed"}})
+
+    class FakeCompletions:
+        def create(self, **kw):
+            raise err
+
+    class FakeClient:
+        def __init__(self, **kw):
+            self.chat = type("C", (), {"completions": FakeCompletions()})()
+
+    monkeypatch.setattr(groq, "Groq", FakeClient)
+    with pytest.raises(llm._Malformed):
+        llm._call_groq("openai/gpt-oss-120b", "s", "u", 0.1)
+
+
+def test_gemini_gives_up_sooner():
+    assert config.GEMINI_TIMEOUT_SECONDS <= 60

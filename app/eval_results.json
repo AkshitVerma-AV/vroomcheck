@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-04T08:26:03+00:00",
+ "generated_at": "2026-12-04T19:32:38+00:00",
  "cost_speed": {
   "runs": [
    {
@@ -433,6 +433,162 @@
     "revisions": 1,
     "openai": true,
     "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T180919-5a20f9",
+    "started": "2026-12-04 10:09",
+    "tokens": 25300,
+    "seconds": 62.1,
+    "cost": 0.0668,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T181035-b63b8f",
+    "started": "2026-12-04 10:10",
+    "tokens": 28503,
+    "seconds": 58.2,
+    "cost": 0.0735,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T181147-858e99",
+    "started": "2026-12-04 10:11",
+    "tokens": 48686,
+    "seconds": 77.7,
+    "cost": 0.1237,
+    "tool_calls": 10,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T181321-7c2e5a",
+    "started": "2026-12-04 10:13",
+    "tokens": 31545,
+    "seconds": 53.7,
+    "cost": 0.0801,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T181428-776f29",
+    "started": "2026-12-04 10:14",
+    "tokens": 27096,
+    "seconds": 55.1,
+    "cost": 0.0714,
+    "tool_calls": 8,
+    "guardrail_steps": 0,
+    "revisions": 0,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T191920-8d5ee3",
+    "started": "2026-12-04 11:19",
+    "tokens": 61744,
+    "seconds": 93.9,
+    "cost": 0.1529,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T192109-bd6d52",
+    "started": "2026-12-04 11:21",
+    "tokens": 58559,
+    "seconds": 86.8,
+    "cost": 0.1486,
+    "tool_calls": 10,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T192252-0a9e30",
+    "started": "2026-12-04 11:22",
+    "tokens": 58798,
+    "seconds": 80.6,
+    "cost": 0.1478,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T192427-009686",
+    "started": "2026-12-04 11:24",
+    "tokens": 60214,
+    "seconds": 87.2,
+    "cost": 0.1543,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T192609-cfd2c2",
+    "started": "2026-12-04 11:26",
+    "tokens": 62188,
+    "seconds": 87.4,
+    "cost": 0.1585,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T192751-13c60e",
+    "started": "2026-12-04 11:27",
+    "tokens": 59893,
+    "seconds": 80.6,
+    "cost": 0.1514,
+    "tool_calls": 9,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T192925-3051ef",
+    "started": "2026-12-04 11:29",
+    "tokens": 45242,
+    "seconds": 81.0,
+    "cost": 0.12,
+    "tool_calls": 10,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
+   },
+   {
+    "run_id": "investigate-20261204T193102-aa0b9a",
+    "started": "2026-12-04 11:31",
+    "tokens": 61071,
+    "seconds": 78.1,
+    "cost": 0.1513,
+    "tool_calls": 10,
+    "guardrail_steps": 0,
+    "revisions": 1,
+    "openai": true,
+    "models": "gpt-6.2-sol"
    }
   ],
   "free": {
@@ -445,13 +601,13 @@
    "revision_rate": 0.15
   },
   "openai": {
-   "investigations": 23,
-   "median_tokens": 43052,
-   "median_seconds": 73.0,
-   "mean_cost": 0.1012,
-   "mean_tool_calls": 8.1,
+   "investigations": 36,
+   "median_tokens": 45077,
+   "median_seconds": 76.5,
+   "mean_cost": 0.1091,
+   "mean_tool_calls": 8.4,
    "guardrail_rate": 0.0,
-   "revision_rate": 0.65
+   "revision_rate": 0.67
   }
  },
  "judged_claims": {
@@ -2296,13 +2452,713 @@
     "supported": true,
     "relevant": true,
     "note": "R-19V120000 links catalytic-converter damage to possible engine stall and increased crash risk, matching the reported failure mode. F-HARM records zero crashes, fires, injuries, and deaths across 68 complaints."
+   },
+   {
+    "run_id": "investigate-20261204T180919-5a20f9",
+    "cluster_id": "ACURA__MDX__000",
+    "era": "after relevance check",
+    "claim": "Owners reported that stripped splines stopped power from reaching the rear wheels, leaving the vehicle in front-wheel drive.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both owners attributed loss of rear-wheel power to spline failure; one explicitly reported that the MDX reverted to front-wheel drive."
+   },
+   {
+    "run_id": "investigate-20261204T180919-5a20f9",
+    "cluster_id": "ACURA__MDX__000",
+    "era": "after relevance check",
+    "claim": "One owner reported a leak before a drivetrain failure at approximately 50,000 miles; another reported a bang and stripped splines while leaving a parking lot in rain at 92,000 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The first owner reported an initial gasket leak and failure at about 50,000 miles. The second reported the rainy parking-lot incident, bang and stripped splines, listing 92,000 miles when the MDX was at the dealer."
+   },
+   {
+    "run_id": "investigate-20261204T180919-5a20f9",
+    "cluster_id": "ACURA__MDX__000",
+    "era": "after relevance check",
+    "claim": "An owner reported reduced traction in snow after spline failure. The broader powertrain alert records 1 crash, 0 fires, 0 injuries, and 0 deaths; the evidence does not link the crash to spline failure.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The owner reported reduced traction in snow and confirmed stripped splines. The aggregate counts match, and the finding does not attribute the crash to spline failure."
+   },
+   {
+    "run_id": "investigate-20261204T180919-5a20f9",
+    "cluster_id": "ACURA__MDX__000",
+    "era": "after relevance check",
+    "claim": "Model year 2022 was the only elevated year, with 23 complaints versus 4 for model year 2023.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test lists only 2022 as elevated and reports 23 complaints for 2022 versus 4 for 2023."
+   },
+   {
+    "run_id": "investigate-20261204T180919-5a20f9",
+    "cluster_id": "ACURA__MDX__000",
+    "era": "after relevance check",
+    "claim": "ODI closed its review of the petition alleging loss of optional all-wheel drive in model years 2022\u20132023 Acura MDX on August 4, 2026. The closure does not establish a defect, and no recall covers this failure on the MDX.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The petition covered optional AWD loss in 2022\u20132023 MDXs. The record shows closure on August 4, 2026, not a defect determination; the recall finding confirms no coverage for this failure."
+   },
+   {
+    "run_id": "investigate-20261204T180919-5a20f9",
+    "cluster_id": "ACURA__MDX__000",
+    "era": "after relevance check",
+    "claim": "A Ford recall dated April 14, 2026, addressed wear at the same type of splined connection after an incorrectly performed repair. It is a similar failure mode, not evidence that the Acura failures have the same cause.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The April 14, 2026 Ford recall concerns repair-related wear at the same transmission-to-transfer-case splined joint. The Acura complaint identifies the joint but does not attribute its failure to a repair."
+   },
+   {
+    "run_id": "investigate-20261204T181035-b63b8f",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "after relevance check",
+    "claim": "Drivers reported internal handle breakage during normal use; one reported that the handle fractured while the vehicle was stationary and could no longer open the door from inside.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Two complaints describe breakage during normal use. A third reports that the handle fractured while the truck was stationary, preventing the door from opening from inside."
+   },
+   {
+    "run_id": "investigate-20261204T181035-b63b8f",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "after relevance check",
+    "claim": "One failure was reported at 6,300 miles and another at about 9,300 miles; the latter complaint reports a warranty replacement of the handle assembly.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints give 6,300 miles and about 9,300 miles, respectively. The latter reports that the dealer replaced the handle assembly under warranty."
+   },
+   {
+    "run_id": "investigate-20261204T181035-b63b8f",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "after relevance check",
+    "claim": "One driver reported having to cross the cabin to exit through another door, illustrating how the failure could delay evacuation in an emergency.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The driver reports crawling across the truck to exit and raises an emergency-egress concern. The Lamborghini recall describes the same loss of interior-handle operation."
+   },
+   {
+    "run_id": "investigate-20261204T181035-b63b8f",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "after relevance check",
+    "claim": "Model year 2025 accounted for 49 of the 64 complaints in the broader structure alert; a model-year 2024 complaint also describes the same interior handle failure.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The statistics show 49 model-year 2025 complaints out of 64 structure complaints. The 2024 Tacoma complaint describes a broken interior driver's door handle that prevented exit through that door."
+   },
+   {
+    "run_id": "investigate-20261204T181035-b63b8f",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "after relevance check",
+    "claim": "The broader structure alert recorded zero crashes, zero fires, two injuries and zero deaths; the aggregate counts do not establish that the injuries resulted from interior handle failures.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records give zero crashes, zero fires, two injured and zero deaths for the structure alert. Neither attributes the injuries to handle failures."
+   },
+   {
+    "run_id": "investigate-20261204T181035-b63b8f",
+    "cluster_id": "TOYOTA__TACOMA__001",
+    "era": "after relevance check",
+    "claim": "Lamborghini recalled vehicles on March 18, 2020 for a closely similar failure in which the interior door handle mechanism could fail and prevent the door from opening from inside.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The recall identifies Lamborghini, is dated March 18, 2020, and describes an interior handle mechanism failure that can prevent opening the door from inside."
+   },
+   {
+    "run_id": "investigate-20261204T181147-858e99",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "after relevance check",
+    "claim": "A 2023 Blazer driver reported that automatic emergency braking brought the vehicle to a complete stop with no vehicles or objects nearby.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2023 Blazer complaint explicitly reports that automatic emergency braking brought the vehicle to a complete stop with no vehicles or objects nearby."
+   },
+   {
+    "run_id": "investigate-20261204T181147-858e99",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "after relevance check",
+    "claim": "A 2021 Blazer driver reported automatic braking while accelerating from a traffic light where steel road plates were present; the report does not establish that the plates triggered the braking.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2021 driver reports automatic braking while accelerating from a stoplight and notes steel plates on the roadway, without establishing that they caused the braking."
+   },
+   {
+    "run_id": "investigate-20261204T181147-858e99",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "after relevance check",
+    "claim": "A 2024 Blazer driver reported that the brakes did not release after a forward collision warning, leaving the vehicle unable to move out of the way of oncoming traffic.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2024 driver reports that the brakes would not release after a forward collision warning, preventing movement out of oncoming traffic's path."
+   },
+   {
+    "run_id": "investigate-20261204T181147-858e99",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "after relevance check",
+    "claim": "A 2026 Blazer driver reported mid-back pain after an abrupt automatic stop while reversing out of a driveway. A service bulletin describes similar unwanted rear automatic braking when backing out of a garage or driveway, but the bulletin excerpt does not establish applicability to this vehicle.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2026 driver reports mid-back pain after an abrupt automatic stop in reverse. The bulletin describes the same unwanted braking scenario but does not specify covered vehicles."
+   },
+   {
+    "run_id": "investigate-20261204T181147-858e99",
+    "cluster_id": "CHEVROLET__BLAZER__001",
+    "era": "after relevance check",
+    "claim": "The broader alert covers model years 2019\u20132026 and records 35 complaints, 11 crashes, 1 fire, 17 injured people, and no deaths. The model-year test flagged no elevated years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The cited statistics match the model-year range and all five counts. The model-year test explicitly reports no elevated years."
+   },
+   {
+    "run_id": "investigate-20261204T181321-7c2e5a",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "after relevance check",
+    "claim": "Owners reported through-metal perforations or breaks in the fuel tank shield on 2016 and 2019 Range Rovers.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2016 owner reported breaks through the cover material; the 2019 owner reported perforations through the metal shield."
+   },
+   {
+    "run_id": "investigate-20261204T181321-7c2e5a",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "after relevance check",
+    "claim": "A dealer found severe shield corrosion during routine service on a 2017 Range Rover, and an independent mechanic found severe deterioration during an unrelated repair on a 2016 vehicle with 103,000 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints identify the dealer and independent mechanic, the service circumstances, and both model years. The 2016 record lists 103,000 miles."
+   },
+   {
+    "run_id": "investigate-20261204T181321-7c2e5a",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "after relevance check",
+    "claim": "One owner reported that the shield had nearly disintegrated and warned that loss of support could allow the tank to contact the driveshaft; another reported that rust-through left the tank exposed to puncture.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "One owner described near-disintegration and warned of possible driveshaft contact; the other reported rust-through and exposure to puncture, not an actual puncture."
+   },
+   {
+    "run_id": "investigate-20261204T181321-7c2e5a",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "after relevance check",
+    "claim": "The broader fuel/propulsion analysis flagged model year 2016, with 12 complaints versus 4.3 expected under an even distribution across model years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The model-year test flags 2016 as elevated, with 12 complaints versus 4.3 expected under an even distribution."
+   },
+   {
+    "run_id": "investigate-20261204T181321-7c2e5a",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "after relevance check",
+    "claim": "The broader alert records 1 crash, 2 fires, 4 injuries, and 0 deaths; those totals are not specific to fuel tank shield corrosion.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Both records give the stated harm totals for all 47 fuel/propulsion complaints, without a shield-corrosion breakdown."
+   },
+   {
+    "run_id": "investigate-20261204T181321-7c2e5a",
+    "cluster_id": "LAND-ROVER__RANGE-ROVER__001",
+    "era": "after relevance check",
+    "claim": "A comparable Kia recall addressed corrosion of fuel tank support straps that could allow the tank to fall and leak. It illustrates the hazard of losing tank support, not a remedy for the Range Rover shield.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The Kia recall describes a tank falling and potentially leaking after corroded straps separate. It shares the reported loss-of-support hazard but does not cover the Range Rover shield."
+   },
+   {
+    "run_id": "investigate-20261204T181428-776f29",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "after relevance check",
+    "claim": "A 2025 owner reported repeated, abrupt power loss without warning at highway speeds; another reported that the vehicle would not accelerate past approximately 55 mph despite full accelerator input.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "One complaint reports repeated highway power loss without warning; the other reports a roughly 55 mph limit even with the pedal fully depressed."
+   },
+   {
+    "run_id": "investigate-20261204T181428-776f29",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "after relevance check",
+    "claim": "One 2025 owner reported reduced-power operation with no gasoline-engine power reaching the drivetrain at 12,330 miles; another reported a second highway propulsion-loss event at 49,682 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints report no gasoline-engine power to the drivetrain at 12,330 miles and a second propulsion loss on the highway at 49,682 miles, respectively."
+   },
+   {
+    "run_id": "investigate-20261204T181428-776f29",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "after relevance check",
+    "claim": "Sudden power loss can create a hazardous speed difference in traffic: one owner reported slowing from 60 mph to 28 mph while merging into a 65 mph zone during rush hour. The alert records zero crashes, fires, injuries, and deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The on-ramp complaint reports a drop from 60 to 28 mph in a 65 mph zone during rush hour. The aggregate finding records zero in all four harm categories."
+   },
+   {
+    "run_id": "investigate-20261204T181428-776f29",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "after relevance check",
+    "claim": "A 2024 owner reported that the problem returned after fuel-pump replacement, and a 2025 owner reported another highway power-loss event after warranty service.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2024 owner reports recurrence after fuel-pump replacement. The 2025 owner reports the same power loss at highway speed after warranty service."
+   },
+   {
+    "run_id": "investigate-20261204T181428-776f29",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "after relevance check",
+    "claim": "Model year 2025 was the only elevated year, with 41 complaints versus 14.2 expected under an even distribution across model years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test flags only model year 2025 as elevated, with 41 complaints versus 14.2 expected under an even distribution."
+   },
+   {
+    "run_id": "investigate-20261204T181428-776f29",
+    "cluster_id": "HYUNDAI__SANTA-FE-HYBRID__000",
+    "era": "after relevance check",
+    "claim": "None of the recalls reviewed for the 2021\u20132026 Hyundai Santa Fe Hybrid covers the reported propulsion-loss failure.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The aggregate finding states that none of the 10 reviewed recalls covers this failure. No individual recall is cited."
+   },
+   {
+    "run_id": "investigate-20261204T191920-8d5ee3",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "Owners reported the instrument panel going blank while parked, at startup, and while driving, including one blackout at about 40 mph. In another case, the panel stayed blank after a restart.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints document a blank panel while parked, at startup, and at about 40 mph. A separate driver reported that restarting did not restore the panel."
+   },
+   {
+    "run_id": "investigate-20261204T191920-8d5ee3",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "A 2020 Wrangler owner reported that intermittent blackouts progressed to permanent instrument panel failure at about 65,000 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2020 Wrangler owner reported that the failure began intermittently, became permanent, and occurred at approximately 65,000 miles."
+   },
+   {
+    "run_id": "investigate-20261204T191920-8d5ee3",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "A blank instrument panel can hide vehicle speed and warning lights, increasing crash risk. The broader alert recorded 0 crashes, 2 fires, 0 injuries, and 0 deaths; those totals do not establish that the blank panel caused the fires.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The recall links loss of speed and warning displays to increased crash risk. The alert totals match all four counts and do not attribute the fires to the blank panel."
+   },
+   {
+    "run_id": "investigate-20261204T191920-8d5ee3",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "The Office of Defects Investigation opened a preliminary evaluation on October 23, 2025, into instrument cluster failure and loss of vehicle information in model-year 2020 Jeep Wranglers and Gladiators.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The investigation record confirms the opening date, preliminary evaluation, both 2020 Jeep models, and loss of vehicle information from cluster malfunction."
+   },
+   {
+    "run_id": "investigate-20261204T191920-8d5ee3",
+    "cluster_id": "JEEP__WRANGLER__010",
+    "era": "after relevance check",
+    "claim": "The XZ1 warranty-extension bulletins describe a closely similar blank instrument cluster display that leaves fuel level and other vehicle information unreadable.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "Both XZ1 bulletins describe a blank display in the instrument cluster and specifically list fuel level and other information that no longer appears."
+   },
+   {
+    "run_id": "investigate-20261204T192109-bd6d52",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "A 2016 Pilot owner reported engine clanking at about 10 mph, followed by a stall that forced the vehicle to coast to a stop. A 2018 Pilot owner reported that the engine warning light came on at 70 mph and that the engine knocked later while parking.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2016 complaint describes clanking at about 10 mph, a stall, and coasting to a stop. The 2018 complaint describes a warning light at 70 mph and knocking while parking."
+   },
+   {
+    "run_id": "investigate-20261204T192109-bd6d52",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "A 2016 Pilot owner reported repeated stalls without warning at a reported mileage of 89,529. A 2018 Pilot owner reported a stall with no prior problems or warning lights and said a shop confirmed engine failure.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2016 complaint reports several unwarned stalls and lists 89,529 miles. The 2018 owner reports a stall without prior problems or warning lights and says a shop confirmed engine failure."
+   },
+   {
+    "run_id": "investigate-20261204T192109-bd6d52",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "A stall while driving increases crash risk. Across the 107 complaints in the alert, the recorded totals were 1 crash, 0 fires, 1 injury, and 0 deaths; those totals are not specific to confirmed bearing failures.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The bearing recall links an engine stall while driving to increased crash risk. The harm totals match the full 107-complaint alert, not a bearing-confirmed subset."
+   },
+   {
+    "run_id": "investigate-20261204T192109-bd6d52",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "Model year 2016 was the only year flagged as elevated, with 49 complaints versus 10.7 expected under an even distribution across model years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The test flags only model year 2016 as elevated and gives 49 complaints versus 10.7 expected under an even distribution."
+   },
+   {
+    "run_id": "investigate-20261204T192109-bd6d52",
+    "cluster_id": "HONDA__PILOT__008",
+    "era": "after relevance check",
+    "claim": "ODI opened a recall query after receiving allegations of connecting rod bearing failures outside the recall's scope. Its subsequent preliminary evaluation covers bearing failures in vehicles including 2016\u20132020 Pilots.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The query cites alleged out-of-scope connecting rod bearing failures. The later preliminary evaluation concerns the same failure mode and explicitly includes 2016\u20132020 Pilots."
+   },
+   {
+    "run_id": "investigate-20261204T192252-0a9e30",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "The passenger-side windshield A-pillar trim flew off a 2018 Explorer at 70 mph, and the driver-side trim flew off a 2019 Explorer at approximately 65 mph.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaints report passenger-side trim loss at 70 mph on the 2018 Explorer and driver-side trim loss at approximately 65 mph on the 2019 Explorer."
+   },
+   {
+    "run_id": "investigate-20261204T192252-0a9e30",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "A 2016 Explorer owner reported that the passenger-side windshield pillar trim detached without warning at 70 mph on a straight highway, at 38,000 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint describes the passenger-side trim detaching without warning at 70 mph on a straight highway; its mileage field records 38,000 miles."
+   },
+   {
+    "run_id": "investigate-20261204T192252-0a9e30",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "Detached A-pillar trim can become road debris and increase crash risk. The alert recorded no crashes, fires, injuries, or deaths across 95 complaints.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The recall identifies detached trim as a road hazard that increases crash risk. The finding records zero crashes, fires, injuries, and deaths across 95 complaints."
+   },
+   {
+    "run_id": "investigate-20261204T192252-0a9e30",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "A 2018 Explorer owner reported receiving the A-pillar trim recall notice but said repair parts were not yet available.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2018 owner reported receiving notice of campaign 24V031000 while repair parts were unavailable. The cited campaign concerns A-pillar trim detachment."
+   },
+   {
+    "run_id": "investigate-20261204T192252-0a9e30",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "The model-year analysis flagged 2015 and 2017 as elevated. Separately, a 2021 Explorer owner reported loose exterior windshield trim that could come off while driving.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The analysis flags 2015 and 2017 as elevated. The separate 2021 complaint describes loose exterior windshield trim that could come off while driving."
+   },
+   {
+    "run_id": "investigate-20261204T192252-0a9e30",
+    "cluster_id": "FORD__EXPLORER__015",
+    "era": "after relevance check",
+    "claim": "The Office of Defects Investigation opened a preliminary evaluation on January 27, 2023 into A-pillar trim detachment on 2011\u20132019 Explorers and closed it on February 8, 2024.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "PE23-001 concerns A-pillar trim detachment on 2011\u20132019 Explorers and records the stated opening and closure dates."
+   },
+   {
+    "run_id": "investigate-20261204T192427-009686",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "Owners report that the tailgate opens unexpectedly while parked, including with the vehicle off, and while driving. One 2021 owner reported unintended unlatching and repeated opening and closing at approximately 10 mph; the complaint lists 32,000 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Complaints describe opening while parked with the vehicle off and while driving. C-11604210 reports repeated opening and closing at about 10 mph and lists 32,000 miles."
+   },
+   {
+    "run_id": "investigate-20261204T192427-009686",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "An unexpectedly open tailgate can spill unsecured cargo onto the road and increase crash risk. One 2022 owner reported tailgate damage when it opened with a trailer hitched, and a 2025 owner reported that it opened while driving and landed on the trailer jack.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The tailgate recall identifies cargo loss and crash risk. The 2022 complaint reports a dent with a trailer hitched; the 2025 complaint reports the tailgate landing on the trailer jack."
+   },
+   {
+    "run_id": "investigate-20261204T192427-009686",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "The Chevrolet recalls dated February 1, 2024 and November 26, 2024 cover unexpected tailgate opening on affected vehicles. Both identify water intrusion that can short the electronic release switch and unlatch the tailgate in Park.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "Both Chevrolet recall dates match. Both recalls describe water entering the release switch, potentially shorting it and unlatching the tailgate in Park."
+   },
+   {
+    "run_id": "investigate-20261204T192427-009686",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "Owners of 2022 and 2024 vehicles report unexpected tailgate opening despite saying their VINs were not included in a recall. A 2022 owner reports that the problem worsened after a dealer completed a tailgate recall repair.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2022 and 2024 owners report unexpected opening and say their VINs were not included. A separate 2022 owner reports worsening after the dealer completed the recall repair."
+   },
+   {
+    "run_id": "investigate-20261204T192427-009686",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "Owners also report unexpected tailgate opening on 2025 Silverado 2500 vehicles, for which the recall search found no matching recall.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Two 2025 complaints report the tailgate opening on its own while driving. The recall search found no close match for that model year."
+   },
+   {
+    "run_id": "investigate-20261204T192427-009686",
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "era": "after relevance check",
+    "claim": "The broader alert shows elevated complaint counts for model years 2021 and 2022 and records no crashes, five fires, no injuries, and no deaths. The five fires are alert-wide counts, not established consequences of unexpected tailgate opening.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The model-year test flags 2021 and 2022. The alert records zero crashes, five fires, zero injuries and zero deaths without attributing the fires to tailgate opening."
+   },
+   {
+    "run_id": "investigate-20261204T192609-cfd2c2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "A 2022 owner reported losing power at 60 mph without warning lights. The engine stalled after the driver reached the shoulder and would not restart. A 2018 owner reported a stall while driving without a warning light but was able to restart.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2022 complaint reports power loss at 60 mph, a stall on the shoulder and no restart. The 2018 complaint reports a stall followed by a restart. Neither reported a warning light."
+   },
+   {
+    "run_id": "investigate-20261204T192609-cfd2c2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "A 2021 owner reported an engine stall at 45 mph that left the vehicle stopped in traffic and stuck in park. The alert, filed under ENGINE, recorded 1 crash, 0 fires, 0 injuries and 0 deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The complaint confirms the 45 mph stall, stop in traffic and inability to shift out of park. The ENGINE alert records 1 crash and no fires, injuries or deaths."
+   },
+   {
+    "run_id": "investigate-20261204T192609-cfd2c2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "Complaint counts were elevated for model years 2021 and 2022, with 20 and 15 complaints, respectively. A separate 2026 owner reported sudden engine shutdown while driving at 1,800 miles.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The model-year finding marks 2021 and 2022 as elevated at 20 and 15 complaints, respectively. The 2026 complaint reports sudden shutdown while driving and lists 1,800 miles."
+   },
+   {
+    "run_id": "investigate-20261204T192609-cfd2c2",
+    "cluster_id": "GMC__YUKON-XL__005",
+    "era": "after relevance check",
+    "claim": "The open remedy-effectiveness investigation cites allegations of engine failure after completion of the April 2025 recall remedy. A 2023 owner separately reported an engine shutdown without warning at about 50 mph after the vehicle reportedly passed the recall inspection.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The open investigation cites alleged engine failures after the April 2025 engine recall remedy. The 2023 owner separately reported passing the recall inspection before a shutdown without warning at about 50 mph."
+   },
+   {
+    "run_id": "investigate-20261204T192751-13c60e",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A 2017 Tucson owner reported that the accelerator stopped responding at 65 mph, the engine stalled, and the vehicle would not restart after the owner pulled over.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The owner reported no response to accelerator input at 65 mph, a stall, and failure to restart at the roadside."
+   },
+   {
+    "run_id": "investigate-20261204T192751-13c60e",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A 2015 Tucson owner reported a check-engine warning several days before the vehicle lost drive power and stalled. A 2018 owner reported a check-engine warning, floorboard vibration, and loss of drive power while traveling at 50 mph.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2015 complaint places the warning a few days before the stall. The 2018 complaint reports the warning at 50 mph, floorboard vibration, and diminishing drive power."
+   },
+   {
+    "run_id": "investigate-20261204T192751-13c60e",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "The 2016 and 2017 model years had elevated complaint counts, with 17 and 25 complaints, respectively. Losing drive power in traffic increases crash risk, although the alert recorded zero crashes, fires, injuries, or deaths.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The findings confirm both elevated counts and zero recorded harms. The recall directly links loss of drive power to increased crash risk."
+   },
+   {
+    "run_id": "investigate-20261204T192751-13c60e",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A 2017 owner attributed an engine failure that left the vehicle immobile to a recall and reported that the dealer declined the repair. Another 2017 owner reported a computer-system failure after a recall repair, but did not report a post-repair stall.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The first owner linked the failure to the recall and reported immobility and a refused repair. The second reported a post-repair computer failure without mentioning a stall."
+   },
+   {
+    "run_id": "investigate-20261204T192751-13c60e",
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "era": "after relevance check",
+    "claim": "A prior investigation reviewed allegations of loss of drive power attributed to oil drain pan assembly failures in certain Hyundai and Kia vehicles. The Tucson stall complaints do not establish that cause.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The investigation concerned alleged Hyundai and Kia drive-power losses attributed to oil drain pan assembly failures. Neither cited Tucson complaint identifies that cause."
+   },
+   {
+    "run_id": "investigate-20261204T192925-3051ef",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "One owner reported losing motive power at 70 mph, stalling on the shoulder, and continuing to experience the problem after restarting.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "C-11559485 reports power loss at 70 mph, a stall on the shoulder, and persistence of the failure after restart."
+   },
+   {
+    "run_id": "investigate-20261204T192925-3051ef",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "One owner reported a check-engine light and a stall at 55 mph; another reported an overheating indication, loss of motive power, and a restart on the shoulder.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "C-11733058 reports the warning light and stall at 55 mph; C-11644141 reports the overheating indication, power loss, and roadside restart."
+   },
+   {
+    "run_id": "investigate-20261204T192925-3051ef",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "The 2016 model year was elevated, with 26 complaints versus 8.5 expected under an even distribution across model years.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The model-year test flags 2016 as elevated, with 26 complaints versus 8.5 expected if evenly distributed."
+   },
+   {
+    "run_id": "investigate-20261204T192925-3051ef",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "The alert recorded no crashes, fires, injuries, or deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "F-HARM records zero in all four harm categories across 68 complaints."
+   },
+   {
+    "run_id": "investigate-20261204T192925-3051ef",
+    "cluster_id": "KIA__SOUL__012",
+    "era": "after relevance check",
+    "claim": "Kia\u2019s SC176Y bulletin and its revision address catalytic converter replacement and engine inspection or replacement; the original bulletin identifies certain 2012\u20132016 Souls.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "Both SC176Y bulletins address converter replacement and engine inspection or replacement, relevant to the reported converter failures. The original specifies certain 2012\u20132016 Souls."
+   },
+   {
+    "run_id": "investigate-20261204T193102-aa0b9a",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "Owners reported intermittent ABS warning lights while driving, and some said anti-lock braking and traction control stopped working while the lights were on.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "Owners described ABS lights cycling while driving; two reported loss of ABS and traction control when the lights were on."
+   },
+   {
+    "run_id": "investigate-20261204T193102-aa0b9a",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "One owner reported losing anti-lock braking while hauling a trailer, with symptoms beginning around 38,000 miles. Another reported an intermittent ABS warning at 72,000 miles that became persistent.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The first complaint reports ABS loss while hauling trailers and onset around 38,000 miles. The second lists 72,000 miles and describes an intermittent warning that became persistent."
+   },
+   {
+    "run_id": "investigate-20261204T193102-aa0b9a",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "A dealer diagnosed a failed ABS module and pump in a 2018 truck. A 2017 owner reported that the dealer said repair parts were unavailable.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The 2018 complaint reports a dealer diagnosis of a failed ABS module and pump. The 2017 complaint reports that the dealer said repair parts were unavailable."
+   },
+   {
+    "run_id": "investigate-20261204T193102-aa0b9a",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "The alert recorded 58 complaints, including elevated counts of 15 for model year 2017 and 39 for model year 2018, with no reported crashes, fires, injuries, or deaths.",
+    "cites_records": false,
+    "supported": true,
+    "relevant": true,
+    "note": "The findings identify 15 complaints for 2017 and 39 for 2018 as elevated, with 58 complaints overall and zero reported crashes, fires, injuries, or deaths."
+   },
+   {
+    "run_id": "investigate-20261204T193102-aa0b9a",
+    "cluster_id": "RAM__2500__009",
+    "era": "after relevance check",
+    "claim": "A prior investigation examined reports of intermittent or permanent loss of braking performance in certain 2017\u20132018 Ram 2500 and 3500 pickups.",
+    "cites_records": true,
+    "supported": true,
+    "relevant": true,
+    "note": "The investigation explicitly covers reported intermittent or permanent braking-performance loss in certain 2017\u20132018 Ram 2500 and 3500 pickups, a closely related hydraulic-brake failure mode."
    }
   ],
   "after relevance check": {
-   "briefs": 22,
-   "claims": 111,
-   "supported_rate": 0.982,
-   "record_claims": 35,
+   "briefs": 35,
+   "claims": 181,
+   "supported_rate": 0.989,
+   "record_claims": 56,
    "relevant_rate": 1.0
   },
   "before relevance check": {
@@ -3016,6 +3872,450 @@
    {
     "cluster_id": "JEEP__WRANGLER__010",
     "campno": "24V652000",
+    "run_id": "investigate-20261204T191920-8d5ee3",
+    "title": "Jeep Wrangler Instrument Panel Goes Blank",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 3,
+     "precision": 1.0,
+     "recall": 0.429,
+     "jaccard": 0.429,
+     "years": [
+      2018,
+      2019,
+      2020
+     ]
+    },
+    "binomial": {
+     "years_named": 3,
+     "precision": 1.0,
+     "recall": 0.429,
+     "jaccard": 0.429,
+     "years": [
+      2018,
+      2019,
+      2020
+     ]
+    },
+    "cluster_span": {
+     "years_named": 8,
+     "precision": 0.875,
+     "recall": 1.0,
+     "jaccard": 0.875,
+     "years": [
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+     ]
+    },
+    "new_run": true
+   },
+   {
+    "cluster_id": "HONDA__PILOT__008",
+    "campno": "23V751000",
+    "run_id": "investigate-20261204T192109-bd6d52",
+    "title": "Honda Pilot Engine Knocking and Stalling While Driving",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2016,
+     2018,
+     2019
+    ],
+    "investigator": {
+     "years_named": 1,
+     "precision": 1.0,
+     "recall": 0.333,
+     "jaccard": 0.333,
+     "years": [
+      2016
+     ]
+    },
+    "binomial": {
+     "years_named": 1,
+     "precision": 1.0,
+     "recall": 0.333,
+     "jaccard": 0.333,
+     "years": [
+      2016
+     ]
+    },
+    "cluster_span": {
+     "years_named": 10,
+     "precision": 0.3,
+     "recall": 1.0,
+     "jaccard": 0.3,
+     "years": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    },
+    "new_run": true
+   },
+   {
+    "cluster_id": "FORD__EXPLORER__015",
+    "campno": "24V031000",
+    "run_id": "investigate-20261204T192252-0a9e30",
+    "title": "Ford Explorer Windshield A-Pillar Trim Flies Off While Driving",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2015,
+     2016,
+     2017,
+     2018,
+     2019
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2015,
+      2017
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2015,
+      2017
+     ]
+    },
+    "cluster_span": {
+     "years_named": 7,
+     "precision": 0.714,
+     "recall": 1.0,
+     "jaccard": 0.714,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021
+     ]
+    },
+    "new_run": true
+   },
+   {
+    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+    "campno": "24V060000",
+    "run_id": "investigate-20261204T192427-009686",
+    "title": "Chevrolet Silverado 2500: Tailgate Opens Unexpectedly (C-11656479)",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2020,
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.4,
+     "jaccard": 0.4,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.455,
+     "recall": 1.0,
+     "jaccard": 0.455,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    },
+    "new_run": true
+   },
+   {
+    "cluster_id": "GMC__YUKON-XL__005",
+    "campno": "25V274000",
+    "run_id": "investigate-20261204T192609-cfd2c2",
+    "title": "GMC Yukon XL Engine Stalls and Sudden Power Loss While Driving",
+    "recall_found": true,
+    "recall_cited": true,
+    "recall_years": [
+     2021,
+     2022,
+     2023,
+     2024
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.5,
+     "jaccard": 0.5,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 0.5,
+     "jaccard": 0.5,
+     "years": [
+      2021,
+      2022
+     ]
+    },
+    "cluster_span": {
+     "years_named": 12,
+     "precision": 0.333,
+     "recall": 1.0,
+     "jaccard": 0.333,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ]
+    },
+    "new_run": true
+   },
+   {
+    "cluster_id": "HYUNDAI__TUCSON__012",
+    "campno": "21V727000",
+    "run_id": "investigate-20261204T192751-13c60e",
+    "title": "Hyundai Tucson Stalling and Loss of Drive Power (C-11559678, C-11621318)",
+    "recall_found": true,
+    "recall_cited": false,
+    "recall_years": [
+     2017
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 0.5,
+     "recall": 1.0,
+     "jaccard": 0.5,
+     "years": [
+      2016,
+      2017
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 0.5,
+     "recall": 1.0,
+     "jaccard": 0.5,
+     "years": [
+      2016,
+      2017
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.091,
+     "recall": 1.0,
+     "jaccard": 0.091,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+     ]
+    },
+    "new_run": true
+   },
+   {
+    "cluster_id": "KIA__SOUL__012",
+    "campno": "25V099000",
+    "run_id": "investigate-20261204T192925-3051ef",
+    "title": "Kia Soul Stalling and Loss of Motive Power While Driving",
+    "recall_found": true,
+    "recall_cited": false,
+    "recall_years": [
+     2021,
+     2022,
+     2023
+    ],
+    "investigator": {
+     "years_named": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "jaccard": 0.0,
+     "years": [
+      2016
+     ]
+    },
+    "binomial": {
+     "years_named": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "jaccard": 0.0,
+     "years": [
+      2016
+     ]
+    },
+    "cluster_span": {
+     "years_named": 8,
+     "precision": 0.25,
+     "recall": 0.667,
+     "jaccard": 0.222,
+     "years": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022
+     ]
+    },
+    "new_run": true
+   },
+   {
+    "cluster_id": "RAM__2500__009",
+    "campno": "24V896000",
+    "run_id": "investigate-20261204T193102-aa0b9a",
+    "title": "Ram 2500 ABS Warning Lights and Anti-Lock Braking Loss",
+    "recall_found": true,
+    "recall_cited": false,
+    "recall_years": [
+     2017,
+     2018
+    ],
+    "investigator": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 1.0,
+     "jaccard": 1.0,
+     "years": [
+      2017,
+      2018
+     ]
+    },
+    "binomial": {
+     "years_named": 2,
+     "precision": 1.0,
+     "recall": 1.0,
+     "jaccard": 1.0,
+     "years": [
+      2017,
+      2018
+     ]
+    },
+    "cluster_span": {
+     "years_named": 11,
+     "precision": 0.182,
+     "recall": 1.0,
+     "jaccard": 0.182,
+     "years": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ]
+    },
+    "new_run": true
+   }
+  ],
+  "sample": 8,
+  "recall_found_rate": 1.0,
+  "recall_cited_rate": 0.625,
+  "investigator": {
+   "years_named": 1.875,
+   "precision": 0.812,
+   "recall": 0.508,
+   "jaccard": 0.445
+  },
+  "binomial": {
+   "years_named": 1.875,
+   "precision": 0.812,
+   "recall": 0.508,
+   "jaccard": 0.445
+  },
+  "cluster_span": {
+   "years_named": 9.75,
+   "precision": 0.4,
+   "recall": 0.958,
+   "jaccard": 0.397
+  },
+  "label": "10 candidates, 0.25 cut-off"
+ },
+ "recalled_alerts_before": {
+  "cases": [
+   {
+    "cluster_id": "JEEP__WRANGLER__010",
+    "campno": "24V652000",
     "run_id": "investigate-20261204T080654-2a3055",
     "title": "Jeep Wrangler Instrument Cluster Blackouts",
     "recall_found": true,
@@ -3447,53 +4747,17 @@
   },
   "label": "with vehicle_recalls tool (component as a ranking bonus)"
  },
- "recalled_alerts_before": {
-  "cases": [
-   {
-    "cluster_id": "JEEP__WRANGLER__010",
-    "campno": "24V652000",
-    "run_id": "investigate-20261204T074516-9b5b9f",
-    "title": "Jeep Wrangler Instrument Cluster Blackouts",
-    "recall_found": true,
-    "recall_cited": true,
-    "recall_years": [
-     2018,
-     2019,
-     2020,
-     2021,
-     2022,
-     2023,
-     2024
-    ],
-    "investigator": {
-     "years_named": 3,
-     "precision": 1.0,
-     "recall": 0.429,
-     "jaccard": 0.429,
-     "years": [
-      2018,
-      2019,
-      2020
-     ]
-    },
-    "binomial": {
-     "years_named": 3,
-     "precision": 1.0,
-     "recall": 0.429,
-     "jaccard": 0.429,
-     "years": [
-      2018,
-      2019,
-      2020
-     ]
-    },
-    "cluster_span": {
-     "years_named": 8,
-     "precision": 0.875,
-     "recall": 1.0,
-     "jaccard": 0.875,
-     "years": [
-      2017,
+ "recalled_alerts_history": [
+  {
+   "cases": [
+    {
+     "cluster_id": "JEEP__WRANGLER__010",
+     "campno": "24V652000",
+     "run_id": "investigate-20261204T074516-9b5b9f",
+     "title": "Jeep Wrangler Instrument Cluster Blackouts",
+     "recall_found": true,
+     "recall_cited": true,
+     "recall_years": [
       2018,
       2019,
       2020,
@@ -3501,388 +4765,426 @@
       2022,
       2023,
       2024
-     ]
-    }
-   },
-   {
-    "cluster_id": "HONDA__PILOT__008",
-    "campno": "23V751000",
-    "run_id": "investigate-20261204T074657-501a75",
-    "title": "Honda Pilot Engine Knocking and Stalling",
-    "recall_found": false,
-    "recall_cited": false,
-    "recall_years": [
-     2016,
-     2018,
-     2019
-    ],
-    "investigator": {
-     "years_named": 1,
-     "precision": 1.0,
-     "recall": 0.333,
-     "jaccard": 0.333,
-     "years": [
-      2016
-     ]
+     ],
+     "investigator": {
+      "years_named": 3,
+      "precision": 1.0,
+      "recall": 0.429,
+      "jaccard": 0.429,
+      "years": [
+       2018,
+       2019,
+       2020
+      ]
+     },
+     "binomial": {
+      "years_named": 3,
+      "precision": 1.0,
+      "recall": 0.429,
+      "jaccard": 0.429,
+      "years": [
+       2018,
+       2019,
+       2020
+      ]
+     },
+     "cluster_span": {
+      "years_named": 8,
+      "precision": 0.875,
+      "recall": 1.0,
+      "jaccard": 0.875,
+      "years": [
+       2017,
+       2018,
+       2019,
+       2020,
+       2021,
+       2022,
+       2023,
+       2024
+      ]
+     }
     },
-    "binomial": {
-     "years_named": 1,
-     "precision": 1.0,
-     "recall": 0.333,
-     "jaccard": 0.333,
-     "years": [
-      2016
-     ]
+    {
+     "cluster_id": "HONDA__PILOT__008",
+     "campno": "23V751000",
+     "run_id": "investigate-20261204T074657-501a75",
+     "title": "Honda Pilot Engine Knocking and Stalling",
+     "recall_found": false,
+     "recall_cited": false,
+     "recall_years": [
+      2016,
+      2018,
+      2019
+     ],
+     "investigator": {
+      "years_named": 1,
+      "precision": 1.0,
+      "recall": 0.333,
+      "jaccard": 0.333,
+      "years": [
+       2016
+      ]
+     },
+     "binomial": {
+      "years_named": 1,
+      "precision": 1.0,
+      "recall": 0.333,
+      "jaccard": 0.333,
+      "years": [
+       2016
+      ]
+     },
+     "cluster_span": {
+      "years_named": 10,
+      "precision": 0.3,
+      "recall": 1.0,
+      "jaccard": 0.3,
+      "years": [
+       2016,
+       2017,
+       2018,
+       2019,
+       2020,
+       2021,
+       2022,
+       2023,
+       2024,
+       2025
+      ]
+     }
     },
-    "cluster_span": {
-     "years_named": 10,
-     "precision": 0.3,
-     "recall": 1.0,
-     "jaccard": 0.3,
-     "years": [
+    {
+     "cluster_id": "FORD__EXPLORER__015",
+     "campno": "24V031000",
+     "run_id": "investigate-20261204T074804-b848f3",
+     "title": "Ford Explorer A-Pillar Trim Detachment",
+     "recall_found": false,
+     "recall_cited": false,
+     "recall_years": [
+      2015,
       2016,
       2017,
       2018,
-      2019,
+      2019
+     ],
+     "investigator": {
+      "years_named": 2,
+      "precision": 1.0,
+      "recall": 0.4,
+      "jaccard": 0.4,
+      "years": [
+       2015,
+       2017
+      ]
+     },
+     "binomial": {
+      "years_named": 2,
+      "precision": 1.0,
+      "recall": 0.4,
+      "jaccard": 0.4,
+      "years": [
+       2015,
+       2017
+      ]
+     },
+     "cluster_span": {
+      "years_named": 7,
+      "precision": 0.714,
+      "recall": 1.0,
+      "jaccard": 0.714,
+      "years": [
+       2015,
+       2016,
+       2017,
+       2018,
+       2019,
+       2020,
+       2021
+      ]
+     }
+    },
+    {
+     "cluster_id": "CHEVROLET__SILVERADO-2500__009",
+     "campno": "24V060000",
+     "run_id": "investigate-20261204T074903-8832a9",
+     "title": "Unintended Silverado 2500 Tailgate Opening (C-11642526)",
+     "recall_found": true,
+     "recall_cited": true,
+     "recall_years": [
       2020,
       2021,
       2022,
       2023,
-      2024,
-      2025
-     ]
-    }
-   },
-   {
-    "cluster_id": "FORD__EXPLORER__015",
-    "campno": "24V031000",
-    "run_id": "investigate-20261204T074804-b848f3",
-    "title": "Ford Explorer A-Pillar Trim Detachment",
-    "recall_found": false,
-    "recall_cited": false,
-    "recall_years": [
-     2015,
-     2016,
-     2017,
-     2018,
-     2019
-    ],
-    "investigator": {
-     "years_named": 2,
-     "precision": 1.0,
-     "recall": 0.4,
-     "jaccard": 0.4,
-     "years": [
-      2015,
-      2017
-     ]
+      2024
+     ],
+     "investigator": {
+      "years_named": 2,
+      "precision": 1.0,
+      "recall": 0.4,
+      "jaccard": 0.4,
+      "years": [
+       2021,
+       2022
+      ]
+     },
+     "binomial": {
+      "years_named": 2,
+      "precision": 1.0,
+      "recall": 0.4,
+      "jaccard": 0.4,
+      "years": [
+       2021,
+       2022
+      ]
+     },
+     "cluster_span": {
+      "years_named": 11,
+      "precision": 0.455,
+      "recall": 1.0,
+      "jaccard": 0.455,
+      "years": [
+       2015,
+       2016,
+       2017,
+       2018,
+       2019,
+       2020,
+       2021,
+       2022,
+       2023,
+       2024,
+       2025
+      ]
+     }
     },
-    "binomial": {
-     "years_named": 2,
-     "precision": 1.0,
-     "recall": 0.4,
-     "jaccard": 0.4,
-     "years": [
-      2015,
-      2017
-     ]
-    },
-    "cluster_span": {
-     "years_named": 7,
-     "precision": 0.714,
-     "recall": 1.0,
-     "jaccard": 0.714,
-     "years": [
-      2015,
-      2016,
-      2017,
-      2018,
-      2019,
-      2020,
-      2021
-     ]
-    }
-   },
-   {
-    "cluster_id": "CHEVROLET__SILVERADO-2500__009",
-    "campno": "24V060000",
-    "run_id": "investigate-20261204T074903-8832a9",
-    "title": "Unintended Silverado 2500 Tailgate Opening (C-11642526)",
-    "recall_found": true,
-    "recall_cited": true,
-    "recall_years": [
-     2020,
-     2021,
-     2022,
-     2023,
-     2024
-    ],
-    "investigator": {
-     "years_named": 2,
-     "precision": 1.0,
-     "recall": 0.4,
-     "jaccard": 0.4,
-     "years": [
-      2021,
-      2022
-     ]
-    },
-    "binomial": {
-     "years_named": 2,
-     "precision": 1.0,
-     "recall": 0.4,
-     "jaccard": 0.4,
-     "years": [
-      2021,
-      2022
-     ]
-    },
-    "cluster_span": {
-     "years_named": 11,
-     "precision": 0.455,
-     "recall": 1.0,
-     "jaccard": 0.455,
-     "years": [
-      2015,
-      2016,
-      2017,
-      2018,
-      2019,
-      2020,
+    {
+     "cluster_id": "GMC__YUKON-XL__005",
+     "campno": "25V274000",
+     "run_id": "investigate-20261204T075031-9bffb2",
+     "title": "GMC Yukon XL Engine Stalls and Loss of Power",
+     "recall_found": false,
+     "recall_cited": false,
+     "recall_years": [
       2021,
       2022,
       2023,
-      2024,
-      2025
-     ]
-    }
-   },
-   {
-    "cluster_id": "GMC__YUKON-XL__005",
-    "campno": "25V274000",
-    "run_id": "investigate-20261204T075031-9bffb2",
-    "title": "GMC Yukon XL Engine Stalls and Loss of Power",
-    "recall_found": false,
-    "recall_cited": false,
-    "recall_years": [
-     2021,
-     2022,
-     2023,
-     2024
-    ],
-    "investigator": {
-     "years_named": 2,
-     "precision": 1.0,
-     "recall": 0.5,
-     "jaccard": 0.5,
-     "years": [
-      2021,
-      2022
-     ]
+      2024
+     ],
+     "investigator": {
+      "years_named": 2,
+      "precision": 1.0,
+      "recall": 0.5,
+      "jaccard": 0.5,
+      "years": [
+       2021,
+       2022
+      ]
+     },
+     "binomial": {
+      "years_named": 2,
+      "precision": 1.0,
+      "recall": 0.5,
+      "jaccard": 0.5,
+      "years": [
+       2021,
+       2022
+      ]
+     },
+     "cluster_span": {
+      "years_named": 12,
+      "precision": 0.333,
+      "recall": 1.0,
+      "jaccard": 0.333,
+      "years": [
+       2015,
+       2016,
+       2017,
+       2018,
+       2019,
+       2020,
+       2021,
+       2022,
+       2023,
+       2024,
+       2025,
+       2026
+      ]
+     }
     },
-    "binomial": {
-     "years_named": 2,
-     "precision": 1.0,
-     "recall": 0.5,
-     "jaccard": 0.5,
-     "years": [
-      2021,
-      2022
-     ]
+    {
+     "cluster_id": "HYUNDAI__TUCSON__012",
+     "campno": "21V727000",
+     "run_id": "investigate-20261204T075133-f8d796",
+     "title": "Hyundai Tucson Engine Stalling and Loss of Drive Power",
+     "recall_found": false,
+     "recall_cited": false,
+     "recall_years": [
+      2017
+     ],
+     "investigator": {
+      "years_named": 2,
+      "precision": 0.5,
+      "recall": 1.0,
+      "jaccard": 0.5,
+      "years": [
+       2016,
+       2017
+      ]
+     },
+     "binomial": {
+      "years_named": 2,
+      "precision": 0.5,
+      "recall": 1.0,
+      "jaccard": 0.5,
+      "years": [
+       2016,
+       2017
+      ]
+     },
+     "cluster_span": {
+      "years_named": 11,
+      "precision": 0.091,
+      "recall": 1.0,
+      "jaccard": 0.091,
+      "years": [
+       2015,
+       2016,
+       2017,
+       2018,
+       2019,
+       2020,
+       2021,
+       2022,
+       2023,
+       2024,
+       2025
+      ]
+     }
     },
-    "cluster_span": {
-     "years_named": 12,
-     "precision": 0.333,
-     "recall": 1.0,
-     "jaccard": 0.333,
-     "years": [
-      2015,
-      2016,
-      2017,
-      2018,
-      2019,
-      2020,
+    {
+     "cluster_id": "KIA__SOUL__012",
+     "campno": "25V099000",
+     "run_id": "investigate-20261204T075305-02dd15",
+     "title": "Kia Soul Engine Stalling and Power Loss",
+     "recall_found": false,
+     "recall_cited": false,
+     "recall_years": [
       2021,
       2022,
-      2023,
-      2024,
-      2025,
-      2026
-     ]
-    }
-   },
-   {
-    "cluster_id": "HYUNDAI__TUCSON__012",
-    "campno": "21V727000",
-    "run_id": "investigate-20261204T075133-f8d796",
-    "title": "Hyundai Tucson Engine Stalling and Loss of Drive Power",
-    "recall_found": false,
-    "recall_cited": false,
-    "recall_years": [
-     2017
-    ],
-    "investigator": {
-     "years_named": 2,
-     "precision": 0.5,
-     "recall": 1.0,
-     "jaccard": 0.5,
-     "years": [
-      2016,
-      2017
-     ]
+      2023
+     ],
+     "investigator": {
+      "years_named": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "jaccard": 0.0,
+      "years": [
+       2016
+      ]
+     },
+     "binomial": {
+      "years_named": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "jaccard": 0.0,
+      "years": [
+       2016
+      ]
+     },
+     "cluster_span": {
+      "years_named": 8,
+      "precision": 0.25,
+      "recall": 0.667,
+      "jaccard": 0.222,
+      "years": [
+       2015,
+       2016,
+       2017,
+       2018,
+       2019,
+       2020,
+       2021,
+       2022
+      ]
+     }
     },
-    "binomial": {
-     "years_named": 2,
-     "precision": 0.5,
-     "recall": 1.0,
-     "jaccard": 0.5,
-     "years": [
-      2016,
-      2017
-     ]
-    },
-    "cluster_span": {
-     "years_named": 11,
-     "precision": 0.091,
-     "recall": 1.0,
-     "jaccard": 0.091,
-     "years": [
-      2015,
-      2016,
-      2017,
-      2018,
-      2019,
-      2020,
-      2021,
-      2022,
-      2023,
-      2024,
-      2025
-     ]
-    }
-   },
-   {
-    "cluster_id": "KIA__SOUL__012",
-    "campno": "25V099000",
-    "run_id": "investigate-20261204T075305-02dd15",
-    "title": "Kia Soul Engine Stalling and Power Loss",
-    "recall_found": false,
-    "recall_cited": false,
-    "recall_years": [
-     2021,
-     2022,
-     2023
-    ],
-    "investigator": {
-     "years_named": 1,
-     "precision": 0.0,
-     "recall": 0.0,
-     "jaccard": 0.0,
-     "years": [
-      2016
-     ]
-    },
-    "binomial": {
-     "years_named": 1,
-     "precision": 0.0,
-     "recall": 0.0,
-     "jaccard": 0.0,
-     "years": [
-      2016
-     ]
-    },
-    "cluster_span": {
-     "years_named": 8,
-     "precision": 0.25,
-     "recall": 0.667,
-     "jaccard": 0.222,
-     "years": [
-      2015,
-      2016,
-      2017,
-      2018,
-      2019,
-      2020,
-      2021,
-      2022
-     ]
-    }
-   },
-   {
-    "cluster_id": "RAM__2500__009",
-    "campno": "24V896000",
-    "run_id": "investigate-20261204T075423-4b1c80",
-    "title": "Ram 2500 Antilock Brake Failures (C-11683270, C-11723684)",
-    "recall_found": false,
-    "recall_cited": false,
-    "recall_years": [
-     2017,
-     2018
-    ],
-    "investigator": {
-     "years_named": 2,
-     "precision": 1.0,
-     "recall": 1.0,
-     "jaccard": 1.0,
-     "years": [
+    {
+     "cluster_id": "RAM__2500__009",
+     "campno": "24V896000",
+     "run_id": "investigate-20261204T075423-4b1c80",
+     "title": "Ram 2500 Antilock Brake Failures (C-11683270, C-11723684)",
+     "recall_found": false,
+     "recall_cited": false,
+     "recall_years": [
       2017,
       2018
-     ]
-    },
-    "binomial": {
-     "years_named": 2,
-     "precision": 1.0,
-     "recall": 1.0,
-     "jaccard": 1.0,
-     "years": [
-      2017,
-      2018
-     ]
-    },
-    "cluster_span": {
-     "years_named": 11,
-     "precision": 0.182,
-     "recall": 1.0,
-     "jaccard": 0.182,
-     "years": [
-      2016,
-      2017,
-      2018,
-      2019,
-      2020,
-      2021,
-      2022,
-      2023,
-      2024,
-      2025,
-      2026
-     ]
+     ],
+     "investigator": {
+      "years_named": 2,
+      "precision": 1.0,
+      "recall": 1.0,
+      "jaccard": 1.0,
+      "years": [
+       2017,
+       2018
+      ]
+     },
+     "binomial": {
+      "years_named": 2,
+      "precision": 1.0,
+      "recall": 1.0,
+      "jaccard": 1.0,
+      "years": [
+       2017,
+       2018
+      ]
+     },
+     "cluster_span": {
+      "years_named": 11,
+      "precision": 0.182,
+      "recall": 1.0,
+      "jaccard": 0.182,
+      "years": [
+       2016,
+       2017,
+       2018,
+       2019,
+       2020,
+       2021,
+       2022,
+       2023,
+       2024,
+       2025,
+       2026
+      ]
+     }
     }
-   }
-  ],
-  "sample": 8,
-  "recall_found_rate": 0.25,
-  "recall_cited_rate": 0.25,
-  "investigator": {
-   "years_named": 1.875,
-   "precision": 0.812,
-   "recall": 0.508,
-   "jaccard": 0.445
-  },
-  "binomial": {
-   "years_named": 1.875,
-   "precision": 0.812,
-   "recall": 0.508,
-   "jaccard": 0.445
-  },
-  "cluster_span": {
-   "years_named": 9.75,
-   "precision": 0.4,
-   "recall": 0.958,
-   "jaccard": 0.397
-  },
-  "label": "before vehicle_recalls tool"
- },
+   ],
+   "sample": 8,
+   "recall_found_rate": 0.25,
+   "recall_cited_rate": 0.25,
+   "investigator": {
+    "years_named": 1.875,
+    "precision": 0.812,
+    "recall": 0.508,
+    "jaccard": 0.445
+   },
+   "binomial": {
+    "years_named": 1.875,
+    "precision": 0.812,
+    "recall": 0.508,
+    "jaccard": 0.445
+   },
+   "cluster_span": {
+    "years_named": 9.75,
+    "precision": 0.4,
+    "recall": 0.958,
+    "jaccard": 0.397
+   },
+   "label": "before vehicle_recalls tool"
+  }
+ ],
  "evaluation_cost_before": [
   {
    "seconds": 901,
@@ -4127,27 +5429,99 @@
      "tokens_out": 331
     }
    ]
+  },
+  {
+   "seconds": 272,
+   "judge_and_checks_dollars": 0.0895,
+   "recalled_runs_dollars": 0.951,
+   "calls": [
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2136,
+     "tokens_out": 310
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 2790,
+     "tokens_out": 337
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tokens_in": 1726,
+     "tokens_out": 259
+    }
+   ]
   }
  ],
  "evaluation_cost": {
-  "seconds": 272,
-  "judge_and_checks_dollars": 0.0895,
-  "recalled_runs_dollars": 0.951,
+  "seconds": 902,
+  "judge_and_checks_dollars": 0.4148,
+  "recalled_runs_dollars": 1.1848,
   "calls": [
    {
     "model": "gpt-6.2-astra",
-    "tokens_in": 2136,
-    "tokens_out": 310
+    "tokens_in": 2139,
+    "tokens_out": 388
    },
    {
     "model": "gpt-6.2-astra",
-    "tokens_in": 2790,
-    "tokens_out": 337
+    "tokens_in": 2668,
+    "tokens_out": 340
    },
    {
     "model": "gpt-6.2-astra",
-    "tokens_in": 1726,
-    "tokens_out": 259
+    "tokens_in": 1932,
+    "tokens_out": 270
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2623,
+    "tokens_out": 359
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2310,
+    "tokens_out": 327
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2235,
+    "tokens_out": 249
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2271,
+    "tokens_out": 308
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2248,
+    "tokens_out": 340
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 4124,
+    "tokens_out": 396
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2286,
+    "tokens_out": 288
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2809,
+    "tokens_out": 274
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 1667,
+    "tokens_out": 264
+   },
+   {
+    "model": "gpt-6.2-astra",
+    "tokens_in": 2056,
+    "tokens_out": 294
    }
   ]
  }

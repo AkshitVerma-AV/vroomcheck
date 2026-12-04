@@ -16,7 +16,9 @@ VC_MODEL_PLAN=gemini:gemini-3.8-flash.
 
 On a rate limit the client waits as long as Groq asks (up to VC_LLM_MAX_WAIT_SECONDS) and retries,
 then moves on to the next model in the role's fallback list (the other Groq model, then Gemini 3.8 Flash,
-then Gemini 3.6 Flash). A busy model (Gemini's 503) is skipped straight away.
+then Gemini 3.6 Flash). A busy model (Gemini's 503) is skipped straight away. A malformed reply (Groq's 400
+json_validate_failed / tool_use_failed, or text that isn't JSON) is retried once on the same model before moving
+on, since it is usually a one-off; Gemini gives up after VC_GEMINI_TIMEOUT_SECONDS (45 s) instead of 120 s.
 With no API key at all the provider is `offline` and the agents use deterministic templates.
 """
 from __future__ import annotations
@@ -44,6 +46,14 @@ class LLMUnavailable(RuntimeError):
 class _RateLimited(Exception):
     def __init__(self, wait: float):
         self.wait = wait
+
+
+class _Malformed(Exception):
+    """The model answered, but not with usable JSON: worth one retry on the same model."""
+
+
+# Groq's 400 codes for a reply that broke the JSON format or called a tool that doesn't exist
+_MALFORMED_CODES = ("json_validate_failed", "tool_use_failed")
 
 
 # ---------------------------------------------------------------- token accounting
@@ -112,7 +122,10 @@ def model_name(role: str = "draft") -> str:
 def _parse_json(text: str) -> dict:
     text = (text or "").strip()
     m = re.search(r"\{.*\}", text, re.S)
-    return json.loads(m.group(0) if m else text)
+    try:
+        return json.loads(m.group(0) if m else text)
+    except ValueError as e:
+        raise _Malformed(f"reply was not valid JSON ({e})") from e
 
 
 def _effort(role: str) -> str:
@@ -141,6 +154,9 @@ def _call_groq(model: str, system: str, user: str, temperature: float) -> dict:
     except groq.APIStatusError as e:
         if e.status_code == 413:            # request bigger than the per-minute token allowance
             raise _RateLimited(60) from e
+        code = str(getattr(e, "code", "") or "")
+        if e.status_code == 400 and (code in _MALFORMED_CODES or any(c in str(e) for c in _MALFORMED_CODES)):
+            raise _Malformed(code or "malformed reply") from e
         raise
     if getattr(resp, "usage", None):
         _add_usage(resp.usage.prompt_tokens, resp.usage.completion_tokens)
@@ -152,7 +168,8 @@ def _call_gemini(model: str, system: str, user: str, temperature: float) -> dict
     body = {"systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],
             "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}}
-    r = requests.post(url, json=body, headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=120)
+    r = requests.post(url, json=body, headers={"x-goog-api-key": config.GEMINI_API_KEY},
+                      timeout=config.GEMINI_TIMEOUT_SECONDS)
     if r.status_code == 429:
         raise _RateLimited(_retry_after(r.headers))
     r.raise_for_status()
@@ -226,6 +243,12 @@ def chat_json(system: str, user: str, temperature: float = 0.1, role: str = "dra
                     break
                 log.info("%s rate-limited; waiting %.1fs", model, rl.wait)
                 time.sleep(rl.wait + 0.5)
+            except _Malformed as e:
+                if attempt == 0:                # usually a one-off: ask the same model once more
+                    log.info("%s sent a malformed reply (%s); retrying once", model, e)
+                    continue
+                log.warning("%s sent a malformed reply again (%s); trying the next model", model, e)
+                break
             except Exception as e:
                 log.warning("%s failed (%s); trying the next model", model, e)
                 break
