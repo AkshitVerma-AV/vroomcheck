@@ -44,6 +44,11 @@ BLOCKED_FUNCTIONS = ("system$", "result_scan", "get_ddl", "query_history", "logi
 READ_ROOTS = (exp.Select, exp.Union, exp.Intersect, exp.Except)
 
 
+NO_KEY_MESSAGE = ("Ask Vroomcheck needs an LLM key (GROQ_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY in .env) "
+                  "to write the query.")
+REFUSED_MESSAGE = "Refused: Ask Vroomcheck only reads data; it never changes, deletes or adds anything."
+
+
 class GuardrailError(ValueError):
     """The SQL was refused before it reached the warehouse."""
 
@@ -80,6 +85,7 @@ def schema_description() -> str:
 SQL_SYSTEM = """You write one Snowflake SQL query that answers a question about NHTSA vehicle-safety data.
 Return JSON: {"sql": "<one SELECT statement>", "explanation": "<one sentence>"}.
 If the tables below cannot answer the question, return {"sql": null, "explanation": "<why not>"}; never guess.
+If the question asks to change, delete or add data, return {"sql": null, "refused": true, "explanation": "<one sentence>"}.
 
 Rules:
 - One SELECT (or WITH ... SELECT) statement only; never write, create or change anything.
@@ -264,14 +270,14 @@ def _log(run_id: str, step: str, t0: float, *, tool: str | None, input: dict, su
 def ask(question: str) -> dict:
     """Answer a question with one guarded, read-only query.
 
-    Returns {"sql", "columns", "rows", "answer", "run_id"} plus "explanation", "attempts" and "status"
-    ("answered", "unanswerable" or "failed")."""
+    Returns {"sql", "columns", "rows", "answer", "run_id"} plus "explanation", "attempts" and "status":
+    "answered", "unanswerable" (the data cannot answer it), "refused" (it asks to change data) or "failed"."""
     run_id = runlog.new_run_id(AGENT)
     llm.take_usage()                          # start this run's token count from zero
     out: dict[str, Any] = {"sql": None, "columns": [], "rows": [], "answer": "", "run_id": run_id,
                            "explanation": "", "attempts": 0, "status": "failed"}
     if llm.active_provider() == "offline":
-        out["answer"] = "Ask Vroomcheck needs an LLM key (GROQ_API_KEY or GEMINI_API_KEY) to write the query."
+        out["answer"] = NO_KEY_MESSAGE
         runlog.log_step(run_id, "ask_sql", tool="template", input={"question": question},
                         output_summary=out["answer"], status="error", error="no LLM provider")
         return out
@@ -296,11 +302,14 @@ def ask(question: str) -> dict:
             out["answer"] = f"The language model could not be reached ({type(e).__name__}); please try again."
             return out
         sql, out["explanation"] = draft.get("sql"), str(draft.get("explanation") or "")
-        if not sql:                            # the model says the data cannot answer this
-            out.update(status="unanswerable",
-                       answer=f"The Vroomcheck data cannot answer this question. {out['explanation']}".strip())
+        if not sql:                            # the model declines: a request to change data, or data we do not have
+            if draft.get("refused"):
+                out.update(status="refused", answer=f"{REFUSED_MESSAGE} {out['explanation']}".strip())
+            else:
+                out.update(status="unanswerable",
+                           answer=f"The Vroomcheck data cannot answer this question. {out['explanation']}".strip())
             _log(run_id, "ask_sql", t0, tool=llm.last_model(), input=step_input,
-                 summary=out["answer"], status="unanswerable")
+                 summary=out["answer"], status=out["status"])
             return out
         try:
             safe_sql = validate_sql(str(sql))
@@ -329,8 +338,11 @@ def ask(question: str) -> dict:
         out.update(sql=safe_sql, columns=columns, rows=rows)
         break
     else:
-        out["answer"] = ("I could not write a query that passes the checks and runs, so I will not guess. "
-                         f"Last problem: {feedback.splitlines()[0] if feedback else 'unknown'}")
+        if "found a write keyword" in feedback or "only read-only" in feedback:
+            out.update(status="refused", answer=REFUSED_MESSAGE)   # it kept writing a change: a refusal, not a bug
+        else:
+            out["answer"] = ("I could not write a query that passes the checks and runs, so I will not guess. "
+                             f"Last problem: {feedback.splitlines()[0] if feedback else 'unknown'}")
         return out
 
     # ask_answer: a short sentence that uses only the returned values
@@ -338,9 +350,66 @@ def ask(question: str) -> dict:
     out["answer"], how = write_answer(question, out["columns"], out["rows"])
     out["status"] = "answered"
     _log(run_id, "ask_answer", t0, tool=llm.last_model() if how == "llm" else "rules",
-         input={"rows": len(out["rows"])}, summary=out["answer"], status="ok" if how != "plain (llm answer refused)"
+         input={"rows": len(out["rows"]), "explanation": out["explanation"]}, summary=out["answer"], status="ok" if how != "plain (llm answer refused)"
          else "fallback")
     return out
+
+
+# ---------------------------------------------------------------- reading past runs back (no LLM)
+def _as_dict(v) -> dict:
+    if isinstance(v, dict):
+        return v
+    try:
+        return json.loads(v) if v else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+def run_from_steps(run_id: str, steps: list[dict]) -> dict:
+    """Rebuild an ask() result from its logged steps (rows are not logged; re-run the SQL to see them)."""
+    steps = sorted(steps, key=lambda s: int(s.get("step") or 0))
+    sql_steps = [s for s in steps if s["agent"] == "ask_sql"]
+    first = _as_dict(sql_steps[0]["input"]) if sql_steps else {}
+    runs_ok = [s for s in steps if s["agent"] == "ask_run" and s["status"] == "ok"]
+    answer_step = next((s for s in steps if s["agent"] == "ask_answer"), None)
+    declined = next((s for s in sql_steps if s["status"] in ("unanswerable", "refused")), None)
+    if answer_step:
+        status, answer = "answered", answer_step["output_summary"]
+    elif declined:
+        status, answer = declined["status"], declined["output_summary"]
+    else:
+        last = steps[-1] if steps else {}
+        refused = any("write keyword" in str(s.get("error") or "") for s in steps)
+        status = "refused" if refused else "failed"
+        answer = REFUSED_MESSAGE if refused else f"Failed: {last.get('error') or last.get('output_summary') or 'unknown'}"
+    return {"run_id": run_id, "question": first.get("question", ""), "status": status, "answer": answer or "",
+            "sql": _as_dict(runs_ok[-1]["input"]).get("sql") if runs_ok else None,
+            "explanation": _as_dict(answer_step["input"]).get("explanation", "") if answer_step else "",
+            "attempts": len(sql_steps), "asked_at": steps[0].get("created_at") if steps else None,
+            "tokens": sum(int(s.get("tokens_in") or 0) + int(s.get("tokens_out") or 0) for s in steps),
+            "columns": [], "rows": []}
+
+
+def recent_runs(limit: int = 10) -> list[dict]:
+    """The last `limit` Ask Vroomcheck runs from ML.AGENT_RUNS, newest first, read back without the LLM."""
+    cur = _connection().execute(f"""
+        with r as (select run_id, min(created_at) as t from vroomcheck.ml.agent_runs
+                   where run_id like 'ask-%' group by run_id order by t desc limit {int(limit)})
+        select a.run_id, a.step, a.agent, a.input, a.output_summary, a.tokens_in, a.tokens_out, a.status,
+               a.error, a.created_at
+        from vroomcheck.ml.agent_runs a join r on r.run_id = a.run_id order by r.t desc, a.step""")
+    cols = [d[0].lower() for d in cur.description]
+    by_run: dict[str, list[dict]] = {}
+    for row in cur.fetchall():
+        rec = dict(zip(cols, row))
+        by_run.setdefault(rec["run_id"], []).append(rec)
+    return [run_from_steps(rid, steps) for rid, steps in by_run.items()]
+
+
+def rerun_sql(sql: str) -> tuple[list[str], list[list]]:
+    """Run a logged query again on the read-only role, through the same guardrails (no LLM)."""
+    res = _connection().execute(validate_sql(sql))
+    return [d[0].lower() for d in res.description], [[_jsonable(v) for v in r] for r in res.fetchall()[:MAX_ROWS]]
 
 
 if __name__ == "__main__":

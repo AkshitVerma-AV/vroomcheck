@@ -27,7 +27,7 @@ st.sidebar.title("Vroomcheck")
 st.sidebar.caption("Early warning for vehicle safety defects hidden in public complaint data")
 page = st.sidebar.radio("View", ["Emerging defects", "Check a vehicle (VIN)", "Back-test",
                                  "Paper method (ESV26-289)", "Search complaints", "Data & pipeline",
-                                 "Agent Console", "Review queue", "Evaluation"])
+                                 "Agent Console", "Review queue", "Evaluation", "Ask Vroomcheck"])
 _writer, _checker = (llm.candidates(r)[:1] or [("offline", "template")] for r in ("draft", "verify"))
 st.sidebar.markdown(f"**LLM:** writer `{_writer[0][1]}` ({_writer[0][0]}) · verifier `{_checker[0][1]}` "
                     f"({_checker[0][0]})")
@@ -808,6 +808,10 @@ elif page == "Evaluation":
         st.code("python scripts/evaluate_agents.py --no-new-runs          # measures on existing runs only\n"
                 "python scripts/evaluate_agents.py --rerun-recalled --label \"after my change\"   # about $1",
                 language="bash")
+
+elif page == "Ask Vroomcheck":
+    from ask_page import render
+    render()
 
 elif page == "Search complaints":
     st.header("Semantic search over owner narratives")
