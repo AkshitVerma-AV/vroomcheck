@@ -180,3 +180,29 @@ def test_offline_mode_needs_a_key(monkeypatch):
     out = ask_mod.ask("How many Ford complaints?")
     assert out["status"] == "failed" and "LLM key" in out["answer"]
     assert steps[0]["input"] == {"question": "How many Ford complaints?"}
+
+
+def test_request_to_change_data_is_refused(agent):
+    agent["replies"] = [{"sql": None, "refused": True, "explanation": "Deleting would change the data."}]
+    out = ask_mod.ask("Delete all Ford complaints")
+    assert out["status"] == "refused" and out["sql"] is None and agent["con"].queries == []
+    assert out["answer"].startswith(ask_mod.REFUSED_MESSAGE)
+    assert agent["steps"][0]["status"] == "refused"
+
+
+def test_writing_sql_on_every_attempt_ends_as_refused(agent):
+    agent["replies"] = [{"sql": "delete from vroomcheck.marts.fct_complaints", "explanation": ""}] * 3
+    out = ask_mod.ask("Remove the Ford complaints")
+    assert out["status"] == "refused" and out["attempts"] == 3 and agent["con"].queries == []
+
+
+def test_a_run_reads_back_from_its_log():
+    steps = [{"step": 1, "agent": "ask_sql", "input": '{"question": "How many?", "attempt": 1}', "status": "ok",
+              "output_summary": "SELECT 5", "tokens_in": 100, "tokens_out": 10, "error": None, "created_at": "t"},
+             {"step": 2, "agent": "ask_run", "input": {"sql": "SELECT 5 AS n LIMIT 200"}, "status": "ok",
+              "output_summary": "1 row(s)", "tokens_in": 0, "tokens_out": 0, "error": None, "created_at": "t"},
+             {"step": 3, "agent": "ask_answer", "input": {"rows": 1, "explanation": "Counts them."}, "status": "ok",
+              "output_summary": "There are 5.", "tokens_in": 50, "tokens_out": 5, "error": None, "created_at": "t"}]
+    run = ask_mod.run_from_steps("ask-x", steps)
+    assert (run["question"], run["status"], run["answer"], run["sql"], run["explanation"], run["attempts"], run["tokens"]) \
+        == ("How many?", "answered", "There are 5.", "SELECT 5 AS n LIMIT 200", "Counts them.", 1, 165)
