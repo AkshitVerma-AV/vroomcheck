@@ -338,7 +338,8 @@ def recalled_alerts(n: int = 8, new_runs: bool = True, rerun: bool = False, reru
     results = []
     for case in sample.to_dict("records"):
         brief = None if case["cluster_id"] in (rerun_only or []) else done.get(case["cluster_id"])
-        if brief is None and new_runs:
+        new = brief is None and new_runs
+        if new:
             t0 = time.perf_counter()
             try:
                 brief = investigate(case["cluster_id"], requested_by=f"evaluation-{datetime.now():%Y%m%d}",
@@ -349,7 +350,7 @@ def recalled_alerts(n: int = 8, new_runs: bool = True, rerun: bool = False, reru
             log.info("evaluated %s in %.0fs", case["cluster_id"], time.perf_counter() - t0)
         if brief is None:
             continue
-        results.append(score_recalled(case, brief, elevated.get(case["cluster_id"], set())))
+        results.append({**score_recalled(case, brief, elevated.get(case["cluster_id"], set())), "new_run": new})
     out = {"cases": results, "sample": len(sample)}
     if results:
         df = pd.DataFrame(results)
@@ -392,8 +393,8 @@ def evaluate(new_runs: bool = True, recalled_n: int = 8, rerun_recalled: bool = 
     elif prev.get("recalled_alerts_before"):
         results["recalled_alerts_before"] = prev["recalled_alerts_before"]
     rec = results["recalled_alerts"].get("cases", [])
-    run_cost_new = sum(r["cost"] for r in results["cost_speed"]["runs"]
-                       if any(c.get("run_id") == r["run_id"] for c in rec))
+    new_ids = {c.get("run_id") for c in rec if c.get("new_run")}     # runs made in this round, not reused ones
+    run_cost_new = sum(r["cost"] for r in results["cost_speed"]["runs"] if r["run_id"] in new_ids)
     results["evaluation_cost_before"] = prev.get("evaluation_cost_before", []) + (
         [prev["evaluation_cost"]] if prev.get("evaluation_cost") else [])
     results["evaluation_cost"] = {"seconds": round(time.perf_counter() - t0),

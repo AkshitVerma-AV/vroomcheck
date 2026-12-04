@@ -27,9 +27,10 @@ st.sidebar.title("Vroomcheck")
 st.sidebar.caption("Early warning for vehicle safety defects hidden in public complaint data")
 page = st.sidebar.radio("View", ["Emerging defects", "Check a vehicle (VIN)", "Back-test",
                                  "Paper method (ESV26-289)", "Search complaints", "Data & pipeline",
-                                 "Agent Console", "Review queue"])
-st.sidebar.markdown(f"**LLM:** `{llm.model_name('draft')}` · verifier `{llm.model_name('verify')}` "
-                    f"({llm.active_provider()})")
+                                 "Agent Console", "Review queue", "Evaluation"])
+_writer, _checker = (llm.candidates(r)[:1] or [("offline", "template")] for r in ("draft", "verify"))
+st.sidebar.markdown(f"**LLM:** writer `{_writer[0][1]}` ({_writer[0][0]}) · verifier `{_checker[0][1]}` "
+                    f"({_checker[0][0]})")
 
 
 # ------------------------------------------------------------------ helpers
@@ -209,6 +210,28 @@ def compare_runs(run_a: str, run_b: str, labels: dict, demo: dict | None) -> Non
             st.markdown(f"**{name}: verified claims**")
             claims = (brief or {}).get("claims", [])
             st.caption("  \n".join(f"✓ {_md(c['text'])}" for c in claims) or "None kept.")
+
+
+# ------------------------------------------------------------------ evaluation (charts)
+# Categorical slots 1-2 of the validated dataviz palette, stepped per theme: "before" and "after".
+EVAL_COLORS = {"light": ("#257de0", "#f47230"), "dark": ("#338ced", "#e76624")}
+
+
+def before_after_chart(labels: list[str], before: list[float], after: list[float],
+                       before_name: str, after_name: str, title: str) -> go.Figure:
+    """Grouped bars of rates (0-1) before and after a change, with the value on each bar."""
+    dark = getattr(getattr(st.context, "theme", None), "type", "dark") == "dark"
+    c_before, c_after = EVAL_COLORS["dark" if dark else "light"]
+    fig = go.Figure()
+    for name, vals, color in ((before_name, before, c_before), (after_name, after, c_after)):
+        fig.add_bar(name=name, x=labels, y=[v * 100 for v in vals], marker_color=color, marker_cornerradius=4,
+                    text=[f"{v:.0%}" for v in vals], textposition="outside", cliponaxis=False,
+                    hovertemplate="%{x}<br>" + name + ": %{y:.0f}%<extra></extra>")
+    fig.update_layout(title=title, barmode="group", bargap=0.35, bargroupgap=0.08, height=330,
+                      margin=dict(l=10, r=10, t=50, b=10), legend=dict(orientation="h", y=-0.15),
+                      yaxis=dict(range=[0, 112], ticksuffix="%", showgrid=True, gridwidth=1, zeroline=False),
+                      xaxis=dict(showgrid=False))
+    return fig
 
 
 # ------------------------------------------------------------------ pages
@@ -658,6 +681,133 @@ elif page == "Review queue":
             st.caption("No decisions yet.")
         else:
             st.dataframe(hist, hide_index=True, width="stretch")
+
+elif page == "Evaluation":
+    st.header("How good are the AI agents?")
+    eval_file = Path(__file__).resolve().parent / "eval_results.json"
+    try:
+        ev = json.loads(eval_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        st.info("No evaluation yet. Run `python scripts/evaluate_agents.py` to create app/eval_results.json.")
+        st.stop()
+    jc, vc, ra = ev.get("judged_claims", {}), ev.get("verifier_catch", {}), ev.get("recalled_alerts", {})
+    rb, cs = ev.get("recalled_alerts_before", {}), ev.get("cost_speed", {})
+    after_j, before_j = jc.get("after relevance check", {}), jc.get("before relevance check", {})
+    sol = cs.get("openai") or cs.get("free") or {}
+    st.caption("**Supported**: published claims backed by their evidence · **On-topic**: cited records about the "
+               "alert's failure · **Mistakes caught**: planted errors the verifier rejected · **Recall found**: "
+               "alerts later recalled where the agent found that recall · **Cost per run**: one investigation on OpenAI")
+    st.caption(f"Saved results from `scripts/evaluate_agents.py` ({ev.get('generated_at', '')[:16].replace('T', ' ')} UTC). "
+               "This page reads a file: it makes no LLM calls and costs nothing to show.")
+
+    k1, k2, k3, k4, k5 = st.columns(5)
+    k1.metric("Supported", f"{after_j.get('supported_rate', 0):.0%}",
+              f"{(after_j.get('supported_rate', 0) - before_j.get('supported_rate', 0)) * 100:+.0f} pts" if before_j else None)
+    k2.metric("On-topic", f"{after_j.get('relevant_rate') or 0:.0%}",
+              f"{((after_j.get('relevant_rate') or 0) - (before_j.get('relevant_rate') or 0)) * 100:+.0f} pts" if before_j else None)
+    catch = vc.get("OpenAI verifier") or next((v for k, v in vc.items() if k != "rows"), {})
+    k3.metric("Mistakes caught", f"{catch.get('catch_rate') or 0:.0%}")
+    n = ra.get("sample", 0)
+    k4.metric("Recall found", f"{round(ra.get('recall_found_rate', 0) * n)} of {n}",
+              f"was {round(rb.get('recall_found_rate', 0) * n)} of {n}" if rb else None)
+    k5.metric("Cost per run", f"${sol.get('mean_cost', 0):.2f}", f"{sol.get('median_seconds', 0):.0f} s median",
+              delta_color="off")
+
+    # ---- 1. claim quality
+    st.subheader("1 · Are the published claims true and on-topic?")
+    st.caption(f"An independent, stronger model ({jc.get('judge_model')}) re-read every published claim of the "
+               "saved Investigator briefs with the evidence it cites, and judged whether the evidence supports it and "
+               "whether every cited recall, bulletin or investigation is about the alert's failure.")
+    if before_j and after_j:
+        st.plotly_chart(before_after_chart(
+            ["Claims supported by their evidence", "Cited records on-topic"],
+            [before_j["supported_rate"], before_j.get("relevant_rate") or 0],
+            [after_j["supported_rate"], after_j.get("relevant_rate") or 0],
+            "Before the relevance check", "After the relevance check", "Claim quality, judged independently"),
+            use_container_width=True)
+    st.dataframe(pd.DataFrame([{"briefs": v.get("briefs"), "claims": v.get("claims"), "supported": v.get("supported_rate"),
+                                "claims citing records": v.get("record_claims"), "on-topic": v.get("relevant_rate"),
+                                "": k} for k, v in jc.items() if isinstance(v, dict)]).set_index(""),
+                 width="stretch", column_config={"supported": st.column_config.NumberColumn(format="percent"),
+                                                 "on-topic": st.column_config.NumberColumn(format="percent")})
+    with st.expander("Claims the judge did not accept"):
+        bad = [c for c in jc.get("claims", []) if not c["supported"] or not c["relevant"]]
+        st.dataframe(pd.DataFrame(bad)[["era", "cluster_id", "claim", "supported", "relevant", "note"]] if bad
+                     else pd.DataFrame(), hide_index=True, width="stretch")
+
+    # ---- 2. verifier
+    st.subheader("2 · Does the verifier catch mistakes?")
+    st.caption("Real verified claims were altered on purpose (a wrong number, an invented recall, an off-topic record) "
+               "and given to the verifier with the unaltered claims as controls. It should reject the altered ones and "
+               "keep the controls.")
+    rows = []
+    for name, v in vc.items():
+        if name == "rows":
+            continue
+        rows.append({"verifier": name, "planted mistakes": v.get("planted"), "caught": v.get("catch_rate"),
+                     **{f"caught: {k}": r for k, r in (v.get("by_kind") or {}).items()},
+                     "correct claims wrongly rejected": v.get("false_rejection_rate")})
+    if rows:
+        pct = {c: st.column_config.NumberColumn(format="percent") for c in rows[0] if c not in ("verifier", "planted mistakes")}
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config=pct)
+    st.caption("⚠️ These planted mistakes are blunt; both verifiers caught all of them. On a real, subtler case "
+               "(the VW ID.4 brief citing *unwanted braking* bulletins for an *acceleration* defect) only the OpenAI "
+               "verifier caught it, which is why it is the default.")
+
+    # ---- 3. recalled alerts
+    st.subheader("3 · Does the Investigator find the recall that actually followed?")
+    st.caption(f"{n} alerts that NHTSA later recalled were investigated **without telling the agent which recall**. "
+               "Did it find and cite that recall, and name the model years the recall covers?")
+    if rb:
+        st.plotly_chart(before_after_chart(
+            ["Actual recall found", "Actual recall cited in the brief"],
+            [rb.get("recall_found_rate", 0), rb.get("recall_cited_rate", 0)],
+            [ra.get("recall_found_rate", 0), ra.get("recall_cited_rate", 0)],
+            "Before the vehicle_recalls tool", "With the vehicle_recalls tool", "Finding the recall that followed"),
+            use_container_width=True)
+    before_cases = {c["cluster_id"]: c for c in rb.get("cases", [])}
+    st.dataframe(pd.DataFrame([{
+        "alert": c["cluster_id"], "recall": c["campno"], "brief": c["title"],
+        "found (before)": before_cases.get(c["cluster_id"], {}).get("recall_found"), "found": c["recall_found"],
+        "cited": c["recall_cited"], "recall's model years": ", ".join(map(str, c["recall_years"])),
+        "brief's model years": ", ".join(map(str, c["investigator"]["years"]))} for c in ra.get("cases", [])]),
+        hide_index=True, width="stretch")
+    st.markdown("**Model years named, against the years the recall covers** (average over the alerts)")
+    st.dataframe(pd.DataFrame([{"method": name, **{k: ra.get(key, {}).get(k) for k in ("years_named", "precision",
+                                                                                         "recall", "jaccard")}}
+                               for key, name in (("cluster_span", "Whole year span of the cluster"),
+                                                 ("binomial", "Binomial test (ESV26-289)"),
+                                                 ("investigator", "Investigator brief"))]),
+                 hide_index=True, width="stretch")
+    st.caption("The Investigator names the binomial test's years, so it scores the same: far more precise than the "
+               "whole span, but it misses some years the recall covers. Of the three recalls still not found, two "
+               "describe an internal cause (connecting-rod bearings, piston oil rings) that owners report only as "
+               "stalling, which matching by meaning cannot link; the third ranked just outside the top five.")
+
+    # ---- 4. cost and speed
+    st.subheader("4 · What does an investigation cost?")
+    cost_rows = [{"models": "Free (Groq gpt-oss, Gemini)" if k == "free" else "OpenAI gpt-6.2-sol", **v}
+                 for k, v in cs.items() if k in ("free", "openai")]
+    if cost_rows:
+        st.dataframe(pd.DataFrame(cost_rows).rename(columns={
+            "investigations": "runs", "median_tokens": "median tokens", "median_seconds": "median seconds",
+            "mean_cost": "mean cost ($)", "mean_tool_calls": "tool calls", "guardrail_rate": "planner stopped early",
+            "revision_rate": "needed a revision"}), hide_index=True, width="stretch",
+            column_config={"planner stopped early": st.column_config.NumberColumn(format="percent"),
+                           "needed a revision": st.column_config.NumberColumn(format="percent"),
+                           "mean cost ($)": st.column_config.NumberColumn(format="$%.3f")})
+    st.caption("On the free models the planner tried to stop before the basic checks in about half the runs (the "
+               "guardrail stepped in); on gpt-6.2-sol it never did. The stricter OpenAI verifier sends more drafts back "
+               "for revision, which is most of the extra tokens.")
+    with st.expander("Every investigation"):
+        st.dataframe(pd.DataFrame(cs.get("runs", [])), hide_index=True, width="stretch")
+    st.caption("A full evaluation round (8 recalled-alert investigations plus the judge) costs about $1 in OpenAI "
+               "credit; the page itself costs nothing.")
+
+    with st.expander("How to re-run the evaluation"):
+        st.code("python scripts/evaluate_agents.py --no-new-runs          # measures on existing runs only\n"
+                "python scripts/evaluate_agents.py --rerun-recalled --label \"after my change\"   # about $1",
+                language="bash")
 
 elif page == "Search complaints":
     st.header("Semantic search over owner narratives")
