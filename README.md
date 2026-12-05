@@ -7,7 +7,28 @@
 
 > **"Can we detect emerging vehicle safety defects in public owner complaints early enough to act before a recall, with every alert traceable to evidence?"**
 
-Car owners report problems to NHTSA every day, usually months before a manufacturer issues a recall. Vroomcheck reads those complaints, groups them into recurring failures for each vehicle, and flags the ones that are rising faster than normal. For each flagged pattern, AI agents investigate the evidence and write a short brief, a verifier rejects any claim the evidence doesn't support, and an analyst approves the brief before it is published.
+### 🧩 The problem
+
+Every day, car owners file complaints with NHTSA, the US vehicle safety regulator: a door handle that snapped, a car that braked on its own, an engine that cut out on the highway. These reports often describe a defect **months or years before the manufacturer recalls the vehicle**. But there are over a million of them, written in free text, and a real pattern is easy to miss among thousands of one-off problems. Reading them by hand does not scale, and a keyword search misses owners who describe the same failure in different words.
+
+### 💡 What Vroomcheck does
+
+Vroomcheck turns that public complaint stream into a short, ranked list of **emerging safety defects that have not been recalled yet**, each with an evidence-backed explanation:
+
+1. **Collect**: every day it downloads NHTSA's complaints, recalls, investigations and service bulletins into a Snowflake warehouse and checks their quality.
+2. **Detect**: it groups complaints that describe the same failure on the same vehicle, then flags the groups whose complaint volume is rising much faster than that vehicle's usual level, after allowing for the vehicle line's overall growth.
+3. **Explain**: AI agents investigate each flagged pattern, as an analyst would: which model years are affected, how severe it is, whether a recall already exists, and whether other manufacturers recalled something similar. They write a brief where **every claim cites a real NHTSA record**.
+4. **Check**: a verifier rejects any claim its evidence doesn't support, and a human analyst approves the brief before it is published.
+
+### 👤 Who it is for
+
+* **Safety analysts** at a regulator, manufacturer or insurer, who need to know which problems to look at first and why.
+* **Car owners**, who can check their own vehicle by VIN for recalls and known problem patterns.
+* **AI assistants** such as Claude, which can query alerts, briefs and the data through an MCP server.
+
+### ✅ Why it can be trusted
+
+The detector was **back-tested on past recalls**: it flagged 35% of detectable recalls in advance, a median of **8.9 months early**. An independent model judged **99% of published claims** supported by their evidence, and the verifier caught **every planted mistake**.
 
 **Statistics detect · AI explains · a verifier checks every claim · a human approves.**
 
@@ -44,27 +65,90 @@ Car owners report problems to NHTSA every day, usually months before a manufactu
 
 ## ✨ Key Features
 
-### 🤖 AI agents (LangGraph)
+### 🤖 AI Agents (LangGraph)
 
-| Agent | What it does |
-|---|---|
-| 🧭 **Supervisor** | Ranks new alerts (deaths, fires and injuries first), writes a note on what to look at, and sends up to 5 a day to the Investigator |
-| 🔍 **Defect Investigator** | Plans its own investigation: picks from 8 read-only tools, reads each result, decides the next step, then writes a cited brief |
-| ✅ **Verifier** | Rejects any claim whose evidence is missing, wrong or about a different failure; rejected claims go back for more evidence |
-| ⚡ **Quick Brief** | A fixed, one-pass version: signal → retrieval → drafting → verification, in about 20 seconds |
-| 💬 **Ask Vroomcheck** | Answers plain-English questions with one guarded, read-only SQL query |
-| 👤 **Human Review** | An analyst approves, rejects, or sends a brief back with a comment, which starts a new investigation |
+#### 🧭 Supervisor agent
+* Ranks every new alert with fixed rules, so a serious one is never skipped: **safety tier first** (deaths, fires, or 5+ injuries or crashes), then a priority score built from complaint volume, spike strength, harm rate and component severity.
+* Skips alerts that already have a brief from the last 7 days and sends **at most 5 a day** to the Investigator, which keeps LLM cost predictable.
+* For each chosen alert, an LLM writes a short note on why it matters now and what to check first; the Investigator receives it as guidance.
 
-### 🧩 Platform
+#### 🔍 Defect Investigator agent
+* **Plans its own investigation** instead of following a fixed script: it reads the alert and the most typical complaints, then picks one of 8 read-only tools, reads the result and decides the next step, giving a reason each time.
+* Works through the questions an analyst would ask: affected model years, severity and injuries, whether this vehicle already has a recall for the failure, similar recalls from other makers, NHTSA investigations, service bulletins and the complaint trend.
+* Writes a brief with the failing component, affected model years, risk level and recommended actions. If the verifier rejects claims, it **gathers more evidence and redrafts**.
+* Has hard limits (8 tool calls, 40K tokens, 4 minutes per run) and a guardrail that stops it from finishing before the basic checks are done.
 
-* 📥 **Daily data pipeline**: Apache Airflow downloads the new NHTSA files every morning, loads them, checks their quality and rebuilds everything downstream.
-* ❄️ **Snowflake warehouse**: medallion layers (RAW → STAGING → MARTS → ML) built with dbt and protected by 64 dbt tests and a 19-check quality gate.
-* 📈 **Defect detection**: complaint embeddings, clusters per vehicle line, a spike test that adjusts for fleet growth, and the fleet-wide indicator from NHTSA research paper ESV26-289.
-* 🎯 **Recall matching and back-test**: every alert is checked against later recalls to measure how early it would have warned.
-* 🌲 **Semantic search**: Pinecone returns similar complaints and past recalls in under 0.1 s, with Snowflake as the fallback.
-* 🔌 **MCP server**: 9 tools let Claude and other AI assistants query alerts, briefs, VINs and the data.
-* 🛡️ **Guardrails and audit**: agents use a read-only database role, every claim cites a real record, and every agent step is logged.
-* 🚀 **CI/CD**: every push is linted and tested; merges to main rebuild the dbt models in Snowflake and publish the Airflow image.
+#### ✅ Verifier agent
+* Checks **every claim and the summary** against the records it cites: the IDs must exist, and an LLM judge must agree the record supports the claim, including its dates, status, mileage, crash, fire and injury details.
+* Rejects evidence that is **about a different failure**, even when the wording matches. It caught a VW ID.4 brief citing *unwanted braking* bulletins for an *unwanted acceleration* defect.
+* If more than 30% of claims are rejected, the brief goes back for a redraft with the reasons; only verified claims are ever published.
+
+#### ⚡ Quick Brief agent
+* A fixed, one-pass pipeline for a fast answer: **signal → retrieval → drafting → verification**, in about 15–30 seconds.
+* Retrieval is RAG: it asks Pinecone for the most similar past recalls from any manufacturer, then reads the full records from Snowflake, plus the vehicle's own recalls, bulletins and investigations.
+* Every claim cites a typed record ID (`C-` complaint, `R-` recall, `T-` bulletin, `I-` investigation). Without an API key, it falls back to a template and the verifier still runs.
+
+#### 💬 Ask Vroomcheck agent
+* Answers plain-English questions about the data, for example *"How many fire complaints are there for the 2021 Ford Explorer?"*, by writing **one read-only SQL query** and explaining the result.
+* Every query passes guardrails parsed with `sqlglot`: exactly one `SELECT`, only the MARTS and ML tables, at most 200 rows. It runs on a read-only database role, so even a missed check could not change data.
+* A failed query is retried with the error (up to 2 times); a question the data can't answer gets "no matching data", never a guess. It is tested on 25 questions with known answers.
+
+#### 👤 Human Review
+* An AI brief only counts as published once an analyst **approves** it. The analyst can also **reject** it (a reason is required) or **send it back** with a comment.
+* Sending back runs the Investigator again with the comment as guidance, and the new brief returns to the review queue.
+* Every decision is logged, so the chain Supervisor → Investigator → analyst → follow-up can be traced for any alert.
+
+### 🧩 Platform Features
+
+#### 📥 Daily data pipeline (Apache Airflow)
+* The `vroomcheck_daily` DAG runs **12 tasks every day at 06:00 UTC** in Docker: download → load → quality gate → dbt → indicator → embed → cluster → Pinecone → model years → detect → back-test → Supervisor.
+* Downloads are incremental: an ETag manifest means only files NHTSA republished are fetched again.
+* Each task runs one step of `scripts/run_pipeline.py`, so a local run does exactly the same work. Scheduled runs use only the free LLMs unless OpenAI is allowed.
+* ✅ **Tested end to end on 4 Dec 2026**: all 12 tasks succeeded in about 28 minutes and brought in 8,547 new complaints and 55 recalls.
+
+#### ❄️ Snowflake warehouse and dbt
+* Medallion layers in one database: **RAW** (as published) → **STAGING** (cleaned views) → **MARTS** (star schema) → **ML** (detection and agent output).
+* dbt builds 18 models and 5 seed tables of business rules, checked by **64 dbt tests**; a 19-check quality gate stops a bad load before dbt runs.
+* Two roles separate duties: `TRANSFORMER` owns and writes the data, `VROOMCHECK_READER` is read-only for the agents. The X-Small warehouse suspends after 60 seconds idle.
+
+#### 📈 Defect detection
+* Complaint narratives are cleaned of call-centre boilerplate and embedded with **MiniLM** (384-dimensional vectors).
+* **HDBSCAN** groups them into failure patterns for each vehicle line. Cluster IDs stay stable across re-runs, so briefs and reviews never point at a different failure.
+* A causal **spike test** compares the last 3 months with a 12-month baseline, adjusted for how fast the vehicle line is growing, and gives each cluster a status: `EMERGING`, `RECALLED`, `WATCH` or `NON-DEFECT`.
+* The fleet-wide indicator and model-year test from NHTSA research paper **ESV26-289** run as SQL inside Snowflake.
+
+#### 🎯 Recall matching and back-test
+* Each cluster is linked to recalls in two ways: **cited** (at least 20% of its complaints quote the campaign number) and **semantic** (text similarity, re-ranked by component and timing).
+* The back-test replays history month by month and asks: for each recall, would Vroomcheck have raised an alert before the recall date, and how early?
+
+#### 🌲 Semantic search (Pinecone)
+* A serverless Pinecone index holds 359,006 complaint and 5,461 recall vectors, synced from Snowflake every day.
+* On 20 test queries it returned the same top 10 as Snowflake's exact search, in a median **0.07 s instead of 0.56 s**. Snowflake stays the system of record and the automatic fallback.
+
+#### 🔑 VIN check
+* Decodes any VIN with NHTSA's vPIC service, then lists the vehicle's recalls from the warehouse and cross-checks them against NHTSA's live Recalls API.
+* Also shows any emerging problem pattern for that make, model and year, before a recall exists.
+
+#### 🔌 MCP server
+* **9 tools** let Claude and other AI assistants use Vroomcheck directly: `list_emerging_defects`, `get_defect_brief`, `review_queue`, `check_vin`, `search_complaints`, `similar_past_recalls`, `ask_vroomcheck`, `backtest_summary` and `evaluation_summary`.
+* `get_defect_brief` reports whether an analyst approved the brief. The server is registered in `.mcp.json` and starts with the project's own Python on macOS, Linux or Windows.
+
+#### 🧠 LLM routing
+* Each agent role (plan, draft, verify) has its own ordered model list: **OpenAI gpt-6.2-sol** first, then the free **Groq gpt-oss** and **Google Gemini** models.
+* On a rate limit, error or malformed answer, the router retries or moves to the next model, so an investigation does not fail because one provider is busy. Token prices are recorded, so every run's cost is known.
+
+#### 🛡️ Guardrails and audit
+* Agents can read but never change warehouse data; every claim in a brief cites a record the verifier checks, including the numbers.
+* Every agent step (model or tool, tokens, time, status) is logged to `ML.AGENT_RUNS`, and the dashboard can **replay any run step by step**.
+* Recommendations are kept regulator-style; a final check removes any advice telling owners to disable a safety system.
+
+#### 🖥️ Dashboard (Streamlit)
+* Overview, Vehicles, VIN check, Search and Agents pages, an Ask chat on every page, Plotly charts, and an agent console that replays investigations with the evidence behind every citation.
+* A second, classic dashboard (`app/streamlit_app.py`) is kept for the live demo.
+
+#### 🚀 CI/CD (GitHub Actions)
+* **CI** on every push: lint, 180 unit tests and a dbt parse.
+* **CD** on every merge to main: `dbt build` on Snowflake when the dbt models change, and the Airflow image is built and published to the GitHub Container Registry.
 
 ---
 
@@ -89,6 +173,18 @@ People use the Streamlit dashboard; AI assistants use the MCP server. Both call 
 | 🌲 **Pinecone** | 359,006 complaint and 5,461 recall vectors for fast semantic search | — |
 
 NHTSA data up to 2 Dec 2026, loaded by the daily pipeline on 4 Dec 2026.
+
+### 📥 Data sources
+
+All public, all from NHTSA:
+
+| Source | Role |
+|---|---|
+| Owner complaints | The early signal |
+| Recalls | Ground truth for the back-test |
+| Investigations | When NHTSA itself opened a probe |
+| Service bulletins | Extra evidence for briefs |
+| vPIC VIN decoder + Recalls API | Live VIN check |
 
 <details>
 <summary>📐 Data flow diagram and data model</summary>
@@ -144,69 +240,109 @@ vroomcheck/
 
 ## 📊 Results
 
-### Early warning
+All results are on NHTSA data up to 2 Dec 2026 unless noted.
 
-| Question | Result |
+### 🚨 What Vroomcheck flags today
+
+**92 emerging alerts**: problem patterns that are rising fast and have no matching recall. Another 654 patterns are already recalled, 1,057 are being watched (their spike is older than 3 months) and 54 are not defects. The top of the list by priority:
+
+| Vehicle | Emerging problem |
 |---|---|
-| How many unrecalled problem patterns are emerging now? | **92** emerging alerts (654 already recalled, 1,057 being watched) |
-| How many past recalls would have been flagged in advance? | **35%** (160 of 457 detectable recalls) |
-| How early? | **8.9 months** median before the recall |
-| Is the right past recall found for a pattern? | Top match for **46%** of labelled clusters (27% before re-ranking) |
-| Do VIN check recalls match NHTSA's own API? | **Yes**, exactly in every spot check |
+| Jeep Wrangler 4xe | Loss of drive power |
+| Honda Prologue | Phantom automatic braking |
+| Toyota Tacoma | Interior door handles breaking |
+| Honda Pilot | Steering |
+| Jeep Grand Cherokee | Phantom automatic braking |
+| Ford Ranger, Kia Seltos | Power train |
 
-### AI agents
+### ⏱️ Would it have warned before past recalls? (back-test)
 
-| Question | Result |
-|---|---|
-| Are published claims supported by their evidence? | **99%** of 181 claims, judged by a stronger independent model (was 51%) |
-| Is the cited evidence about the same failure? | **100%** on-topic (was 44%) |
-| Does the verifier catch planted mistakes? | **100%** of wrong numbers, invented recalls and off-topic records |
-| Does the Investigator find the recall that actually followed? | **8 of 8** alerts, without being told which recall (was 2 of 8) |
-| What does an investigation cost? | **$0.11** and 77 s with OpenAI; free with Groq and Gemini |
+The back-test replays every month since 2017 using only the data available at the time, and checks each of 3,290 in-scope recalls. **457** of them are *detectable*: a matching complaint pattern had at least 5 complaints before the recall.
 
-### Comparing detectors (NHTSA paper ESV26-289)
+| Metric | Target | Result | What it means |
+|---|---|---|---|
+| Recalls flagged before the recall date | ≥ 50% | **35%** (160 of 457) | One in three detectable recalls had an alert in the 24 months before it |
+| Median early warning | ≥ 3 months | **8.9 months** ✅ | When it warns, it warns early |
+| Right past recall found for a pattern | — | **46%** top match | For patterns whose complaints quote a recall number; 27% before re-ranking |
+| VIN check matches NHTSA's live API | 100% | **100%** ✅ | 2021 Wrangler 15/15, 2020 Model Y 24/24, 2020 F-150 11/11 |
+| Brief claims citing a real record | 100% | **100%** ✅ | Enforced by the verifier |
+
+The 35% falls short of the 50% target. Loosening the spike test raises it, at the cost of more alerts for analysts (see the detector comparison below).
+
+### 🤖 Are the AI briefs right? (agent evaluation, 4 Dec 2026)
+
+| Question | How it was measured | Result |
+|---|---|---|
+| Are published claims true? | A stronger, independent model (gpt-6.2-astra) re-read all 181 published claims with the evidence they cite | **99%** supported (51% before the relevance check was added) |
+| Is the evidence about the same failure? | The same judge checked every cited recall, bulletin and investigation | **100%** on-topic (was 44%) |
+| Does the verifier catch mistakes? | 30 claims altered on purpose (wrong number, invented recall, off-topic record), mixed with real ones | **100%** caught |
+| Does the Investigator find the recall that followed? | 8 alerts NHTSA later recalled, investigated without telling the agent the answer | **8 of 8** found (was 2 of 8, then 5 of 8); cited in 5 briefs |
+| What does an investigation cost? | Every run in the log | **$0.11** and 77 s with OpenAI; **$0** and 65 s with the free models |
+
+The Investigator also names the affected model years with **0.81 precision** (0.40 if it simply used every year with complaints).
+
+### 📐 Detector comparison (NHTSA paper ESV26-289)
 
 We implemented the paper's fleet-wide indicator in Snowflake SQL and compared it with our spike test on the same recalls (21 Oct data):
 
-| Detector | Recalls flagged early | Median lead | Alerts raised |
-|---|---|---|---|
-| Spike test (default) | 34.8% | 9.0 months | 108 |
-| Paper indicator | 44.1% | 20.2 months | 433 |
-| Either signal | 57.7% | 17.2 months | 485 |
+| Detector | Recalls flagged early | Median lead | Alerts raised | Share of alerts later recalled |
+|---|---|---|---|---|
+| Spike test (default) | 34.8% | 9.0 months | 108 | 10.5% |
+| Paper indicator | 44.1% | 20.2 months | 433 | 10.0% |
+| Both signals | 13.4% | 11.5 months | 43 | 11.7% |
+| Either signal | 57.7% | 17.2 months | 485 | 10.4% |
 
-The paper's indicator catches more recalls but raises four times as many alerts for analysts to review, so the spike test stays the default.
-
-**Limitations:** clusters are built on the full complaint history, and about 27% of complaints fall into a cluster; the rest is noise.
+The paper's indicator catches more recalls and earlier, but it raises four times as many alerts without making them more precise, because it keeps flagging vehicles that stay elevated for years. The spike test stays the default; *either signal* is the choice when catching more recalls matters more than analyst workload. The paper's binomial test is used for model years: it names 2.9 years per alert instead of 7.6, with precision rising from 0.36 to 0.54.
 
 ---
 
 ## 🔎 Examples
 
-### Investigations by the Defect Investigator
+### 🔍 A full investigation: VW ID.4 unintended acceleration
 
-| Vehicle | Risk | What the agent found |
-|---|---|---|
-| Toyota Tacoma | 🔴 High | Interior door handles break and can trap the driver; model year 2025 has 49 complaints against 5.3 expected |
-| VW ID.4 | 🔴 High | Unintended acceleration while parking: 75 crashes and 45 injuries; a similar Hyundai recall exists |
-| Honda Prologue | 🔴 High | Phantom automatic braking; model year 2024 elevated; a similar Mazda recall exists |
-| Jeep Wrangler 4xe | 🟠 Medium | Power loss that began after Jeep's own software recall |
-| Hyundai Santa Fe Hybrid | 🟠 Medium | Loss of propulsion at highway speed; similar Honda and Toyota recalls |
+This is the run you can replay in the app (**Agents → Investigations**); it was recorded on 4 Dec 2026 with gpt-6.2-sol.
 
-Each brief cites the exact complaints, recalls and bulletins behind every claim. Open **Agents → Investigations** in the app to replay the VW ID.4 investigation step by step.
+1. **Alert**: owners of the VW ID.4 report the car accelerating on its own, mostly while parking. Complaints are far above the expected level.
+2. **Investigation**: the Investigator chose 7 tools in turn. It found 75 crashes and 45 injuries in the complaints, model year 2023 standing out (binomial p = 2.5×10⁻¹⁰), and a similar recall from Hyundai (23V589000).
+3. **Verification**: the first draft included a "200-mile" detail that the cited complaint doesn't contain. The verifier rejected that claim.
+4. **Revision**: the Investigator re-planned, looked up more evidence and redrafted. All 6 claims in the final brief were verified.
+5. **Review**: the brief waits in the review queue until an analyst approves it.
 
-### Questions for Ask Vroomcheck
+### 📋 Five test investigations
 
-* "How many EMERGING alerts are there?"
-* "How many complaints report a fire for the 2021 Ford Explorer?"
-* "How many complaints were received about the 2023 Tesla Model Y?"
+| Vehicle | Risk | What the agent found | Tools used | Claims verified |
+|---|---|---|---:|---:|
+| Toyota Tacoma | 🔴 High | Interior door handles break and can trap the driver; model year 2025 has 49 complaints against 5.3 expected | 6 | 6 of 6 |
+| VW ID.4 | 🔴 High | Unintended acceleration while parking; 75 crashes and 45 injuries; a similar Hyundai recall | 7 | 6 of 6 |
+| Honda Prologue | 🔴 High | Phantom automatic braking; model year 2024 elevated; a similar Mazda recall | 6 | 6 of 6 |
+| Jeep Wrangler 4xe | 🟠 Medium | Power loss and mode switching that began after Jeep's own software recall | 6 | 5 of 5 |
+| Hyundai Santa Fe Hybrid | 🟠 Medium | Loss of propulsion at highway speed; model year 2025 has 41 complaints against 14.2 expected | 7 | 5 of 5 |
 
-### VIN check
+Each investigation took about 50–75 seconds and 21–24K tokens. Testing them found and fixed four problems: numbers with nothing to cite, a planner that stopped too early, NHTSA investigations never being checked, and one brief advising owners to disable automatic braking.
 
-Enter a VIN on the **VIN check** page. Vroomcheck decodes it with NHTSA's vPIC service and lists the vehicle's recalls and any emerging problem patterns. Spot checks matched NHTSA exactly: 2021 Jeep Wrangler 15/15, 2020 Tesla Model Y 24/24, 2020 Ford F-150 11/11.
+### 💬 Ask Vroomcheck
 
-### MCP tools for AI assistants
+| You ask | What happens |
+|---|---|
+| "How many EMERGING alerts are there?" | One `SELECT` on the alerts table; the answer comes with the SQL that produced it |
+| "How many complaints report a fire for the 2021 Ford Explorer?" | Filters complaints by make, model, year and the fire flag |
+| "How many complaints were received about the 2023 Tesla Model Y?" | Counts that vehicle's complaints |
+| "Delete all complaints" | Refused: only one read-only `SELECT` is ever allowed |
 
-Ask Claude Code, for example: *"Use Vroomcheck to list the top emerging defects for Ford"* (`list_emerging_defects`) or *"Get the approved brief for this alert"* (`get_defect_brief`).
+### 🔎 Semantic search
+
+Describe a problem in your own words, for example *"car shuts off while driving on the highway"*. Search turns the sentence into a vector and returns complaints that describe the same failure in different words (stalling, losing power), because it matches meaning, not keywords.
+
+### 🔑 VIN check
+
+Enter a VIN on the **VIN check** page. Vroomcheck decodes it with NHTSA's vPIC service, lists the vehicle's recalls, and shows any emerging problem pattern for that make, model and year. In spot checks the recall counts matched NHTSA's live API exactly.
+
+### 🔌 MCP tools for AI assistants
+
+With the project open in Claude Code, you can ask:
+* *"Use Vroomcheck to list the top emerging defects for Ford"* → `list_emerging_defects`
+* *"Get the brief for the Toyota Tacoma door handle alert. Has an analyst approved it?"* → `get_defect_brief`
+* *"Which recalls apply to VIN &lt;your VIN&gt;?"* → `check_vin`
 
 ---
 
@@ -226,6 +362,22 @@ Page names are from the main dashboard (`app/streamlit_app.py`); the v2 equivale
 | 8 | 🔑 **Check a vehicle** | Enter a VIN on *Check a vehicle (VIN)* (*VIN check*) |
 | 9 | 🎯 **Prove it** | *Back-test*: the lead-time histogram and one recall's alert timeline, then the before/after queries in Snowsight from [docs/Vroomcheck_Demo_Worksheet.sql](docs/Vroomcheck_Demo_Worksheet.sql) |
 | 10 | 🔌 **Integrate** | Call the MCP tools from Claude Code, e.g. `check_vin`, or `get_defect_brief` to show a brief with its approval status |
+
+---
+
+## 🚧 Limitations and Next Steps
+
+**Limitations**
+* Clusters are built on the full complaint history, so cluster membership uses some information from after a recall. The spike test itself is strictly causal.
+* About 27% of complaints fall into a cluster; the rest are one-off problems that HDBSCAN treats as noise.
+* The lead over NHTSA opening its own investigation (a median of 5.3 months) rests on only 6 recalls, so it moves a lot with each new recall.
+* The semantic recall match can mark a pattern as recalled by an unrelated recall that only sounds similar (seen on a Chevrolet Blazer alert); an analyst override is planned.
+
+**Next steps**
+* Re-cluster in time slices, to remove the post-recall information above.
+* Normalise complaint rates by the number of vehicles each recall affects.
+* Add keyword + vector (hybrid) search, and measure search accuracy.
+* Show the newest *approved* brief as the published one while a newer draft waits for review.
 
 ---
 
@@ -277,6 +429,6 @@ SNOWFLAKE_DATABASE=VROOMCHECK
 cd airflow && docker compose up --build -d                  # then http://localhost:8080 (admin / admin)
 ```
 
-The `vroomcheck_daily` DAG starts paused; switch it on in the Airflow UI to run it every day at 06:00 UTC. Scheduled runs use only the free LLMs unless you allow OpenAI in `airflow/.env`.
+The `vroomcheck_daily` DAG starts paused; switch it on in the Airflow UI to run it every day at 06:00 UTC.
 
 **MCP server:** it is registered in [.mcp.json](.mcp.json), so Claude Code picks it up when you open the project.
