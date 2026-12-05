@@ -106,6 +106,9 @@ SNOWFLAKE_ACCOUNT = os.getenv("SNOWFLAKE_ACCOUNT", "")
 SNOWFLAKE_USER = os.getenv("SNOWFLAKE_USER", "")
 SNOWFLAKE_PASSWORD = os.getenv("SNOWFLAKE_PASSWORD", "")
 SNOWFLAKE_PRIVATE_KEY_PATH = os.getenv("SNOWFLAKE_PRIVATE_KEY_PATH", "")
+# The key itself (the whole .p8 file, BEGIN and END lines included), for hosts that have no key file,
+# such as Streamlit Community Cloud secrets. Used only when SNOWFLAKE_PRIVATE_KEY_PATH is empty.
+SNOWFLAKE_PRIVATE_KEY = os.getenv("SNOWFLAKE_PRIVATE_KEY", "")
 SNOWFLAKE_ROLE = os.getenv("SNOWFLAKE_ROLE", "TRANSFORMER")
 # Role the AI agents' tools query with: read-only on MARTS and ML (see docs/Vroomcheck_New_Account_Setup.sql)
 SNOWFLAKE_AGENT_ROLE = os.getenv("SNOWFLAKE_AGENT_ROLE", "VROOMCHECK_READER")

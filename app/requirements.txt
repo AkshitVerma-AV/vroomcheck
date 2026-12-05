@@ -1,0 +1,30 @@
+# Packages for the hosted dashboard on Streamlit Community Cloud only (docs/DEPLOY_STREAMLIT_CLOUD.md).
+# Community Cloud reads the requirements file next to the entry file (app/) before the one at the
+# repository root, so this file replaces ../requirements.txt there. Local setup and CI still use
+# ../requirements.txt. Versions match it; dbt, the MCP server and pytest are left out.
+
+# Data and the warehouse connection
+duckdb==2.0.0                  # vroomcheck/db.py imports it even on Snowflake
+snowflake-connector-python==4.8.0
+pandas==3.0.6
+pyarrow==26.0.0
+numpy==2.5.4
+requests==2.34.2
+python-dotenv==1.2.4
+pinecone==10.3.0               # optional vector database; without its key search uses Snowflake
+
+# Detection and semantic search (the query is embedded with MiniLM at runtime)
+scikit-learn==1.9.1
+scipy==1.18.1
+sentence-transformers==6.2.0
+# CPU-only torch: the PyPI build for Linux pulls in the CUDA libraries (several GB), more than the
+# host has room for. Direct wheel links so both uv and pip install exactly this build.
+torch @ https://download.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl ; python_version == "3.12"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl ; python_version == "3.13"
+
+# Agents, LLMs, UI
+langgraph==1.2.16
+sqlglot==30.24.0
+groq==1.7.0
+streamlit==1.66.1
+plotly==7.1.0

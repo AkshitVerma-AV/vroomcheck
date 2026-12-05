@@ -1,0 +1,8 @@
+# Streamlit settings, read from the repository root (locally and on Streamlit Community Cloud).
+
+[server]
+# Off: after the first search the watcher imports every transformers module (about 230 MB) just to check
+# their file paths, which matters under Community Cloud's memory limit. To get reload-on-save locally,
+# run with --server.fileWatcherType auto (see the README). On Community Cloud, reboot the app after a push
+# if the new code does not show up.
+fileWatcherType = "none"

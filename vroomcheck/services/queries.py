@@ -319,8 +319,23 @@ def model_year_accuracy() -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ briefs
+_TABLES_PRESENT: set[str] = set()
+
+
+def _create_if_missing(con, table: str, ddl: str) -> None:
+    """Run `ddl` only if ml.<table> does not exist yet, checked once per process.
+
+    Snowflake needs CREATE TABLE on the schema even for `create table if not exists` on a table that is
+    already there, and the hosted dashboard's read-only role does not have it."""
+    if table in _TABLES_PRESENT:
+        return
+    if not table_exists(con, "ml", table):
+        con.execute(ddl)
+    _TABLES_PRESENT.add(table)
+
+
 def _ensure_briefs(con) -> None:
-    con.execute("""create table if not exists ml.briefs
+    _create_if_missing(con, "briefs", """create table if not exists ml.briefs
                    (cluster_id varchar primary key, brief variant, saved_at timestamp_ntz)""")
 
 
@@ -334,7 +349,7 @@ def load_brief(cluster_id: str) -> dict | None:
 def _ensure_brief_runs(con) -> None:
     # Every run's brief, kept so a past run can be replayed with the brief it actually produced
     # (ML.BRIEFS holds only the latest brief per alert, which the dashboard and MCP tools show).
-    con.execute("""create table if not exists ml.brief_runs
+    _create_if_missing(con, "brief_runs", """create table if not exists ml.brief_runs
                    (run_id varchar primary key, cluster_id varchar, brief variant, saved_at timestamp_ntz)""")
 
 
@@ -370,7 +385,7 @@ def load_run_brief(run_id: str) -> dict | None:
 def _ensure_brief_reviews(con) -> None:
     # One row per analyst decision on a brief: approved (published), rejected, or sent back for a new
     # investigation (follow_up_run_id is that investigation's run).
-    con.execute("""create table if not exists ml.brief_reviews
+    _create_if_missing(con, "brief_reviews", """create table if not exists ml.brief_reviews
                    (review_id varchar, run_id varchar, cluster_id varchar, decision varchar, comment varchar,
                     reviewer varchar, follow_up_run_id varchar,
                     reviewed_at timestamp_ntz default current_timestamp())""")

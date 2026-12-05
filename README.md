@@ -271,8 +271,8 @@ cp .env.example .env            # add GROQ_API_KEY for LLM briefs; OPENAI_API_KE
 .venv/Scripts/python scripts/run_pipeline.py              # full pipeline, ~25 min on GPU
 .venv/Scripts/python scripts/run_pipeline.py --from detect # re-score only
 .venv/Scripts/python scripts/run_pipeline.py --only supervise   # let the Supervisor investigate the top alerts
-.venv/Scripts/streamlit run app/streamlit_app.py           # dashboard at http://localhost:8501
-.venv/Scripts/streamlit run app/streamlit_app_v2.py --server.port 8502   # redesigned dashboard at http://localhost:8502
+.venv/Scripts/streamlit run app/streamlit_app.py --server.fileWatcherType auto           # dashboard at http://localhost:8501
+.venv/Scripts/streamlit run app/streamlit_app_v2.py --server.port 8502 --server.fileWatcherType auto   # redesigned dashboard at http://localhost:8502
 .venv/Scripts/python -m vroomcheck.agents.supervisor --dry-run   # which alerts the Supervisor would investigate next
 .venv/Scripts/python scripts/evaluate_agents.py --no-new-runs   # re-score the agents from saved runs (judge calls cost OpenAI credit)
 .venv/Scripts/python -m pytest -q tests                    # unit tests
@@ -282,6 +282,8 @@ cp .env.example .env            # add GROQ_API_KEY for LLM briefs; OPENAI_API_KE
 Without `PINECONE_API_KEY`, semantic search uses Snowflake's `VECTOR_COSINE_SIMILARITY` instead, with the same results. Without `OPENAI_API_KEY`, the agents use the free Groq and Gemini models. Each teammate uses their own API keys; keys stay in `.env`, which git ignores.
 
 On macOS or Linux, use `.venv/bin/` in place of `.venv/Scripts/` (for example `.venv/bin/streamlit run app/streamlit_app.py`).
+
+`.streamlit/config.toml` turns off Streamlit's file watcher for the hosted dashboard: after the first search it would import every `transformers` module (about 230 MB) just to check their file paths. `--server.fileWatcherType auto` in the commands above turns it back on locally, so the dashboard still reloads when you save a file. Without the flag, restart Streamlit after editing code. Hosting on Streamlit Community Cloud: [docs/DEPLOY_STREAMLIT_CLOUD.md](docs/DEPLOY_STREAMLIT_CLOUD.md).
 
 **Setting up Snowflake.** In a new Snowflake account, run [docs/Vroomcheck_New_Account_Setup.sql](docs/Vroomcheck_New_Account_Setup.sql) in a Snowsight worksheet as ACCOUNTADMIN. It creates the X-Small warehouse `VROOMCHECK_WH` (auto-suspend after 60 s), the `VROOMCHECK` database, the `TRANSFORMER` role, the `RAW` schema, the key-pair service user `VROOMCHECK_DBT`, the read-only agent role `VROOMCHECK_READER`, and the agent tables `ML.AGENT_RUNS` and `ML.BRIEF_REVIEWS`. Then set these in `.env`:
 

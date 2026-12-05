@@ -115,12 +115,33 @@ class SnowflakeConnection:
         self._raw.close()
 
 
+def _private_key_der(pem: str) -> bytes:
+    """The private key text from SNOWFLAKE_PRIVATE_KEY as DER bytes, the form the connector takes.
+
+    Accepts the .p8 file as pasted into a secrets box: real line breaks, or literal \\n when the key was
+    squeezed onto one line, and stray spaces around it. Encrypted keys are not supported."""
+    from cryptography.hazmat.primitives import serialization
+
+    text = pem.strip().replace("\\n", "\n")
+    key = serialization.load_pem_private_key(text.encode(), password=None)
+    return key.private_bytes(encoding=serialization.Encoding.DER, format=serialization.PrivateFormat.PKCS8,
+                             encryption_algorithm=serialization.NoEncryption())
+
+
+def _snowflake_auth() -> dict:
+    """Login arguments: the key file, else the key text (hosted dashboard), else the password."""
+    if config.SNOWFLAKE_PRIVATE_KEY_PATH:
+        return {"private_key_file": config.SNOWFLAKE_PRIVATE_KEY_PATH}
+    if config.SNOWFLAKE_PRIVATE_KEY:
+        return {"private_key": _private_key_der(config.SNOWFLAKE_PRIVATE_KEY)}
+    return {"password": config.SNOWFLAKE_PASSWORD}
+
+
 def _open_snowflake(role: str | None = None):
     import snowflake.connector
 
     role = role or config.SNOWFLAKE_ROLE
-    auth = ({"private_key_file": config.SNOWFLAKE_PRIVATE_KEY_PATH} if config.SNOWFLAKE_PRIVATE_KEY_PATH
-            else {"password": config.SNOWFLAKE_PASSWORD})
+    auth = _snowflake_auth()
     raw = snowflake.connector.connect(
         account=config.SNOWFLAKE_ACCOUNT, user=config.SNOWFLAKE_USER, role=role,
         warehouse=config.SNOWFLAKE_WAREHOUSE, database=config.SNOWFLAKE_DATABASE,
@@ -128,7 +149,9 @@ def _open_snowflake(role: str | None = None):
         client_session_keep_alive=True,        # heartbeat so an idle dashboard keeps its session
         **auth)
     cur = raw.cursor()
-    if role.upper() == config.SNOWFLAKE_ROLE.upper():      # only the pipeline role may create schemas
+    # Only the pipeline role may create schemas. The hosted dashboard sets SNOWFLAKE_ROLE to the read-only
+    # agent role, so that role never tries (it has no CREATE SCHEMA) and gets the restriction below.
+    if role.upper() == config.SNOWFLAKE_ROLE.upper() != config.SNOWFLAKE_AGENT_ROLE.upper():
         cur.execute("create schema if not exists ML")
     else:
         # Snowflake activates all of a user's granted roles as secondary roles by default, which would
