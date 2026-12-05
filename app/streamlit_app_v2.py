@@ -23,7 +23,7 @@ from vroomcheck.services import ui_data as ui  # noqa: E402
 
 from ask_page import render as page_ask  # noqa: E402
 
-st.set_page_config(page_title="Vroomcheck", page_icon="🚗", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Vroomcheck", page_icon=":material/radar:", layout="wide", initial_sidebar_state="collapsed")
 
 BLUE, GREEN, AMBER, VIOLET, RED = "#4f7cf7", "#12a06b", "#e08a1e", "#7c5ce6", "#e5484d"
 STATUS = {"EMERGING": ("red", "Emerging"), "WATCH": ("amber", "Watch"), "RECALLED": ("green", "Recalled"),
@@ -32,7 +32,7 @@ STATUS = {"EMERGING": ("red", "Emerging"), "WATCH": ("amber", "Watch"), "RECALLE
 CSS = """
 <style>
 #MainMenu,footer,header[data-testid="stHeader"]{visibility:hidden;height:0}
-.block-container{max-width:1120px;padding-top:1.2rem;padding-bottom:4rem}
+.block-container{max-width:none;padding-top:1.2rem;padding-bottom:6rem;padding-left:2.2rem;padding-right:2.2rem}
 .vc{--ink:var(--text-color);--card:var(--secondary-background-color);--line:rgba(128,128,128,.22);--mut:rgba(128,128,128,.95)}
 .vc h1{font-size:2.3rem;line-height:1.15;letter-spacing:-.025em;margin:.2rem 0 .5rem;font-weight:650;padding:0}
 .vc h2{font-size:1.3rem;letter-spacing:-.015em;margin:2rem 0 .15rem;font-weight:650;padding:0}
@@ -139,9 +139,38 @@ div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]){ba
 div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]){background:var(--secondary-background-color);border-color:rgba(128,128,128,.22)}
 .vc .ask-q{font-size:1.04rem;line-height:1.5}
 .vc .ask-ans{font-size:1.28rem;font-weight:600;line-height:1.45;letter-spacing:-.01em;margin:2px 0 10px}
-div[data-testid="stChatInput"]{border-radius:16px;max-width:960px;margin-left:auto;margin-right:auto}
+div[data-testid="stChatInput"]{border-radius:16px}
 [data-testid="stChatMessageAvatarUser"]{background:#4f7cf7!important}
 [data-testid="stChatMessageAvatarAssistant"]{background:#7c5ce6!important}
+
+/* ---- overview cards, search, chat bubble ---- */
+[class*="st-key-v2case_"] button,[class*="st-key-v2sym_"] button{width:100%;height:132px;display:flex;align-items:flex-start;justify-content:flex-start;text-align:left;padding:16px 18px;border-radius:14px;border:1px solid rgba(128,128,128,.25);background:var(--secondary-background-color);line-height:1.4}
+[class*="st-key-v2sym_"] button{height:112px}
+[class*="st-key-v2case_"] button:hover,[class*="st-key-v2sym_"] button:hover{border-color:#4f7cf7;background:rgba(79,124,247,.08)}
+[class*="st-key-v2case_"] button p,[class*="st-key-v2sym_"] button p{text-align:left;margin:0 0 6px;font-size:.88rem;opacity:.75}
+[class*="st-key-v2case_"] button p:first-child,[class*="st-key-v2sym_"] button p:first-child{font-size:1.02rem;opacity:1}
+.st-key-v2searchbox{border-radius:18px!important;background:var(--secondary-background-color)}
+.vc .search-hero{padding:6px 0 14px}
+.vc .search-hero h1{font-size:2.6rem}
+.vc .search-empty{margin-top:22px;padding:28px;border:1px dashed rgba(128,128,128,.35);border-radius:16px;text-align:center;opacity:.7}
+.vc .sim{width:70px;height:7px;border-radius:5px;background:rgba(128,128,128,.2);overflow:hidden}
+.vc .sim i{display:block;height:100%;background:#4f7cf7;border-radius:5px}
+.st-key-chatfab{position:fixed;right:28px;bottom:28px;z-index:999;width:auto!important}
+.st-key-chatfab button{border-radius:999px!important;background:#4f7cf7!important;color:#fff!important;border:0!important;padding:12px 22px!important;font-weight:650;box-shadow:0 10px 28px rgba(79,124,247,.5)}
+.st-key-chatfab button:hover{background:#3f6be6!important}
+div[data-testid="stPopoverBody"]:has(.ask-panel){min-width:min(480px,92vw);max-height:86vh}
+
+/* card-style buttons: text blocks start at the left edge */
+[class*="st-key-rqrow_"] button>div,[class*="st-key-v2case_"] button>div,[class*="st-key-v2sym_"] button>div{width:100%;justify-content:flex-start!important;text-align:left}
+[class*="st-key-rqrow_"] button [data-testid="stMarkdownContainer"],[class*="st-key-v2case_"] button [data-testid="stMarkdownContainer"],[class*="st-key-v2sym_"] button [data-testid="stMarkdownContainer"]{width:100%;text-align:left}
+
+[class*="st-key-rqrow_"] button>div>span,[class*="st-key-v2case_"] button>div>span,[class*="st-key-v2sym_"] button>div>span{width:100%;justify-content:flex-start!important;align-items:flex-start!important;gap:12px}
+[class*="st-key-rqrow_"] button [data-testid="stMarkdownContainer"],[class*="st-key-v2case_"] button [data-testid="stMarkdownContainer"],[class*="st-key-v2sym_"] button [data-testid="stMarkdownContainer"]{flex:1}
+
+.vc.brand{display:flex;align-items:center;gap:10px;line-height:1}
+.vc.brand svg{flex:none}
+.vc.brand .word{font-size:1.28rem;font-weight:500;letter-spacing:-.025em}
+.vc.brand .word b{font-weight:750;color:#4f7cf7}
 </style>
 """
 
@@ -347,47 +376,6 @@ def spark_fig(vals):
 
 
 # ------------------------------------------------------------------ pages
-def page_home():
-    o = d_overview()
-    sc, bt, fr = o["status_counts"], o["backtest"], o["freshness"]
-    H(f"""
-    <div class="hero"><div class="eyebrow">Early warning for vehicle safety defects</div>
-    <h1>Owners notice problems long before a recall does.</h1>
-    <p class="lede">Vroomcheck reads every public owner complaint filed with NHTSA, spots failures rising faster than normal, and shows the evidence behind each one.</p>
-    <div class="grid" style="grid-template-columns:repeat(4,1fr)">
-    <div class="stat"><div class="v">{fr['complaints']/1000:.0f}k</div><div class="l">in-scope complaints analysed</div></div>
-    <div class="stat hot"><div class="v">{nf(sc.get('EMERGING'))}</div><div class="l">patterns rising with no recall yet</div></div>
-    <div class="stat"><div class="v">{bt['median_lead_months']:.0f} months</div><div class="l">typical head start before a recall</div></div>
-    <div class="stat"><div class="v">{bt['median_lead_vs_investigation_months']:.0f} months</div><div class="l">typical lead over an NHTSA investigation</div></div></div>
-    <div class="steps">
-    <div class="step"><b>1</b><span><strong>Listen.</strong> We group similar complaints into patterns for every make and model.</span></div>
-    <div class="step"><b>2</b><span><strong>Detect.</strong> A statistical test flags patterns growing faster than the fleet can explain.</span></div>
-    <div class="step"><b>3</b><span><strong>Explain.</strong> An AI brief summarises the issue and a checker rejects any claim without evidence.</span></div></div></div>
-    """)
-    H('<div class="eyebrow" style="margin-top:28px">What you can do here</div>')
-    cases = [("Check a car by VIN", "Recalls and unrecalled complaint patterns for the exact model year.", "VIN check", "vin"),
-             ("Find similar failures", "Describe a problem in plain words and see matching owner complaints.", "Search complaints", "search"),
-             ("Look up any vehicle", "Every make and model has its own page, flagged or not.", "Browse vehicles", "vehicles"),
-             ("See the evidence", "How many past recalls we would have caught early, and how early.", "See the proof", "proof")]
-    for col, (t_, d_, b_, pg) in zip(st.columns(4), cases):
-        with col.container(border=True):
-            H(f'<b>{t_}</b><p class="sub" style="font-size:.88rem;margin:4px 0 8px">{d_}</p>')
-            st.button(b_, key="case" + pg, on_click=go_to, args=(pg,), use_container_width=True)
-    H('<div class="eyebrow" style="margin-top:28px">Needs attention</div><h2 style="margin-top:4px">Highest-priority emerging patterns</h2>'
-      '<p class="sub">Ranked by recent growth and harm. Open any one for the full story.</p>')
-    with st.container(border=True):
-        for a in o["top_emerging"]:
-            c1, c2, c3, c4 = st.columns([5, 2, 2, 1.3])
-            kw = ", ".join(a["keywords"].split(",")[:3])
-            c1.markdown(f"**{vlabel(a['make'], a['model'])}**  \n<span style='opacity:.65;font-size:.88rem'>{nice(a['top_component'])} · {esc(kw)}</span>", unsafe_allow_html=True)
-            c2.plotly_chart(spark_fig(a["spark"]), use_container_width=True, config={"displayModeBar": False}, key="sp" + a["cluster_id"])
-            harm = (f'<span class="vc"><span class="pill red">{a["n_crash"]} crash · {a["n_fire"]} fire</span></span>'
-                    if a["n_crash"] or a["n_fire"] or a["n_injured"] else '<span class="vc"><span class="pill gray">No harm reported</span></span>')
-            c3.markdown(f"{harm}  \n<span style='opacity:.65;font-size:.85rem'>{a['size']} complaints</span>", unsafe_allow_html=True)
-            c4.button("Open", key="o" + a["cluster_id"], on_click=go_to, args=("vehicle", a["make"], a["model"]), use_container_width=True)
-    H(f"""<h2>It would have caught {nf(bt['flagged_early'])} past recalls early</h2>
-    <p class="sub">Back-tested on real recalls since 2017, including where it falls short.</p>""")
-    st.button("See the proof", on_click=go_to, args=("proof",))
 
 
 def page_vehicles():
@@ -566,13 +554,13 @@ def show_cluster(a: dict):
         f'{" · high harm" if x["why"] == "highest harm" else ""}</small>{esc((x["narrative"] or "")[:420])}…</div>' for x in c["complaints"][:4]))
 
 
-def page_proof():
+def page_proof(inline: bool = False):
     p = d_proof()
     s = p["summary"]
     names = {"poisson": ("Balanced", "Default. Fewest false alarms."), "either": ("Sensitive", "Catches the most recalls."),
-             "paper": ("Fleet-normalised", "The research-paper method alone."), "combined": ("Strict", "Both methods must agree.")}
-    order = [k for k in ["poisson", "either", "paper", "combined"] if any(r["detector"] == k for r in p["detectors"])]
-    H(f"""<div class="eyebrow">Proof</div><h1>If we had been running, we would have flagged {nf(s['flagged_early'])} recalls before they happened</h1>
+             "paper": ("Fleet-normalised", "The research-paper method alone.")}
+    order = [k for k in ["poisson", "either", "paper"] if any(r["detector"] == k for r in p["detectors"])]
+    H(f"""<div class="eyebrow">Proof</div><{"h2" if inline else "h1"}>If we had been running, we would have flagged {nf(s['flagged_early'])} recalls before they happened</{"h2" if inline else "h1"}>
     <p class="lede">We replayed {nf(s['recalls_in_scope'])} real recalls since 2017. For the {nf(s['recalls_detectable'])} with enough complaint history to detect,
     we checked whether our alert fired before NHTSA's recall did.</p>""")
     mode = st.segmented_control("Detector", order, default="poisson", format_func=lambda k: names[k][0], label_visibility="collapsed") or "poisson"
@@ -584,8 +572,6 @@ def page_proof():
                    "Catches the most recalls, but roughly twelve times as many alerts need review, so most of them will not turn into recalls."),
         "paper": ("The research method from NHTSA paper ESV26-289. It compares a vehicle's share of complaints for one component with the rest of the fleet, and only fires after the share stays high for about six months. A best-seller is not flagged just for having many complaints.",
                   "Catches more recalls and earlier than Balanced, but it keeps flagging vehicle-and-component pairs that stay elevated for years, so alert volume is high."),
-        "combined": ("Raises an alert only when both Balanced and Fleet-normalised agree.",
-                     "Very few alerts and a slightly better share of them end in a recall, but it misses most recalls. Best when review time is scarce."),
     }[mode]
     H(f"""<div class="card" style="margin:6px 0 14px"><div class="eyebrow" style="margin-bottom:6px">What {esc(names[mode][0])} does</div>
     <p style="margin:0 0 8px">{how[0]}</p><p style="margin:0 0 8px;opacity:.8"><b>Trade-off.</b> {how[1]}</p>
@@ -612,7 +598,7 @@ def page_proof():
     chart(fig)
 
     H('<h2>Real examples</h2><p class="sub">Large recalls where owners were already reporting the problem long before the announcement.</p>')
-    cols = st.columns(2)
+    cols = st.container(key="v2top_examples").columns(2)
     for i, b in enumerate(p["best_catches"]):
         with cols[i % 2].container(border=True):
             H(f"""<span class="pill green">{round(b['lead_months'])} months early</span>
@@ -621,13 +607,7 @@ def page_proof():
             <div style="opacity:.6;font-size:.85rem">Alert {dt(b['first_alert_month'])} → recall {dt(b['recall_date'])} · {nf(b['potentially_affected'])} vehicles</div>""")
             st.button("Open vehicle", key=f"ex{i}", on_click=go_to, args=("vehicle", b["make"], b["model"]))
 
-    rows = "".join(
-        f'<tr class="{"me" if k == mode else ""}"><td>{names[k][0]}</td><td>{nf(x["flagged_early"])} of {nf(x["recalls_detectable"])} ({x["pct_flagged_of_detectable"]:.0f}%)</td>'
-        f'<td>{x["median_lead_months"]:.0f} months</td><td>{x["alert_months_per_1000"]:.0f}</td><td>{x["precision_proxy_pct"]:.0f}%</td></tr>'
-        for k in order for x in p["detectors"] if x["detector"] == k)
-    H(f"""<h2>The trade-off, honestly</h2><p class="sub">Catching more recalls means reviewing more alerts. Balanced is the default.</p>
-    <div class="card"><table class="cmp"><tr><th>Mode</th><th>Recalls caught early</th><th>Median head start</th><th>Alert months per 1,000</th><th>Alerts later recalled</th></tr>{rows}</table></div>
-    <p class="sub" style="margin-top:12px">Known limits: clusters use full-history complaints, so grouping has seen some post-recall data (the spike test itself is strictly causal),
+    H("""<p class="sub" style="margin-top:12px">Known limits: clusters use full-history complaints, so grouping has seen some post-recall data (the spike test itself is strictly causal),
     and only about 28% of complaints land in a cluster. Every AI-written claim must cite a real record, enforced by a verifier.</p>""")
 
 
@@ -726,95 +706,8 @@ def page_vin():
     st.button("Open the full vehicle page", on_click=go_to, args=("vehicle", v["make"], v.get("warehouse_model") or v["model"]))
 
 
-def page_search():
-    H("""<div class="eyebrow">Business case: find similar failures</div><h1>Search what owners are saying</h1>
-    <p class="lede">Describe a failure in your own words. We find the owner complaints that mean the same thing, even when they use different words, and show which vehicles they come from.</p>""")
-    examples = ["car suddenly lost power on the highway and the screen went black", "brakes felt soft and the pedal went to the floor",
-                "door would not open from the outside", "smell of burning plastic coming from the dashboard"]
-    st.session_state.setdefault("sq", examples[0])
-
-    def pick_example():
-        if st.session_state.get("ex"):
-            st.session_state.sq = st.session_state.ex
-
-    st.pills("Examples", examples, key="ex", label_visibility="collapsed", on_change=pick_example)
-    with st.form("sform", border=False):
-        text = st.text_area("Describe the failure", value=st.session_state.sq, height=80, label_visibility="collapsed")
-        c1, c2, c3, c4 = st.columns([2, 2, 1.4, 1])
-        mk = c1.text_input("Make", placeholder="Make (optional)", label_visibility="collapsed")
-        md = c2.text_input("Model", placeholder="Model (optional)", label_visibility="collapsed")
-        k = c3.selectbox("Results", [10, 20, 30], label_visibility="collapsed")
-        submitted = c4.form_submit_button("Search", type="primary", use_container_width=True)
-    if submitted:
-        st.session_state.sq = text
-        st.session_state.sparams = (text, mk.strip() or None, md.strip() or None, k)
-    params = st.session_state.get("sparams")
-    if not params:
-        return
-    with st.spinner("Searching meaning, not just keywords… (the first search loads the language model)"):
-        res = d_q("search_complaints", *params)
-    if res.empty:
-        st.info("No matching complaints. Try describing the symptom differently.")
-        return
-    top = res.groupby(["make", "model"]).size().sort_values(ascending=False).head(5)
-    H('<h2>Where these complaints come from</h2><p class="sub">Vehicles with the most matches among the top results.</p>')
-    cols = st.columns(len(top))
-    for col, ((mk_, md_), n) in zip(cols, top.items()):
-        with col:
-            H(f'<div class="card stat"><div class="v">{n}</div><div class="l">{esc(vlabel(mk_, md_))}</div></div>')
-            st.button("Open", key=f"sv{mk_}{md_}", on_click=go_to, args=("vehicle", mk_, md_), use_container_width=True)
-    H('<h2>Matching complaints</h2>')
-    for t in res.itertuples():
-        H(f"""<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <span class="pill blue">{t.similarity*100:.0f}% match</span><b>{esc(vlabel(t.make, t.model))}</b><span style="opacity:.6">MY{t.model_year} · {dfull(t.received_date)} · {esc(nice(t.primary_component))}</span></div>
-        <p style="margin:8px 0 0;opacity:.85">{esc(t.narrative)}…</p></div>""")
 
 
-def page_method():
-    H("""<div class="eyebrow">Business case: why the detection is trustworthy</div><h1>Two detectors, compared</h1>
-    <p class="lede">Our first detector asks <i>"is this pattern growing faster than its own history?"</i> A research method (NHTSA paper ESV26-289) asks a different question:
-    <i>"is this vehicle's share of complaints unusually high compared with the rest of the fleet?"</i> A best-seller isn't flagged just for selling a lot.</p>""")
-    cmp = d_proof()["detectors"]
-    names = {"poisson": "Before (our original)", "paper": "Research method", "combined": "Both must agree", "either": "Either one"}
-    rows_ = "".join(f"<tr><td>{names.get(x['detector'], x['detector'])}</td><td>{nf(x['flagged_early'])} of {nf(x['recalls_detectable'])}</td><td>{x['median_lead_months']:.0f} months</td>"
-                    f"<td>{x['alert_months_per_1000']:.0f}</td><td>{x['precision_proxy_pct']:.0f}%</td></tr>" for x in cmp)
-    H(f"""<h2>Before and after, same recalls</h2><p class="sub">The same back-test run under each detector.</p>
-    <div class="card"><table class="cmp"><tr><th>Detector</th><th>Recalls caught early</th><th>Median head start</th><th>Alert months per 1,000</th><th>Alerts later recalled</th></tr>{rows_}</table></div>
-    <p class="sub" style="margin-top:10px">The research method catches more recalls and earlier, but raises about twelve times as many alerts, without a better share of alerts being followed by a recall.</p>""")
-
-    H('<h2>Why normalise: raw counts versus the fleet-normalised signal</h2><p class="sub">Pick a component and compare vehicle lines. Raw counts reward big sellers; the indicator does not.</p>')
-    comps = d_q("indicator_components")
-    comp = st.selectbox("Component", comps, index=comps.index("ENGINE") if "ENGINE" in comps else 0, format_func=nice)
-    veh_ = d_q("indicator_vehicles", comp)
-    labels = [f"{r.make} {r.model}" for r in veh_.itertuples()]
-    default = [f"{g.make.iat[0]} {g.model.iat[0]}" for g in (veh_[veh_.elevated_months == 0], veh_[veh_.elevated_months > 0]) if len(g)]
-    pick = st.multiselect("Vehicle lines", labels, default=default, format_func=lambda x: nice(x))
-    chosen = [tuple(veh_.iloc[labels.index(x)][["make", "model"]]) for x in pick]
-    ser = d_q("indicator_series", comp, chosen) if chosen else pd.DataFrame()
-    if len(ser):
-        ser["vehicle"] = ser.make + " " + ser.model
-        f1, f2 = go.Figure(), go.Figure()
-        for i, (vn, g) in enumerate(ser.groupby("vehicle")):
-            col = FLAG_COLORS[i % len(FLAG_COLORS)]
-            f1.add_scatter(x=g.month, y=g.n_12m, name=nice(vn), line=dict(color=col, width=2))
-            f2.add_scatter(x=g.month, y=g.p_indicator, name=nice(vn), line=dict(color=col, width=2), showlegend=False)
-            e = g[g.is_elevated]
-            f2.add_scatter(x=e.month, y=e.p_indicator, mode="markers", showlegend=False, marker=dict(color=RED, size=5), hoverinfo="skip")
-        for f, t_ in ((f1, "Complaints in the trailing 12 months (raw)"), (f2, "Fleet-normalised indicator (red = sustained elevation flagged)")):
-            f.update_layout(height=300, title=dict(text=t_, font=dict(size=13)), margin=dict(l=0, r=0, t=40, b=0), plot_bgcolor="rgba(0,0,0,0)",
-                            paper_bgcolor="rgba(0,0,0,0)", dragmode=False, legend=dict(orientation="h", y=-0.2), xaxis=dict(fixedrange=True),
-                            yaxis=dict(gridcolor="rgba(128,128,128,.18)", fixedrange=True))
-        f2.update_yaxes(range=[-1, 1])
-        a, b = st.columns(2)
-        chart(f1, key="m1", target=a)
-        chart(f2, key="m2", target=b)
-    acc = d_q("model_year_accuracy")
-    if len(acc):
-        H('<h2>Which model years are affected?</h2><p class="sub">Scored against the model years each matched recall actually covered.</p>')
-        nm = {"binomial": "Statistical test (after)", "cluster_span": "Whole span of the pattern (before)"}
-        rows2 = "".join(f"<tr><td>{nm.get(t.method, t.method)}</td><td>{t.years_named:.1f}</td><td>{t.precision:.0%}</td><td>{t.recall:.0%}</td></tr>" for t in acc.itertuples())
-        H(f'<div class="card"><table class="cmp"><tr><th>Method</th><th>Years named</th><th>Of those named, right</th><th>Of the true years, found</th></tr>{rows2}</table></div>'
-          '<p class="sub" style="margin-top:10px">The statistical test is conservative: it names fewer model years, and more of them are right.</p>')
 
 
 # ------------------------------------------------------------------ AI agents: Agent Console, Review queue, Evaluation
@@ -994,8 +887,8 @@ def _pct(v) -> str:
 # One idea runs through this section: an alert goes Detect -> Investigate -> Verify -> Decide.
 # The strip at the top shows where everything stands; the tabs below are the places you act or look back.
 
-AGENT_TABS = {"review": "Review", "investigations": "Investigations", "quality": "Quality", "ask": "Ask"}
-TAB_ALIAS = {"console": "investigations", "evaluation": "quality"}      # older links keep working
+AGENT_TABS = {"review": "Review", "investigations": "Investigations", "quality": "Quality"}
+TAB_ALIAS = {"console": "investigations", "evaluation": "quality", "ask": "review"}      # older links keep working
 RISK_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
 LANES = {"Investigator": "Planner", "Plan": "Planner", "Reflect": "Planner", "Re-plan": "Planner",
          "Tool": "Tools", "Retrieval": "Tools", "Signal": "Tools",
@@ -1061,10 +954,11 @@ def ag_brief(brief: dict) -> None:
     if sev or years:
         Hs(('<div style="margin:2px 0 4px"><span class="eyebrow">Affected model years</span> ' + years + "</div>" if years else "")
            + ('<div class="kv">' + "".join(f"<div><small>{esc(k)}</small><b>{esc(v)}</b></div>" for k, v in sev.items()) + "</div>" if sev else ""))
-    Hs('<div class="eyebrow" style="margin:18px 0 2px">What the evidence says</div>')
-    for cl in brief.get("claims", []):
-        Hs(f'<div class="ag-claim"><span class="tick">✓</span><div>{esc(cl["text"])}</div></div>')
-        ag_chips(cl.get("citations", []), ev)
+    claims = brief.get("claims", [])
+    with st.expander(f"What the evidence says ({len(claims)} claims)"):
+        for cl in claims:
+            Hs(f'<div class="ag-claim"><span class="tick">✓</span><div>{esc(cl["text"])}</div></div>')
+            ag_chips(cl.get("citations", []), ev)
     if brief.get("rejected_claims"):
         Hs('<div class="eyebrow" style="margin:18px 0 2px">Left out: the checker rejected these</div>' + "".join(
             f'<div class="claim rej">{esc(r["text"])}<small>Why: {esc(r["reason"])}</small></div>' for r in brief["rejected_claims"]))
@@ -1350,9 +1244,8 @@ def tab_quality() -> None:
            'Run <code>python scripts/evaluate_agents.py</code> to create app/eval_results.json.</p></div>')
         return
     jc, vc, ra = ev.get("judged_claims", {}), ev.get("verifier_catch", {}), ev.get("recalled_alerts", {})
-    rb, cs = ev.get("recalled_alerts_before", {}), ev.get("cost_speed", {})
+    rb = ev.get("recalled_alerts_before", {})
     aj, bj = jc.get("after relevance check", {}), jc.get("before relevance check", {})
-    sol = cs.get("openai") or cs.get("free") or {}
     catch = vc.get("OpenAI verifier") or next((v for k, v in vc.items() if k != "rows"), {})
     n = ra.get("sample", 0)
     found, found_before = round(ra.get("recall_found_rate", 0) * n), round(rb.get("recall_found_rate", 0) * n)
@@ -1422,20 +1315,6 @@ def tab_quality() -> None:
         <p class="sub" style="margin-top:10px">The Investigator names the statistical test's years, so it scores the same: far more precise than the whole span, but it misses some years the recall covers.
         Of the recalls still not found, two describe an internal cause (connecting-rod bearings, piston oil rings) that owners report only as stalling, which matching by meaning cannot link; the third ranked just outside the top five.</p>""")
 
-    # 4
-    Hs(f"""<div class="ag-q"><span class="no">4</span><div><h2>What does an investigation cost?</h2>
-    <p class="take">About ${sol.get("mean_cost", 0):.2f} and {sol.get("median_seconds", 0):.0f} seconds on OpenAI gpt-6.2-sol; free models cost nothing but need more guardrail help.</p>
-    <p class="sub">On the free models the planner tried to stop before the basic checks in about half the runs (the guardrail stepped in); on gpt-6.2-sol it never did.
-    The stricter OpenAI checker sends more drafts back for revision, which is most of the extra tokens. A full evaluation round costs about $1 in OpenAI credit.</p></div></div>""")
-    with st.expander("See the numbers"):
-        rows = "".join(f'<tr><td>{"Free (Groq gpt-oss, Gemini)" if k == "free" else "OpenAI gpt-6.2-sol"}</td><td>{v.get("investigations")}</td>'
-                       f'<td>{v.get("median_seconds", 0):.0f} s</td><td>{v.get("median_tokens", 0):,}</td><td>${v.get("mean_cost", 0):.3f}</td>'
-                       f'<td>{v.get("mean_tool_calls", 0):.1f}</td><td>{_pct(v.get("guardrail_rate"))}</td><td>{_pct(v.get("revision_rate"))}</td></tr>'
-                       for k, v in cs.items() if k in ("free", "openai"))
-        Hs(f"""<div class="card"><table class="cmp"><tr><th>Models</th><th>Runs</th><th>Median time</th><th>Median tokens</th>
-        <th>Mean cost</th><th>Tool calls</th><th>Planner stopped early</th><th>Needed a revision</th></tr>{rows}</table></div>""")
-        st.dataframe(pd.DataFrame(cs.get("runs", [])), hide_index=True, width="stretch")
-
 
 # ------------------------------------------------------------------ the section
 def page_agents():
@@ -1461,12 +1340,163 @@ def page_agents():
         tab_review(queue)
     elif sub == "investigations":
         tab_investigations(queue)
-    elif sub == "quality":
-        tab_quality()
     else:
-        page_ask()
+        tab_quality()
     Hs(f'<p class="sub" style="font-size:.8rem;margin-top:26px">Models: writer <code>{esc(writer[0][1])}</code> ({esc(writer[0][0])}) · '
        f'checker <code>{esc(checker[0][1])}</code> ({esc(checker[0][0])})</p>')
+
+
+# ------------------------------------------------------------------ Overview, Search and the floating chat (redesigned)
+def open_proof() -> None:
+    st.session_state["show_proof"] = True
+
+
+def toggle_proof() -> None:
+    st.session_state["show_proof"] = not st.session_state.get("show_proof")
+
+
+def static_chart(fig, key=None) -> None:
+    """A chart with nothing to zoom: bars and rings that only need hovering."""
+    fig.update_layout(dragmode=False)
+    fig.update_xaxes(fixedrange=True)
+    fig.update_yaxes(fixedrange=True)
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False}, key=key)
+
+
+def page_home():
+    o = d_overview()
+    sc, bt, fr = o["status_counts"], o["backtest"], o["freshness"]
+    H(f"""
+    <div class="hero"><div class="eyebrow">Early warning for vehicle safety defects</div>
+    <h1>Owners notice problems long before a recall does.</h1>
+    <p class="lede">Vroomcheck reads every public owner complaint filed with NHTSA, spots failures rising faster than normal, and shows the evidence behind each one.</p>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat"><div class="v">{fr['complaints']/1000:.0f}k</div><div class="l">in-scope complaints analysed</div></div>
+    <div class="stat hot"><div class="v">{nf(sc.get('EMERGING'))}</div><div class="l">patterns rising with no recall yet</div></div>
+    <div class="stat"><div class="v">{bt['median_lead_months']:.0f} months</div><div class="l">typical head start before a recall</div></div>
+    <div class="stat"><div class="v">{bt['median_lead_vs_investigation_months']:.0f} months</div><div class="l">typical lead over an NHTSA investigation</div></div></div>
+    <div class="steps">
+    <div class="step"><b>1</b><span><strong>Listen.</strong> We group similar complaints into patterns for every make and model.</span></div>
+    <div class="step"><b>2</b><span><strong>Detect.</strong> A statistical test flags patterns growing faster than the fleet can explain.</span></div>
+    <div class="step"><b>3</b><span><strong>Explain.</strong> An AI brief summarises the issue and a checker rejects any claim without evidence.</span></div></div></div>
+    """)
+    H('<div class="eyebrow" style="margin-top:28px">What you can do here</div>')
+    cases = [("Check a car by VIN", "Recalls and complaint patterns for the exact model year.", "vin", go_to, ("vin",)),
+             ("Find similar failures", "Describe a problem in plain words and see matching owner complaints.", "search", go_to, ("search",)),
+             ("Look up any vehicle", "Every make and model has its own page, flagged or not.", "vehicles", go_to, ("vehicles",)),
+             ("See the evidence", "How many past recalls we would have caught early, and how early.", "proof", open_proof, ())]
+    for col, (t_, d_, pg, fn, args) in zip(st.columns(4), cases):
+        with col.container(key=f"v2case_{pg}"):          # one fixed-size, fully clickable card each
+            st.button(f"**{t_}**\n\n{d_}", key="case" + pg, on_click=fn, args=args, width="stretch")
+
+    opened = bool(st.session_state.get("show_proof"))
+    H(f"""<div class="eyebrow" style="margin-top:30px">Does it work?</div><h2 style="margin-top:4px">It would have caught {nf(bt['flagged_early'])} past recalls early</h2>
+    <p class="sub">Back-tested on real recalls since 2017, including where it falls short.</p>""")
+    st.button("Hide the proof" if opened else "See the proof", on_click=toggle_proof, type="secondary" if opened else "primary")
+    if opened:
+        page_proof(inline=True)
+
+    H('<div class="eyebrow" style="margin-top:34px">Needs attention</div><h2 style="margin-top:4px">Highest-priority emerging patterns</h2>'
+      '<p class="sub">Ranked by recent growth and harm. Open any one for the full story.</p>')
+    with st.container(border=True):
+        for a in o["top_emerging"]:
+            c1, c2, c3, c4 = st.columns([5, 2, 2, 1.3])
+            kw = ", ".join(a["keywords"].split(",")[:3])
+            c1.markdown(f"**{vlabel(a['make'], a['model'])}**  \n<span style='opacity:.65;font-size:.88rem'>{nice(a['top_component'])} · {esc(kw)}</span>", unsafe_allow_html=True)
+            c2.plotly_chart(spark_fig(a["spark"]), use_container_width=True, config={"displayModeBar": False}, key="sp" + a["cluster_id"])
+            harm = (f'<span class="vc"><span class="pill red">{a["n_crash"]} crash · {a["n_fire"]} fire</span></span>'
+                    if a["n_crash"] or a["n_fire"] or a["n_injured"] else '<span class="vc"><span class="pill gray">No harm reported</span></span>')
+            c3.markdown(f"{harm}  \n<span style='opacity:.65;font-size:.85rem'>{a['size']} complaints</span>", unsafe_allow_html=True)
+            c4.button("Open", key="o" + a["cluster_id"], on_click=go_to, args=("vehicle", a["make"], a["model"]), use_container_width=True)
+
+
+SYMPTOMS = [("bolt", "Lost power on the highway", "car suddenly lost power on the highway and the screen went black"),
+            ("emergency", "Brakes went soft", "brakes felt soft and the pedal went to the floor"),
+            ("door_front", "Door won't open", "door would not open from the outside"),
+            ("local_fire_department", "Burning smell", "smell of burning plastic coming from the dashboard")]
+
+
+def run_symptom(text: str) -> None:
+    st.session_state["sq_text"] = text
+    st.session_state["sparams"] = (text, None, None, 10)
+
+
+def page_search():
+    H("""<div class="search-hero"><div class="eyebrow">Find similar failures</div><h1>Describe what is going wrong.</h1>
+    <p class="lede">Say it the way an owner would. We read it for meaning, not keywords, and find the complaints that describe the same failure, whatever words they used.</p></div>""")
+    with st.container(border=True, key="v2searchbox"):
+        with st.form("sform", border=False):
+            text = st.text_area("Describe the failure", key="sq_text", height=92, label_visibility="collapsed",
+                                placeholder="e.g. the car lost power on the highway and the dashboard went dark")
+            c1, c2, c3, c4 = st.columns([2, 2, 1.6, 1.1])
+            mk = c1.text_input("Make", placeholder="Make (optional)", label_visibility="collapsed")
+            md = c2.text_input("Model", placeholder="Model (optional)", label_visibility="collapsed")
+            k = c3.selectbox("Number of complaints", [10, 20, 30], index=None, placeholder="Number of complaints", label_visibility="collapsed")
+            submitted = c4.form_submit_button("Search", type="primary", width="stretch")
+    if submitted:
+        if text.strip():
+            st.session_state["sparams"] = (text.strip(), mk.strip() or None, md.strip() or None, k or 10)
+        else:
+            st.info("Describe the failure first, or pick one of the examples below.")
+    H('<div class="eyebrow" style="margin:18px 0 6px">Or start from a common problem</div>')
+    for col, (icon, label, query) in zip(st.columns(4), SYMPTOMS):
+        with col.container(key=f"v2sym_{icon}"):
+            st.button(f"**{label}**\n\n{query}", key=f"sym_{label}", icon=f":material/{icon}:", on_click=run_symptom, args=(query,), width="stretch")
+
+    params = st.session_state.get("sparams")
+    if not params:
+        H('<div class="search-empty">Results will appear here: the closest complaints, which vehicles they come from, and which components owners blame.</div>')
+        return
+    with st.spinner("Reading for meaning, not just keywords… (the first search loads the language model)"):
+        res = d_q("search_complaints", *params)
+    if res.empty:
+        st.info("No matching complaints. Try describing the symptom differently.")
+        return
+    lines = res.groupby(["make", "model"]).size().sort_values(ascending=False)
+    comps = res.primary_component.fillna("UNKNOWN").map(nice).value_counts()
+    H(f"""<div class="grid" style="grid-template-columns:repeat(4,1fr);margin:22px 0 6px">
+    <div class="card stat"><div class="v">{len(res)}</div><div class="l">closest complaints found</div></div>
+    <div class="card stat"><div class="v">{len(lines)}</div><div class="l">vehicle lines they come from</div></div>
+    <div class="card stat"><div class="v">{res.similarity.max()*100:.0f}%</div><div class="l">best match</div></div>
+    <div class="card stat"><div class="v" style="font-size:1.25rem;line-height:1.3">{esc(comps.index[0])}</div><div class="l">component owners blame most</div></div></div>""")
+    left, right = st.container(key="v2top_search").columns([1.7, 1], gap="large")
+    with left:
+        H('<h2 style="margin-top:14px">Closest complaints</h2>')
+        for t in res.itertuples():
+            H(f"""<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <div class="sim" title="{t.similarity*100:.0f}% match"><i style="width:{t.similarity*100:.0f}%"></i></div><span class="pill blue">{t.similarity*100:.0f}% match</span>
+            <b>{esc(vlabel(t.make, t.model))}</b><span style="opacity:.6">MY{t.model_year} · {dfull(t.received_date)} · {esc(nice(t.primary_component))}</span></div>
+            <p style="margin:8px 0 0;opacity:.85">{esc(t.narrative)}…</p></div>""")
+    with right:
+        H('<h2 style="margin-top:14px">Where they come from</h2>')
+        top = lines.head(8).iloc[::-1]
+        fig = go.Figure(go.Bar(y=[vlabel(a, b) for a, b in top.index], x=top.values, orientation="h", marker_color=BLUE,
+                               hovertemplate="%{y}: %{x} matches<extra></extra>"))
+        fig.update_layout(height=40 + 34 * len(top), margin=dict(l=0, r=0, t=4, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                          xaxis=dict(gridcolor="rgba(128,128,128,.18)", dtick=1))
+        static_chart(fig, key="srch_veh")
+        for (mk_, md_), n in lines.head(5).items():
+            c1, c2 = st.columns([3, 1.2])
+            c1.markdown(f"**{vlabel(mk_, md_)}** · {n} match{'es' if n != 1 else ''}")
+            c2.button("Open", key=f"sv{mk_}{md_}", on_click=go_to, args=("vehicle", mk_, md_), width="stretch")
+        H('<h2 style="margin-top:18px">What owners blame</h2>')
+        c = comps.head(6).iloc[::-1]
+        fig2 = go.Figure(go.Bar(y=list(c.index), x=c.values, orientation="h", marker_color=VIOLET, hovertemplate="%{y}: %{x}<extra></extra>"))
+        fig2.update_layout(height=40 + 34 * len(c), margin=dict(l=0, r=0, t=4, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                           xaxis=dict(gridcolor="rgba(128,128,128,.18)", dtick=1))
+        static_chart(fig2, key="srch_comp")
+
+
+@st.fragment
+def ask_chat_panel() -> None:
+    page_ask(chat=True)
+
+
+def chat_fab() -> None:
+    """The chat bubble: fixed at the bottom right of every page; click it to open the chat."""
+    with st.container(key="chatfab"):
+        with st.popover("Ask", icon=":material/chat_bubble:", help="Ask Vroomcheck a question about the data"):
+            ask_chat_panel()
 
 
 # ------------------------------------------------------------------ shell
@@ -1487,13 +1517,19 @@ def search_changed():
 
 veh = d_vehicles()
 choices = list(zip(veh.make, veh.model))
-b1, b2, b3 = st.columns([1.1, 4.5, 2])
-b1.markdown('<div class="vc"><b style="font-size:1.15rem">🚗 Vroomcheck</b></div>', unsafe_allow_html=True)
-nav = {"Overview": "home", "Vehicles": "vehicles", "VIN check": "vin", "Search": "search", "Proof": "proof", "Method": "method", "Agents": "agents"}
+b1, b2, b3 = st.columns([1.2, 4, 2.4])
+b1.markdown(
+    '<div class="vc brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">'
+    '<rect width="34" height="34" rx="10" fill="#4f7cf7"/>'
+    '<path d="M9 11.5 L15.2 23 L25 9.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="26.5" cy="8" r="3.4" fill="#ffb02e" stroke="#4f7cf7" stroke-width="1.6"/></svg>'
+    '<span class="word">Vroom<b>check</b></span></div>', unsafe_allow_html=True)
+nav = {"Overview": "home", "Vehicles": "vehicles", "VIN check": "vin", "Search": "search", "Agents": "agents"}
 
 
 def nav_changed():
-    go_to(nav[st.session_state["nav"]]) if st.session_state.get("nav") else None
+    if st.session_state.get("nav"):
+        go_to(nav[st.session_state["nav"]])
 
 
 # keep the tab bar in step with the current page (must happen before the widget is created)
@@ -1505,20 +1541,22 @@ b3.selectbox("Search", choices, index=None, placeholder="Search any vehicle, e.g
 st.divider()
 
 page = st.session_state.page
+if page == "proof":                       # the proof lives on the Overview now; old links open it there
+    st.session_state["show_proof"] = True
+    page = "home"
+elif page == "method":
+    page = "home"
 if page == "vehicle" and st.session_state.make:
     page_vehicle(st.session_state.make, st.session_state.model)
 elif page == "vehicles":
     page_vehicles()
-elif page == "proof":
-    page_proof()
 elif page == "vin":
     page_vin()
 elif page == "search":
     page_search()
-elif page == "method":
-    page_method()
 elif page == "agents":
     page_agents()
 else:
     page_home()
 st.caption("Built on public NHTSA data. Alerts are statistical signals for analyst review, not safety verdicts.")
+chat_fab()

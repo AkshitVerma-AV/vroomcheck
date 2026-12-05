@@ -229,52 +229,65 @@ def _assistant(turn: dict) -> None:
         st.button("Ask again (new LLM call)", key=f"ask_again{uid}", type="tertiary", on_click=_again, args=(turn["id"],))
 
 
+def _recent_compact(on_pick) -> None:
+    """Earlier questions as a short list that fits the chat panel."""
+    try:
+        runs = _recent()
+    except Exception as e:
+        st.caption(f"The run log could not be read ({type(e).__name__}).")
+        return
+    if not runs:
+        st.caption("No questions asked yet.")
+        return
+    mark = {"answered": "✓", "unanswerable": "?", "refused": "✕", "failed": "!"}
+    for run in runs:
+        st.button(f"{mark.get(run['status'], '·')}  {run['question'] or '(no question)'}", key=f"ask_recent_{run['run_id']}", type="tertiary",
+                  on_click=on_pick, args=(run,), width="stretch", help="Show this answer again from the run log (no LLM call)")
+
+
 def _render_chat() -> None:
+    """The chat panel that opens from the bubble on every page. Safe to run inside a fragment: it never calls st.rerun."""
     provider, model = _model()
     offline = llm.active_provider() == "offline"
     st.session_state.setdefault("ask_cache", {})
     thread = st.session_state.setdefault("ask_thread", [])
 
-    h1, h2 = st.columns([5, 1])
+    h1, h2 = st.columns([3, 1])
     with h1:
-        _html('<h2 style="margin-top:6px">Ask Vroomcheck</h2>'
-              '<p class="sub" style="margin-bottom:6px">Ask about the NHTSA complaints, recalls, investigations and alerts in plain English. '
-              'The answer uses only numbers the data returned.</p>'
-              + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">'
-              + "".join(f'<span class="pill gray">{_esc(g)}</span>' for g in GUARDRAILS.split(" · ")) + "</div>"
-              f'<p class="meta" style="margin:6px 0 0">{_esc(model)} ({_esc(provider)}) · {_esc(COST_NOTE)} · repeats and past questions are free</p>')
+        _html('<div class="ask-panel"><b style="font-size:1.1rem">Ask Vroomcheck</b>'
+              '<div class="meta" style="margin-top:2px">Plain-English questions about the NHTSA data. Answers use only numbers the data returned.</div></div>')
     with h2:
         if thread:
             st.button("New chat", type="tertiary", on_click=_new_chat, width="stretch")
+    _html('<div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px">'
+          + "".join(f'<span class="pill gray">{_esc(g)}</span>' for g in GUARDRAILS.split(" · ")) + "</div>")
+    if offline:
+        st.warning(asker.NO_KEY_MESSAGE)
 
-    prompt = st.chat_input("Ask about complaints, recalls, investigations or alerts…", disabled=offline)
+    msgs = st.container(height=380, border=False)          # drawn after the input below, but sits above it on the page
+    prompt = st.chat_input("Ask about complaints, recalls, investigations or alerts…", disabled=offline, key="ask_chat_input")
     if prompt and prompt.strip():
         _send(prompt.strip())
         thread = st.session_state["ask_thread"]
 
-    if offline:
-        st.warning(asker.NO_KEY_MESSAGE)
-
-    if not thread:
-        with st.chat_message("assistant"):
-            _html('<div class="ask-ans" style="font-size:1.12rem">Hi. What would you like to know?</div>'
-                  '<p class="sub" style="margin:0">I turn your question into one read-only database query, check it, run it, and explain the result. '
-                  'If the data can\'t answer, I\'ll say so rather than guess. Try one of these:</p>')
-            st.pills("Try one", EXAMPLES, key="ask_examples", on_change=_pick_example, label_visibility="collapsed", disabled=offline)
-
-    for turn in thread:
-        with st.chat_message("user"):
-            _html(f'<div class="ask-q">{_esc(turn["q"])}</div>')
-        with st.chat_message("assistant"):
-            if turn["r"] is None:
-                with st.spinner("Writing the query, checking it and running it on the read-only role …"):
-                    turn["r"] = _answer(turn["q"])
-                st.rerun()
-            _assistant(turn)
-
-    with st.expander("Earlier questions from the team"):
-        st.caption("The last 10 questions from the run log, by anyone. Click one to see its answer again; no LLM call.")
-        _recent_list(True, on_pick=_replay)
+    with msgs:
+        if not thread:
+            with st.chat_message("assistant"):
+                _html('<div class="ask-ans" style="font-size:1.05rem">Hi. What would you like to know?</div>'
+                      '<p class="sub" style="margin:0 0 4px;font-size:.88rem">I turn your question into one read-only database query, check it, run it and explain the result. '
+                      'If the data can\'t answer, I\'ll say so rather than guess.</p>')
+                st.pills("Try one", EXAMPLES, key="ask_examples", on_change=_pick_example, label_visibility="collapsed", disabled=offline)
+            with st.expander("Earlier questions from the team"):
+                _recent_compact(_replay)
+        for turn in thread:
+            with st.chat_message("user"):
+                _html(f'<div class="ask-q">{_esc(turn["q"])}</div>')
+            with st.chat_message("assistant"):
+                if turn["r"] is None:
+                    with st.spinner("Writing the query, checking it and running it …"):
+                        turn["r"] = _answer(turn["q"])
+                _assistant(turn)
+    st.caption(f"{model} ({provider}) · {COST_NOTE} · repeats and past questions are free")
 
 
 # ------------------------------------------------------------------ page
