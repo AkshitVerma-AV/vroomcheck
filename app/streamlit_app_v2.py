@@ -23,7 +23,7 @@ from vroomcheck.services import ui_data as ui  # noqa: E402
 
 from ask_page import render as page_ask  # noqa: E402
 
-st.set_page_config(page_title="Vroomcheck", page_icon="🚗", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Vroomcheck", page_icon=":material/radar:", layout="wide", initial_sidebar_state="collapsed")
 
 BLUE, GREEN, AMBER, VIOLET, RED = "#4f7cf7", "#12a06b", "#e08a1e", "#7c5ce6", "#e5484d"
 STATUS = {"EMERGING": ("red", "Emerging"), "WATCH": ("amber", "Watch"), "RECALLED": ("green", "Recalled"),
@@ -32,7 +32,7 @@ STATUS = {"EMERGING": ("red", "Emerging"), "WATCH": ("amber", "Watch"), "RECALLE
 CSS = """
 <style>
 #MainMenu,footer,header[data-testid="stHeader"]{visibility:hidden;height:0}
-.block-container{max-width:1120px;padding-top:1.2rem;padding-bottom:4rem}
+.block-container{max-width:none;padding-top:1.2rem;padding-bottom:6rem;padding-left:2.2rem;padding-right:2.2rem}
 .vc{--ink:var(--text-color);--card:var(--secondary-background-color);--line:rgba(128,128,128,.22);--mut:rgba(128,128,128,.95)}
 .vc h1{font-size:2.3rem;line-height:1.15;letter-spacing:-.025em;margin:.2rem 0 .5rem;font-weight:650;padding:0}
 .vc h2{font-size:1.3rem;letter-spacing:-.015em;margin:2rem 0 .15rem;font-weight:650;padding:0}
@@ -92,6 +92,86 @@ CSS = """
 .st-key-nav [data-testid="stButtonGroup"] > div{flex-wrap:wrap;row-gap:6px}   /* tabs wrap instead of hiding in narrow windows */
 div[data-testid="stHorizontalBlock"]{align-items:center}
 @media(max-width:800px){.vc .steps,.vc .kv{grid-template-columns:1fr 1fr}}
+
+/* ---- Agents ---- */
+.vc .ag-strip{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden;margin:4px 0 18px}
+.vc .ag-stage{padding:16px 20px;border-left:1px solid var(--line);position:relative}
+.vc .ag-stage:first-child{border-left:0}
+.vc .ag-stage:not(:last-child):after{content:"→";position:absolute;right:14px;top:14px;opacity:.28}
+.vc .ag-stage .k{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;opacity:.55;font-weight:650}
+.vc .ag-stage .n{font-size:1.95rem;font-weight:650;letter-spacing:-.025em;line-height:1.15;margin:3px 0 2px}
+.vc .ag-stage .d{opacity:.66;font-size:.83rem;line-height:1.35}
+.vc .ag-stage.hot{background:rgba(79,124,247,.11)}.vc .ag-stage.hot .n{color:#4f7cf7}
+.vc .ag-sum{font-size:1.05rem;line-height:1.62;opacity:.92;margin:10px 0 6px}
+.vc .ag-note{font-size:.88rem;opacity:.8;margin:8px 0 0;padding:8px 12px;background:rgba(128,128,128,.09);border-radius:10px}
+.vc .ag-claim{display:flex;gap:11px;padding:11px 0 4px;border-top:1px solid var(--line);line-height:1.5}
+.vc .ag-claim .tick{flex:none;width:19px;height:19px;border-radius:50%;background:rgba(18,160,107,.17);color:#12a06b;font-size:.68rem;font-weight:700;display:grid;place-items:center;margin-top:3px}
+.vc .ag-action{margin:16px 0 10px;padding:13px 16px;border-radius:12px;background:rgba(79,124,247,.09);border:1px solid rgba(79,124,247,.28);line-height:1.5}
+.vc .ag-action .eyebrow{color:#4f7cf7;opacity:1;margin-bottom:3px}
+.vc .ag-decided{margin:18px 0 6px;padding:13px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.vc .ag-decided.green{background:rgba(18,160,107,.1);border-color:rgba(18,160,107,.35)}
+.vc .ag-decided.red{background:rgba(229,72,77,.09);border-color:rgba(229,72,77,.32)}
+.vc .ag-up{display:flex;gap:11px;align-items:center;padding:9px 10px;border-radius:10px;margin-bottom:4px}
+.vc .ag-up.next{background:rgba(79,124,247,.1)}
+.vc .ag-up .no{flex:none;width:22px;height:22px;border-radius:7px;background:rgba(128,128,128,.16);display:grid;place-items:center;font-size:.76rem;font-weight:650}
+.vc .ag-up.next .no{background:#4f7cf7;color:#fff}
+.vc .ag-verdict{padding:22px 26px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.vc .ag-verdict .line{font-size:1.22rem;line-height:1.5;font-weight:550;letter-spacing:-.01em;margin-top:4px}
+.vc .ag-q{display:flex;gap:14px;margin:34px 0 8px}
+.vc .ag-q .no{flex:none;width:30px;height:30px;border-radius:10px;background:rgba(79,124,247,.15);color:#4f7cf7;font-weight:700;display:grid;place-items:center;margin-top:2px}
+.vc .ag-q h2{margin:0 0 4px;font-size:1.25rem}
+.vc .ag-q .take{font-size:1.02rem;font-weight:550;margin:0 0 6px}
+[class*="st-key-rqrow_"] button{width:100%;justify-content:flex-start;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid transparent;height:auto;line-height:1.35}
+[class*="st-key-rqrow_"] button:hover{background:rgba(128,128,128,.1)}
+[class*="st-key-rqrow_"] button p{text-align:left;margin:0 0 2px;font-size:.88rem}
+[class*="st-key-rqrow_"] button p:first-child{font-size:.95rem}
+[class*="st-key-rqrow_on_"] button{background:rgba(79,124,247,.12);border-color:rgba(79,124,247,.5)}
+@media(max-width:800px){.vc .ag-strip{grid-template-columns:1fr 1fr}}
+
+/* ---- accent colour: blue for actions, red kept for risk ---- */
+button[data-testid="stBaseButton-primary"],button[data-testid="stBaseButton-primaryFormSubmit"]{background:#4f7cf7!important;border-color:#4f7cf7!important;color:#fff!important}
+button[data-testid="stBaseButton-primary"]:hover,button[data-testid="stBaseButton-primaryFormSubmit"]:hover{background:#3f6be6!important;border-color:#3f6be6!important}
+button[data-testid="stBaseButton-primary"]:disabled,button[data-testid="stBaseButton-primaryFormSubmit"]:disabled{opacity:.45}
+button[data-variant="segmented_control"][aria-checked="true"],button[data-variant="pills"][aria-checked="true"]{border-color:#4f7cf7!important;color:#4f7cf7!important;background:rgba(79,124,247,.13)!important}
+
+/* ---- Ask, as a chat ---- */
+div[data-testid="stChatMessage"]{border-radius:18px;padding:16px 20px;margin-bottom:12px;border:1px solid transparent}
+div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]){background:rgba(79,124,247,.10);border-color:rgba(79,124,247,.24)}
+div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]){background:var(--secondary-background-color);border-color:rgba(128,128,128,.22)}
+.vc .ask-q{font-size:1.04rem;line-height:1.5}
+.vc .ask-ans{font-size:1.28rem;font-weight:600;line-height:1.45;letter-spacing:-.01em;margin:2px 0 10px}
+div[data-testid="stChatInput"]{border-radius:16px}
+[data-testid="stChatMessageAvatarUser"]{background:#4f7cf7!important}
+[data-testid="stChatMessageAvatarAssistant"]{background:#7c5ce6!important}
+
+/* ---- overview cards, search, chat bubble ---- */
+[class*="st-key-v2case_"] button,[class*="st-key-v2sym_"] button{width:100%;height:132px;display:flex;align-items:flex-start;justify-content:flex-start;text-align:left;padding:16px 18px;border-radius:14px;border:1px solid rgba(128,128,128,.25);background:var(--secondary-background-color);line-height:1.4}
+[class*="st-key-v2sym_"] button{height:112px}
+[class*="st-key-v2case_"] button:hover,[class*="st-key-v2sym_"] button:hover{border-color:#4f7cf7;background:rgba(79,124,247,.08)}
+[class*="st-key-v2case_"] button p,[class*="st-key-v2sym_"] button p{text-align:left;margin:0 0 6px;font-size:.88rem;opacity:.75}
+[class*="st-key-v2case_"] button p:first-child,[class*="st-key-v2sym_"] button p:first-child{font-size:1.02rem;opacity:1}
+.st-key-v2searchbox{border-radius:18px!important;background:var(--secondary-background-color)}
+.vc .search-hero{padding:6px 0 14px}
+.vc .search-hero h1{font-size:2.6rem}
+.vc .search-empty{margin-top:22px;padding:28px;border:1px dashed rgba(128,128,128,.35);border-radius:16px;text-align:center;opacity:.7}
+.vc .sim{width:70px;height:7px;border-radius:5px;background:rgba(128,128,128,.2);overflow:hidden}
+.vc .sim i{display:block;height:100%;background:#4f7cf7;border-radius:5px}
+.st-key-chatfab{position:fixed;right:28px;bottom:28px;z-index:999;width:auto!important}
+.st-key-chatfab button{border-radius:999px!important;background:#4f7cf7!important;color:#fff!important;border:0!important;padding:12px 22px!important;font-weight:650;box-shadow:0 10px 28px rgba(79,124,247,.5)}
+.st-key-chatfab button:hover{background:#3f6be6!important}
+div[data-testid="stPopoverBody"]:has(.ask-panel){min-width:min(480px,92vw);max-height:86vh}
+
+/* card-style buttons: text blocks start at the left edge */
+[class*="st-key-rqrow_"] button>div,[class*="st-key-v2case_"] button>div,[class*="st-key-v2sym_"] button>div{width:100%;justify-content:flex-start!important;text-align:left}
+[class*="st-key-rqrow_"] button [data-testid="stMarkdownContainer"],[class*="st-key-v2case_"] button [data-testid="stMarkdownContainer"],[class*="st-key-v2sym_"] button [data-testid="stMarkdownContainer"]{width:100%;text-align:left}
+
+[class*="st-key-rqrow_"] button>div>span,[class*="st-key-v2case_"] button>div>span,[class*="st-key-v2sym_"] button>div>span{width:100%;justify-content:flex-start!important;align-items:flex-start!important;gap:12px}
+[class*="st-key-rqrow_"] button [data-testid="stMarkdownContainer"],[class*="st-key-v2case_"] button [data-testid="stMarkdownContainer"],[class*="st-key-v2sym_"] button [data-testid="stMarkdownContainer"]{flex:1}
+
+.vc.brand{display:flex;align-items:center;gap:10px;line-height:1}
+.vc.brand svg{flex:none}
+.vc.brand .word{font-size:1.28rem;font-weight:500;letter-spacing:-.025em}
+.vc.brand .word b{font-weight:750;color:#4f7cf7}
 </style>
 """
 
@@ -297,47 +377,6 @@ def spark_fig(vals):
 
 
 # ------------------------------------------------------------------ pages
-def page_home():
-    o = d_overview()
-    sc, bt, fr = o["status_counts"], o["backtest"], o["freshness"]
-    H(f"""
-    <div class="hero"><div class="eyebrow">Early warning for vehicle safety defects</div>
-    <h1>Owners notice problems long before a recall does.</h1>
-    <p class="lede">Vroomcheck reads every public owner complaint filed with NHTSA, spots failures rising faster than normal, and shows the evidence behind each one.</p>
-    <div class="grid" style="grid-template-columns:repeat(4,1fr)">
-    <div class="stat"><div class="v">{fr['complaints']/1000:.0f}k</div><div class="l">in-scope complaints analysed</div></div>
-    <div class="stat hot"><div class="v">{nf(sc.get('EMERGING'))}</div><div class="l">patterns rising with no recall yet</div></div>
-    <div class="stat"><div class="v">{bt['median_lead_months']:.0f} months</div><div class="l">typical head start before a recall</div></div>
-    <div class="stat"><div class="v">{bt['median_lead_vs_investigation_months']:.0f} months</div><div class="l">typical lead over an NHTSA investigation</div></div></div>
-    <div class="steps">
-    <div class="step"><b>1</b><span><strong>Listen.</strong> We group similar complaints into patterns for every make and model.</span></div>
-    <div class="step"><b>2</b><span><strong>Detect.</strong> A statistical test flags patterns growing faster than the fleet can explain.</span></div>
-    <div class="step"><b>3</b><span><strong>Explain.</strong> An AI brief summarises the issue and a checker rejects any claim without evidence.</span></div></div></div>
-    """)
-    H('<div class="eyebrow" style="margin-top:28px">What you can do here</div>')
-    cases = [("Check a car by VIN", "Recalls and unrecalled complaint patterns for the exact model year.", "VIN check", "vin"),
-             ("Find similar failures", "Describe a problem in plain words and see matching owner complaints.", "Search complaints", "search"),
-             ("Look up any vehicle", "Every make and model has its own page, flagged or not.", "Browse vehicles", "vehicles"),
-             ("See the evidence", "How many past recalls we would have caught early, and how early.", "See the proof", "proof")]
-    for col, (t_, d_, b_, pg) in zip(st.columns(4), cases):
-        with col.container(border=True):
-            H(f'<b>{t_}</b><p class="sub" style="font-size:.88rem;margin:4px 0 8px">{d_}</p>')
-            st.button(b_, key="case" + pg, on_click=go_to, args=(pg,), width="stretch")
-    H('<div class="eyebrow" style="margin-top:28px">Needs attention</div><h2 style="margin-top:4px">Highest-priority emerging patterns</h2>'
-      '<p class="sub">Ranked by recent growth and harm. Open any one for the full story.</p>')
-    with st.container(border=True):
-        for a in o["top_emerging"]:
-            c1, c2, c3, c4 = st.columns([5, 2, 2, 1.3])
-            kw = ", ".join(a["keywords"].split(",")[:3])
-            c1.markdown(f"**{vlabel(a['make'], a['model'])}**  \n<span style='opacity:.65;font-size:.88rem'>{nice(a['top_component'])} · {esc(kw)}</span>", unsafe_allow_html=True)
-            c2.plotly_chart(spark_fig(a["spark"]), width="stretch", config={"displayModeBar": False}, key="sp" + a["cluster_id"])
-            harm = (f'<span class="vc"><span class="pill red">{a["n_crash"]} crash · {a["n_fire"]} fire</span></span>'
-                    if a["n_crash"] or a["n_fire"] or a["n_injured"] else '<span class="vc"><span class="pill gray">No harm reported</span></span>')
-            c3.markdown(f"{harm}  \n<span style='opacity:.65;font-size:.85rem'>{a['size']} complaints</span>", unsafe_allow_html=True)
-            c4.button("Open", key="o" + a["cluster_id"], on_click=go_to, args=("vehicle", a["make"], a["model"]), width="stretch")
-    H(f"""<h2>It would have caught {nf(bt['flagged_early'])} past recalls early</h2>
-    <p class="sub">Back-tested on real recalls since 2017, including where it falls short.</p>""")
-    st.button("See the proof", on_click=go_to, args=("proof",))
 
 
 def page_vehicles():
@@ -516,13 +555,13 @@ def show_cluster(a: dict):
         f'{" · high harm" if x["why"] == "highest harm" else ""}</small>{esc((x["narrative"] or "")[:420])}…</div>' for x in c["complaints"][:4]))
 
 
-def page_proof():
+def page_proof(inline: bool = False):
     p = d_proof()
     s = p["summary"]
     names = {"poisson": ("Balanced", "Default. Fewest false alarms."), "either": ("Sensitive", "Catches the most recalls."),
-             "paper": ("Fleet-normalised", "The research-paper method alone."), "combined": ("Strict", "Both methods must agree.")}
-    order = [k for k in ["poisson", "either", "paper", "combined"] if any(r["detector"] == k for r in p["detectors"])]
-    H(f"""<div class="eyebrow">Proof</div><h1>If we had been running, we would have flagged {nf(s['flagged_early'])} recalls before they happened</h1>
+             "paper": ("Fleet-normalised", "The research-paper method alone.")}
+    order = [k for k in ["poisson", "either", "paper"] if any(r["detector"] == k for r in p["detectors"])]
+    H(f"""<div class="eyebrow">Proof</div><{"h2" if inline else "h1"}>If we had been running, we would have flagged {nf(s['flagged_early'])} recalls before they happened</{"h2" if inline else "h1"}>
     <p class="lede">We replayed {nf(s['recalls_in_scope'])} real recalls since 2017. For the {nf(s['recalls_detectable'])} with enough complaint history to detect,
     we checked whether our alert fired before NHTSA's recall did.</p>""")
     mode = st.segmented_control("Detector", order, default="poisson", format_func=lambda k: names[k][0], label_visibility="collapsed") or "poisson"
@@ -534,8 +573,6 @@ def page_proof():
                    "Catches the most recalls, but roughly twelve times as many alerts need review, so most of them will not turn into recalls."),
         "paper": ("The research method from NHTSA paper ESV26-289. It compares a vehicle's share of complaints for one component with the rest of the fleet, and only fires after the share stays high for about six months. A best-seller is not flagged just for having many complaints.",
                   "Catches more recalls and earlier than Balanced, but it keeps flagging vehicle-and-component pairs that stay elevated for years, so alert volume is high."),
-        "combined": ("Raises an alert only when both Balanced and Fleet-normalised agree.",
-                     "Very few alerts and a slightly better share of them end in a recall, but it misses most recalls. Best when review time is scarce."),
     }[mode]
     H(f"""<div class="card" style="margin:6px 0 14px"><div class="eyebrow" style="margin-bottom:6px">What {esc(names[mode][0])} does</div>
     <p style="margin:0 0 8px">{how[0]}</p><p style="margin:0 0 8px;opacity:.8"><b>Trade-off.</b> {how[1]}</p>
@@ -562,7 +599,7 @@ def page_proof():
     chart(fig)
 
     H('<h2>Real examples</h2><p class="sub">Large recalls where owners were already reporting the problem long before the announcement.</p>')
-    cols = st.columns(2)
+    cols = st.container(key="v2top_examples").columns(2)
     for i, b in enumerate(p["best_catches"]):
         with cols[i % 2].container(border=True):
             H(f"""<span class="pill green">{round(b['lead_months'])} months early</span>
@@ -571,13 +608,7 @@ def page_proof():
             <div style="opacity:.6;font-size:.85rem">Alert {dt(b['first_alert_month'])} → recall {dt(b['recall_date'])} · {nf(b['potentially_affected'])} vehicles</div>""")
             st.button("Open vehicle", key=f"ex{i}", on_click=go_to, args=("vehicle", b["make"], b["model"]))
 
-    rows = "".join(
-        f'<tr class="{"me" if k == mode else ""}"><td>{names[k][0]}</td><td>{nf(x["flagged_early"])} of {nf(x["recalls_detectable"])} ({x["pct_flagged_of_detectable"]:.0f}%)</td>'
-        f'<td>{x["median_lead_months"]:.0f} months</td><td>{x["alert_months_per_1000"]:.0f}</td><td>{x["precision_proxy_pct"]:.0f}%</td></tr>'
-        for k in order for x in p["detectors"] if x["detector"] == k)
-    H(f"""<h2>The trade-off, honestly</h2><p class="sub">Catching more recalls means reviewing more alerts. Balanced is the default.</p>
-    <div class="card"><table class="cmp"><tr><th>Mode</th><th>Recalls caught early</th><th>Median head start</th><th>Alert months per 1,000</th><th>Alerts later recalled</th></tr>{rows}</table></div>
-    <p class="sub" style="margin-top:12px">Known limits: clusters use full-history complaints, so grouping has seen some post-recall data (the spike test itself is strictly causal),
+    H("""<p class="sub" style="margin-top:12px">Known limits: clusters use full-history complaints, so grouping has seen some post-recall data (the spike test itself is strictly causal),
     and only about 28% of complaints land in a cluster. Every AI-written claim must cite a real record, enforced by a verifier.</p>""")
 
 
@@ -676,95 +707,8 @@ def page_vin():
     st.button("Open the full vehicle page", on_click=go_to, args=("vehicle", v["make"], v.get("warehouse_model") or v["model"]))
 
 
-def page_search():
-    H("""<div class="eyebrow">Business case: find similar failures</div><h1>Search what owners are saying</h1>
-    <p class="lede">Describe a failure in your own words. We find the owner complaints that mean the same thing, even when they use different words, and show which vehicles they come from.</p>""")
-    examples = ["car suddenly lost power on the highway and the screen went black", "brakes felt soft and the pedal went to the floor",
-                "door would not open from the outside", "smell of burning plastic coming from the dashboard"]
-    st.session_state.setdefault("sq", examples[0])
-
-    def pick_example():
-        if st.session_state.get("ex"):
-            st.session_state.sq = st.session_state.ex
-
-    st.pills("Examples", examples, key="ex", label_visibility="collapsed", on_change=pick_example)
-    with st.form("sform", border=False):
-        text = st.text_area("Describe the failure", value=st.session_state.sq, height=80, label_visibility="collapsed")
-        c1, c2, c3, c4 = st.columns([2, 2, 1.4, 1])
-        mk = c1.text_input("Make", placeholder="Make (optional)", label_visibility="collapsed")
-        md = c2.text_input("Model", placeholder="Model (optional)", label_visibility="collapsed")
-        k = c3.selectbox("Results", [10, 20, 30], label_visibility="collapsed")
-        submitted = c4.form_submit_button("Search", type="primary", width="stretch")
-    if submitted:
-        st.session_state.sq = text
-        st.session_state.sparams = (text, mk.strip() or None, md.strip() or None, k)
-    params = st.session_state.get("sparams")
-    if not params:
-        return
-    with st.spinner("Searching meaning, not just keywords… (the first search loads the language model)"):
-        res = d_q("search_complaints", *params)
-    if res.empty:
-        st.info("No matching complaints. Try describing the symptom differently.")
-        return
-    top = res.groupby(["make", "model"]).size().sort_values(ascending=False).head(5)
-    H('<h2>Where these complaints come from</h2><p class="sub">Vehicles with the most matches among the top results.</p>')
-    cols = st.columns(len(top))
-    for col, ((mk_, md_), n) in zip(cols, top.items()):
-        with col:
-            H(f'<div class="card stat"><div class="v">{n}</div><div class="l">{esc(vlabel(mk_, md_))}</div></div>')
-            st.button("Open", key=f"sv{mk_}{md_}", on_click=go_to, args=("vehicle", mk_, md_), width="stretch")
-    H('<h2>Matching complaints</h2>')
-    for t in res.itertuples():
-        H(f"""<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <span class="pill blue">{t.similarity*100:.0f}% match</span><b>{esc(vlabel(t.make, t.model))}</b><span style="opacity:.6">MY{t.model_year} · {dfull(t.received_date)} · {esc(nice(t.primary_component))}</span></div>
-        <p style="margin:8px 0 0;opacity:.85">{esc(t.narrative)}…</p></div>""")
 
 
-def page_method():
-    H("""<div class="eyebrow">Business case: why the detection is trustworthy</div><h1>Two detectors, compared</h1>
-    <p class="lede">Our first detector asks <i>"is this pattern growing faster than its own history?"</i> A research method (NHTSA paper ESV26-289) asks a different question:
-    <i>"is this vehicle's share of complaints unusually high compared with the rest of the fleet?"</i> A best-seller isn't flagged just for selling a lot.</p>""")
-    cmp = d_proof()["detectors"]
-    names = {"poisson": "Before (our original)", "paper": "Research method", "combined": "Both must agree", "either": "Either one"}
-    rows_ = "".join(f"<tr><td>{names.get(x['detector'], x['detector'])}</td><td>{nf(x['flagged_early'])} of {nf(x['recalls_detectable'])}</td><td>{x['median_lead_months']:.0f} months</td>"
-                    f"<td>{x['alert_months_per_1000']:.0f}</td><td>{x['precision_proxy_pct']:.0f}%</td></tr>" for x in cmp)
-    H(f"""<h2>Before and after, same recalls</h2><p class="sub">The same back-test run under each detector.</p>
-    <div class="card"><table class="cmp"><tr><th>Detector</th><th>Recalls caught early</th><th>Median head start</th><th>Alert months per 1,000</th><th>Alerts later recalled</th></tr>{rows_}</table></div>
-    <p class="sub" style="margin-top:10px">The research method catches more recalls and earlier, but raises about twelve times as many alerts, without a better share of alerts being followed by a recall.</p>""")
-
-    H('<h2>Why normalise: raw counts versus the fleet-normalised signal</h2><p class="sub">Pick a component and compare vehicle lines. Raw counts reward big sellers; the indicator does not.</p>')
-    comps = d_q("indicator_components")
-    comp = st.selectbox("Component", comps, index=comps.index("ENGINE") if "ENGINE" in comps else 0, format_func=nice)
-    veh_ = d_q("indicator_vehicles", comp)
-    labels = [f"{r.make} {r.model}" for r in veh_.itertuples()]
-    default = [f"{g.make.iat[0]} {g.model.iat[0]}" for g in (veh_[veh_.elevated_months == 0], veh_[veh_.elevated_months > 0]) if len(g)]
-    pick = st.multiselect("Vehicle lines", labels, default=default, format_func=lambda x: nice(x))
-    chosen = [tuple(veh_.iloc[labels.index(x)][["make", "model"]]) for x in pick]
-    ser = d_q("indicator_series", comp, chosen) if chosen else pd.DataFrame()
-    if len(ser):
-        ser["vehicle"] = ser.make + " " + ser.model
-        f1, f2 = go.Figure(), go.Figure()
-        for i, (vn, g) in enumerate(ser.groupby("vehicle")):
-            col = FLAG_COLORS[i % len(FLAG_COLORS)]
-            f1.add_scatter(x=g.month, y=g.n_12m, name=nice(vn), line=dict(color=col, width=2))
-            f2.add_scatter(x=g.month, y=g.p_indicator, name=nice(vn), line=dict(color=col, width=2), showlegend=False)
-            e = g[g.is_elevated]
-            f2.add_scatter(x=e.month, y=e.p_indicator, mode="markers", showlegend=False, marker=dict(color=RED, size=5), hoverinfo="skip")
-        for f, t_ in ((f1, "Complaints in the trailing 12 months (raw)"), (f2, "Fleet-normalised indicator (red = sustained elevation flagged)")):
-            f.update_layout(height=300, title=dict(text=t_, font=dict(size=13)), margin=dict(l=0, r=0, t=40, b=0), plot_bgcolor="rgba(0,0,0,0)",
-                            paper_bgcolor="rgba(0,0,0,0)", dragmode=False, legend=dict(orientation="h", y=-0.2), xaxis=dict(fixedrange=True),
-                            yaxis=dict(gridcolor="rgba(128,128,128,.18)", fixedrange=True))
-        f2.update_yaxes(range=[-1, 1])
-        a, b = st.columns(2)
-        chart(f1, key="m1", target=a)
-        chart(f2, key="m2", target=b)
-    acc = d_q("model_year_accuracy")
-    if len(acc):
-        H('<h2>Which model years are affected?</h2><p class="sub">Scored against the model years each matched recall actually covered.</p>')
-        nm = {"binomial": "Statistical test (after)", "cluster_span": "Whole span of the pattern (before)"}
-        rows2 = "".join(f"<tr><td>{nm.get(t.method, t.method)}</td><td>{t.years_named:.1f}</td><td>{t.precision:.0%}</td><td>{t.recall:.0%}</td></tr>" for t in acc.itertuples())
-        H(f'<div class="card"><table class="cmp"><tr><th>Method</th><th>Years named</th><th>Of those named, right</th><th>Of the true years, found</th></tr>{rows2}</table></div>'
-          '<p class="sub" style="margin-top:10px">The statistical test is conservative: it names fewer model years, and more of them are right.</p>')
 
 
 # ------------------------------------------------------------------ AI agents: Agent Console, Review queue, Evaluation
@@ -877,53 +821,6 @@ def ag_timeline(steps: pd.DataFrame) -> None:
     Hs('<div class="card">' + "".join(rows) + "</div>")
 
 
-def ag_brief(brief: dict) -> None:
-    ev = brief.get("evidence") or {}
-    risk = str(brief.get("risk_level") or "unknown").upper()
-    years = " ".join(_pc("blue", y) for y in brief.get("affected_model_years") or [])
-    sev = brief.get("severity") if isinstance(brief.get("severity"), dict) else {}
-    stop = (f'<p class="sub" style="font-size:.85rem;margin:6px 0 0">Investigation: {brief.get("tool_calls")} tool calls, '
-            f'stopped because {esc(brief["stop_reason"])}.</p>') if brief.get("stop_reason") else ""
-    Hs(f"""<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{_pc(RISK.get(risk, "gray"), risk + " risk")}
-    {_pc("green", f"{len(brief.get('claims', []))} verified")}{_pc("gray", f"{len(brief.get('rejected_claims', []))} rejected")}</div>
-    <h3 style="margin:10px 0 6px;font-size:1.15rem;padding:0">{esc(brief.get("title"))}</h3><p style="margin:0;opacity:.85">{esc(brief.get("summary"))}</p>
-    {f'<div style="margin-top:10px"><span class="eyebrow">Affected model years</span> {years}</div>' if years else ""}
-    {('<div class="kv">' + "".join(f"<div><small>{esc(k)}</small><b>{esc(v)}</b></div>" for k, v in sev.items()) + "</div>") if sev else ""}{stop}</div>""")
-    Hs('<h3 style="margin:16px 0 4px;font-size:1rem">Verified claims</h3>')
-    for i, cl in enumerate(brief.get("claims", [])):
-        Hs(f'<div class="claim">{esc(cl["text"])}</div>')
-        cites = cl.get("citations", [])[:6]
-        for row in range(0, len(cites), 3):
-            for col, cit in zip(st.columns(3), cites[row:row + 3]):
-                with col:
-                    _record_popover(cit, ev.get(cit, {}), cit, width="stretch")
-    if brief.get("rejected_claims"):
-        Hs('<h3 style="margin:16px 0 4px;font-size:1rem">Rejected by the verifier</h3>' + "".join(
-            f'<div class="claim rej">{esc(r["text"])}<small>Verifier: {esc(r["reason"])}</small></div>' for r in brief["rejected_claims"]))
-    if brief.get("recommended_action"):
-        Hs(f'<div class="win" style="margin-top:14px"><b>Suggested action</b>&nbsp;{esc(brief["recommended_action"])}</div>')
-    cited = {c for cl in brief.get("claims", []) for c in cl.get("citations", [])}
-    Hs('<h3 style="margin:18px 0 4px;font-size:1rem">Evidence the agents found</h3>')
-
-    def order(k):
-        try:
-            sim = float(ev[k].get("similarity") or 0)
-        except (TypeError, ValueError):
-            sim = 0.0
-        return (k not in cited, -sim, k)
-
-    groups = {pre: sorted((k for k in ev if k.startswith(pre)), key=order) for pre, _, _ in EVIDENCE_KINDS}
-    for tab, (pre, _, empty) in zip(st.tabs([f"{lab} ({len(groups[pre])})" for pre, lab, _ in EVIDENCE_KINDS]), EVIDENCE_KINDS):
-        with tab:
-            if not groups[pre]:
-                Hs(f'<p class="sub">{empty}</p>')
-            for rid in groups[pre]:
-                head, desc = _evidence_line(rid, ev[rid])
-                used = _pc("green", "cited in the brief") if rid in cited else _pc("gray", "found, not used")
-                Hs(f'<div class="ev">{used} <b>{esc(rid)}</b> <span class="meta">· {esc(head)}</span><div style="opacity:.8">{esc(desc)}</div></div>')
-                _record_popover(rid, ev[rid], f"Open {rid}")
-    Hs(f'<p class="sub" style="font-size:.82rem;margin-top:12px">Written by <code>{esc(brief.get("generated_by"))}</code> · '
-      f'checked by <code>{esc(brief.get("verified_by"))}</code></p>')
 
 
 def ag_compare(run_a: str, run_b: str, labels: dict, demo: dict | None) -> None:
@@ -957,187 +854,8 @@ def ag_compare(run_a: str, run_b: str, labels: dict, demo: dict | None) -> None:
             <div class="eyebrow">Verified claims</div><ul style="margin:6px 0 0">{claims or "<li>None kept.</li>"}</ul></div>""")
 
 
-def page_console():
-    demo = _demo()
-    Hs("""<h2 style="margin-top:6px">Agent Console</h2><p class="sub">Run the AI agents on an alert and follow every step: what each agent did,
-    which model or tool it used, how long it took and what it cost. Past runs replay instantly and spend no LLM tokens.</p>""")
-
-    def play_demo():
-        st.session_state["v2_console_alert"] = demo["cluster_id"]
-        st.session_state["v2_console_run"] = demo["run_id"]
-
-    if demo:
-        st.button(f"★ Replay the demo run: {demo['label']}", on_click=play_demo,
-                  help="A saved investigation, shown instantly from a file: no LLM tokens, no waiting.")
-    alerts = d_alerts()
-    labels = {r.cluster_id: f"{vlabel(r.make, r.model)} · {nice(r.top_component)} ({int(r.size)} complaints)" for r in alerts.itertuples()}
-    if demo and demo["cluster_id"] not in labels:
-        labels[demo["cluster_id"]] = demo["brief"].get("vehicle", demo["cluster_id"])
-    c1, c2, c3 = st.columns([3.2, 2.4, 1.2])
-    cid = c1.selectbox("Alert", list(labels), format_func=labels.get, key="v2_console_alert", label_visibility="collapsed")
-    mode = c2.segmented_control("Agent", ["Investigator", "Quick brief"], default="Investigator", key="v2_console_mode",
-                                label_visibility="collapsed", help="Investigator: chooses its own tools. Quick brief: four fixed steps.")
-    if c3.button("▶ Run", type="primary", width="stretch", help="Runs a new investigation (about a minute; uses LLM credit)."):
-        with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)" if mode != "Quick brief"
-                        else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
-            if mode == "Quick brief":
-                from vroomcheck.agents.graph import generate_brief
-                st.session_state["v2_console_run"] = generate_brief(cid)["run_id"]
-            else:
-                from vroomcheck.agents.investigator import investigate
-                st.session_state["v2_console_run"] = investigate(cid)["run_id"]
-    try:
-        runs = q.list_runs(cid)
-    except Exception:                       # the demo still replays if the run log cannot be read
-        runs = pd.DataFrame(columns=["run_id"])
-    run_labels = {r.run_id: f"{'Investigation' if r.run_id.startswith('investigate') else 'Quick brief'} · "
-                            f"{r.started_at:%d %b %Y %H:%M} · {int(r.steps)} steps · {int(r.tokens):,} tokens · {r.seconds:.0f} s"
-                  for r in runs.itertuples()}
-    is_demo_alert = bool(demo) and cid == demo["cluster_id"]
-    if is_demo_alert:
-        run_labels = {demo["run_id"]: f"★ Demo run · {demo['label']}", **{k: v for k, v in run_labels.items() if k != demo["run_id"]}}
-    if not run_labels:
-        Hs('<div class="brief" style="opacity:.75">No agent runs yet for this alert. Press <b>▶ Run</b> to start one.</div>')
-        return
-    ids = list(run_labels)
-    run_id = st.selectbox("Run", ids, index=ids.index(st.session_state["v2_console_run"]) if st.session_state.get("v2_console_run") in ids else 0,
-                          format_func=run_labels.get, key="v2_console_runbox")
-    playing_demo = is_demo_alert and run_id == demo["run_id"]
-    steps, brief = _load_run(run_id, demo if playing_demo else None)
-    Hs(f"""<div class="kv" style="grid-template-columns:repeat(5,1fr)"><div><small>Steps</small><b>{len(steps)}</b></div>
-    <div><small>Tool calls</small><b>{int((steps.agent == "tool").sum())}</b></div>
-    <div><small>Tokens</small><b>{int(steps.tokens_in.sum() + steps.tokens_out.sum()):,}</b></div>
-    <div><small>Time</small><b>{steps.seconds.sum():.0f} s</b></div><div><small>Retries</small><b>{int((steps.status == "retry").sum())}</b></div></div>""")
-    others = [r for r in ids if r != run_id]
-    if others:
-        with st.expander("Compare with another run of this alert"):
-            other = st.selectbox("Compare with", others, format_func=run_labels.get, key="v2_compare_run")
-            ag_compare(run_id, other, run_labels, demo)
-    left, right = st.container(key="v2top_console").columns([1, 1.15])
-    with left:
-        Hs('<div class="eyebrow" style="margin:8px 0 6px">What the agents did</div>')
-        ag_timeline(steps)
-    with right:
-        Hs('<div class="eyebrow" style="margin:8px 0 6px">The brief</div>')
-        if not brief:
-            brief = q.load_brief(cid)
-            if brief and brief.get("run_id") != run_id:
-                Hs('<p class="sub" style="font-size:.85rem">This run\'s own brief was not kept (runs before 2 Dec 2026 saved only the latest), so this is the alert\'s latest brief.</p>')
-        if brief:
-            ag_brief(brief)
-        else:
-            Hs('<div class="brief" style="opacity:.7">No brief saved for this alert yet.</div>')
 
 
-def page_review():
-    Hs("""<h2 style="margin-top:6px">Review queue</h2><p class="sub">An AI brief only counts as published once an analyst has read and approved it.
-    The newest brief for each alert waits here. <b>Approve</b> publishes it, <b>Reject</b> keeps it out (a reason is required), and
-    <b>Send back</b> runs the Investigator again with your comment as guidance.</p>""")
-    reviewer = st.text_input("Your name (recorded with each decision)", key="v2_reviewer", placeholder="Your name, recorded with each decision")
-    for kind, text in st.session_state.pop("v2_review_messages", []):
-        (st.success if kind == "ok" else st.error)(text)
-
-    with st.expander("Supervisor: which alerts to investigate next"):
-        from vroomcheck.agents import supervisor as sup
-        done_today = q.investigations_today()
-        ranked = sup.rank_alerts(d_alerts(), q.latest_brief_times())
-        picks, cap_note = sup.choose(ranked, config.SUPERVISOR_BATCH, done_today)
-        nxt = {p["rank"] for p in picks}
-        rows = "".join(f'<tr class="{"me" if r["rank"] in nxt else ""}"><td>{r["rank"]}. {esc(nice(r["vehicle"]))}</td><td>{esc(nice(r["component"]))}</td>'
-                       f'<td>{_pc("red" if r["tier"] == 1 else "amber" if r["tier"] == 2 else "gray", "tier " + str(r["tier"]))}</td>'
-                       f'<td>{esc(r["harm"])}</td><td>{r["priority"]:.1f}</td><td>{"fresh brief" if r["fresh_brief"] else ("next" if r["rank"] in nxt else "")}</td></tr>'
-                       for r in ranked[:12])
-        Hs(f"""<p class="sub" style="font-size:.88rem">Ranked by fixed rules, so a serious alert is never skipped: <b>safety tier</b> first
-        (1 = deaths, fires, or 5+ injuries or crashes; 2 = some harm; 3 = none reported), then the alert's <b>priority</b>. Alerts with a brief
-        from the last {config.SUPERVISOR_FRESH_DAYS} days are skipped, and at most {config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations run
-        a day ({done_today} so far today). Highlighted rows are next.</p>
-        <div class="card"><table class="cmp"><tr><th>Alert</th><th>Component</th><th>Tier</th><th>Harm</th><th>Priority</th><th></th></tr>{rows}</table></div>""")
-        if cap_note:
-            Hs(f'<p class="sub">Paused: {esc(cap_note)}.</p>')
-        a, b = st.columns([1, 2])
-        n = a.number_input("Alerts to investigate now", min_value=1, max_value=max(1, len(picks)), value=max(1, len(picks)), disabled=not picks)
-        b.write("")
-        if b.button("▶ Run the Supervisor", type="primary", disabled=not picks,
-                    help="Briefs the Investigator on each chosen alert (about a minute each, uses LLM credit); the new briefs then wait below."):
-            with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
-                rep = sup.supervise(int(n))
-            for r in rep["results"]:
-                (st.success if r["status"] == "ok" else st.error)(
-                    f"{r['cluster_id']}: \"{r.get('title')}\", {r.get('verified')} verified claims" if r["status"] == "ok"
-                    else f"{r['cluster_id']}: the investigation failed")
-        last = q.supervisor_runs(1)
-        if not last.empty:
-            Hs('<div class="eyebrow" style="margin-top:12px">Last Supervisor run</div>' + "".join(
-                f'<div class="meta">{s.step}. {esc(s.agent)} · {esc(s.output_summary)}</div>' for s in last.sort_values("step").itertuples()))
-
-    queue = q.review_queue()
-    if queue.empty:
-        Hs('<div class="brief" style="opacity:.75">No briefs yet. Run the agents from the Agent Console or the Supervisor.</div>')
-        return
-    waiting = queue.review_status == "waiting"
-    Hs(f"""<div class="grid" style="grid-template-columns:repeat(4,1fr);margin:14px 0">
-    <div class="card stat"><div class="v">{int(waiting.sum())}</div><div class="l">waiting for review</div></div>
-    <div class="card stat hot"><div class="v">{int((waiting & (queue.risk_level.str.upper() == "HIGH")).sum())}</div><div class="l">high risk waiting</div></div>
-    <div class="card stat"><div class="v">{int((queue.review_status == "approved").sum())}</div><div class="l">approved and published</div></div>
-    <div class="card stat"><div class="v">{int((queue.review_status == "rejected").sum())}</div><div class="l">rejected</div></div></div>""")
-    f1, f2 = st.columns(2)
-    status_pick = f1.segmented_control("Status", ["Waiting", "Approved", "Rejected", "All"], default="Waiting", key="v2_rq_status")
-    risk_pick = f2.segmented_control("Risk", ["All", "HIGH", "MEDIUM", "LOW"], default="All", key="v2_rq_risk")
-    shown = queue if risk_pick in (None, "All") else queue[queue.risk_level.str.upper() == risk_pick]
-    if status_pick not in (None, "All"):
-        shown = shown[shown.review_status == status_pick.lower()]
-    if shown.empty:
-        Hs('<p class="sub">Nothing here with these filters.</p>')
-    for r in shown.itertuples():
-        risk = str(r.risk_level or "unknown").upper()
-        sc, sl = REVIEW.get(r.review_status, ("gray", r.review_status))
-        origin = ""
-        if isinstance(r.requested_by, str) and r.requested_by.startswith("supervise"):
-            origin = f'<p class="sub" style="font-size:.85rem;margin:6px 0 0"><b>Requested by the Supervisor.</b> {esc(r.guidance or "")}</p>'
-        elif isinstance(r.requested_by, str) and r.requested_by.startswith("review"):
-            origin = f'<p class="sub" style="font-size:.85rem;margin:6px 0 0"><b>Re-investigated after an analyst sent the previous brief back.</b> {esc(r.guidance or "")}</p>'
-        with st.container(border=True):
-            Hs(f"""<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{_pc(RISK.get(risk, "gray"), risk + " risk")}{_pc(sc, sl)}
-            {_pc("gray", "Investigator" if r.agent == "investigator" else "Quick brief")}</div>
-            <h3 style="margin:10px 0 4px;font-size:1.1rem;padding:0">{esc(r.title or r.cluster_id)}</h3>
-            <p class="sub" style="font-size:.86rem;margin:0 0 8px">{esc(nice(r.vehicle or r.cluster_id))} · {int(r.verified or 0)} verified claims{f", {int(r.rejected)} rejected" if r.rejected else ""}
-            · written by {esc(r.generated_by)} · {pd.Timestamp(r.saved_at):%d %b %Y %H:%M}</p><p style="margin:0">{esc(r.summary or "")}</p>{origin}""")
-            with st.expander("Read the claims and the suggested action"):
-                claims = "".join(f"<li>{esc(c['text'])} <small style='opacity:.55'>{esc(', '.join(c.get('citations', [])))}</small></li>"
-                                 for c in json.loads(r.claims or "[]"))
-                Hs(f'<ul style="margin:0">{claims}</ul>' + (f'<div class="win"><b>Suggested action</b>&nbsp;{esc(r.recommended_action)}</div>' if r.recommended_action else "")
-                  + f'<p class="sub" style="font-size:.8rem;margin-top:8px">Full brief and agent steps: Agent Console → this alert → run <code>{esc(r.run_id)}</code>.</p>')
-            if r.review_status != "waiting":
-                when = "" if pd.isna(r.reviewed_at) else f" on {pd.Timestamp(r.reviewed_at):%d %b %Y %H:%M}"
-                Hs(f'<p class="sub" style="margin:4px 0 0">Decided by <b>{esc(r.reviewer)}</b>{when}'
-                  + (f": {esc(r.review_comment)}" if isinstance(r.review_comment, str) else "") + "</p>")
-                continue
-            with st.form(key=f"v2_review_form_{r.run_id}", border=False):
-                comment = st.text_area("Reviewer comment", height=68, key=f"v2_review_comment_{r.run_id}",
-                                       placeholder="Why you approve, reject or send it back (required to reject or send back)")
-                b1, b2, b3 = st.columns(3)
-                clicked = {"approve": b1.form_submit_button("Approve", type="primary", width="stretch"),
-                           "reject": b2.form_submit_button("Reject", width="stretch"),
-                           "send_back": b3.form_submit_button("Send back", width="stretch", help="Runs the Investigator again with your comment (about two minutes)")}
-            choice = next((k for k, v in clicked.items() if v), None)
-            if choice:
-                from vroomcheck.agents.review import ReviewError, decide, status_label
-                try:
-                    with st.spinner("Re-investigating with your comment … (about two minutes)" if choice == "send_back" else "Saving your decision …"):
-                        rec = decide(r.run_id, r.cluster_id, choice, reviewer, comment)
-                    text = f"{r.title}: {status_label(rec['decision'])}."
-                    if rec.get("follow_up_run_id"):
-                        text += f" The new brief, \"{rec.get('follow_up_title')}\", is waiting for review."
-                    st.session_state["v2_review_messages"] = [("ok", text)]
-                    st.rerun()
-                except ReviewError as e:
-                    st.error(str(e))
-    with st.expander("Decision history"):
-        hist = q.review_history()
-        if hist.empty:
-            Hs('<p class="sub">No decisions yet.</p>')
-        else:
-            st.dataframe(hist, hide_index=True, width="stretch")
 
 
 ROUND_NAMES = {"before vehicle_recalls tool": "Before the vehicle_recalls tool",
@@ -1172,109 +890,627 @@ def _pct(v) -> str:
     return "–" if v is None or (isinstance(v, float) and pd.isna(v)) else f"{float(v):.0%}"
 
 
-def page_evaluation():
+
+
+
+
+
+
+
+# ------------------------------------------------------------------ Agents, redesigned
+# One idea runs through this section: an alert goes Detect -> Investigate -> Verify -> Decide.
+# The strip at the top shows where everything stands; the tabs below are the places you act or look back.
+
+AGENT_TABS = {"review": "Review", "investigations": "Investigations", "quality": "Quality"}
+TAB_ALIAS = {"console": "investigations", "evaluation": "quality", "ask": "review"}      # older links keep working
+RISK_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+LANES = {"Investigator": "Planner", "Plan": "Planner", "Reflect": "Planner", "Re-plan": "Planner",
+         "Tool": "Tools", "Retrieval": "Tools", "Signal": "Tools",
+         "Writer": "Writer", "Revise": "Writer", "Drafting": "Writer", "Verifier": "Verifier", "Publish": "Publish"}
+LANE_COLOURS = {"Planner": BLUE, "Tools": VIOLET, "Writer": AMBER, "Verifier": GREEN, "Publish": "#8a93a1"}
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def d_run_brief(run_id: str):
+    return q.load_run_brief(run_id)
+
+
+def go_agents(tab: str, cluster_id: str | None = None, run_id: str | None = None) -> None:
+    """Jump to an Agents tab (used by buttons), optionally with an alert and run already chosen."""
+    st.session_state["v2_agent_tab"] = tab
+    if cluster_id:
+        st.session_state["v2_console_alert"] = cluster_id
+    if run_id:
+        st.session_state["v2_console_run"] = run_id
+    st.query_params["tab"] = tab
+
+
+def ag_strip(queue: pd.DataFrame) -> None:
+    """The whole pipeline in one line: how many alerts, how many investigated, how many claims checked, how many need a person."""
+    waiting = int((queue.review_status == "waiting").sum())
+    approved = int((queue.review_status == "approved").sum())
+    rejected = int((queue.review_status == "rejected").sum())
+    verified = int(queue.verified.fillna(0).sum())
+    dropped = int(queue.rejected.fillna(0).sum())
+    emerging = len(d_alerts())
+
+    def stage(k, n, d, hot=False):
+        return f'<div class="ag-stage{" hot" if hot else ""}"><div class="k">{k}</div><div class="n">{n}</div><div class="d">{d}</div></div>'
+
+    Hs('<div class="ag-strip">'
+       + stage("1 · Detect", nf(emerging), "alerts rising with no recall yet")
+       + stage("2 · Investigate", nf(len(queue)), "alerts investigated by the agents, each with a cited brief")
+       + stage("3 · Verify", nf(verified), f"claims passed the checker · {dropped} rejected")
+       + stage("4 · Decide", nf(waiting), f"waiting for a person · {approved} approved · {rejected} rejected", hot=waiting > 0)
+       + "</div>")
+
+
+# ------------------------------------------------------------------ the brief, as a document
+def ag_chips(cites: list, ev: dict) -> None:
+    """One small 'sources' button per claim; it opens the records the claim cites."""
+    if not cites:
+        return
+    with st.popover(f"{len(cites)} source{'s' if len(cites) > 1 else ''}", type="tertiary"):
+        for cit in cites:
+            rec = ev.get(cit, {})
+            meta = " · ".join(f"{k.replace('_', ' ')}: {v}" for k, v in rec.items() if k not in ("text", "type", "selected_as") and _plain(v))
+            st.markdown(f"**{cit}**")
+            if meta:
+                st.caption(meta)
+            st.write(_plain(rec.get("text")) or "No text stored for this record.")
+            st.divider()
+
+
+def ag_brief(brief: dict) -> None:
+    ev = brief.get("evidence") or {}
+    sev = brief.get("severity") if isinstance(brief.get("severity"), dict) else {}
+    years = " ".join(_pc("blue", y) for y in brief.get("affected_model_years") or [])
+    if sev or years:
+        Hs(('<div style="margin:2px 0 4px"><span class="eyebrow">Affected model years</span> ' + years + "</div>" if years else "")
+           + ('<div class="kv">' + "".join(f"<div><small>{esc(k)}</small><b>{esc(v)}</b></div>" for k, v in sev.items()) + "</div>" if sev else ""))
+    claims = brief.get("claims", [])
+    with st.expander(f"What the evidence says ({len(claims)} claims)"):
+        for cl in claims:
+            Hs(f'<div class="ag-claim"><span class="tick">✓</span><div>{esc(cl["text"])}</div></div>')
+            ag_chips(cl.get("citations", []), ev)
+    if brief.get("rejected_claims"):
+        Hs('<div class="eyebrow" style="margin:18px 0 2px">Left out: the checker rejected these</div>' + "".join(
+            f'<div class="claim rej">{esc(r["text"])}<small>Why: {esc(r["reason"])}</small></div>' for r in brief["rejected_claims"]))
+    if brief.get("recommended_action"):
+        Hs(f'<div class="ag-action"><div class="eyebrow">Suggested action</div>{esc(brief["recommended_action"])}</div>')
+
+    cited = {c for cl in brief.get("claims", []) for c in cl.get("citations", [])}
+
+    def order(k):
+        try:
+            sim = float(ev[k].get("similarity") or 0)
+        except (TypeError, ValueError):
+            sim = 0.0
+        return (k not in cited, -sim, k)
+
+    groups = {pre: sorted((k for k in ev if k.startswith(pre)), key=order) for pre, _, _ in EVIDENCE_KINDS}
+    total = sum(len(v) for v in groups.values())
+    with st.expander(f"Evidence the agents found ({total})"):
+        for tab, (pre, lab, empty) in zip(st.tabs([f"{lab} ({len(groups[pre])})" for pre, lab, _ in EVIDENCE_KINDS]), EVIDENCE_KINDS):
+            with tab:
+                if not groups[pre]:
+                    Hs(f'<p class="sub">{empty}</p>')
+                for rid in groups[pre]:
+                    head, desc = _evidence_line(rid, ev[rid])
+                    used = _pc("green", "cited") if rid in cited else _pc("gray", "found, not used")
+                    Hs(f'<div class="ev">{used} <b>{esc(rid)}</b> <span class="meta">· {esc(head)}</span><div style="opacity:.8">{esc(desc)}</div></div>')
+                    _record_popover(rid, ev[rid], f"Open {rid}")
+    Hs(f'<p class="sub" style="font-size:.8rem;margin-top:8px">Written by <code>{esc(brief.get("generated_by"))}</code> · '
+       f'checked by <code>{esc(brief.get("verified_by"))}</code></p>')
+
+
+# ------------------------------------------------------------------ Review: an inbox with a reading pane
+def _pick(run_id: str) -> None:
+    st.session_state["rq_sel"] = run_id
+
+
+def tab_review(queue: pd.DataFrame) -> None:
+    for kind, text in st.session_state.pop("v2_review_messages", []):
+        (st.success if kind == "ok" else st.error)(text)
+    if queue.empty:
+        Hs('<div class="card" style="text-align:center;padding:36px"><h3 style="margin:0 0 6px">Nothing to review yet</h3>'
+           '<p class="sub" style="margin:0">Briefs appear here once the agents have investigated an alert.</p></div>')
+        st.button("Start an investigation", on_click=go_agents, args=("investigations",), type="primary")
+        return
+    counts = {"Waiting": int((queue.review_status == "waiting").sum()), "Approved": int((queue.review_status == "approved").sum()),
+              "Rejected": int((queue.review_status == "rejected").sum()), "All": len(queue)}
+    f1, f2, f3 = st.columns([3, 2.6, 1.6])
+    status_pick = f1.segmented_control("Status", list(counts), default="Waiting", key="v2_rq_status", label_visibility="collapsed",
+                                       format_func=lambda k: f"{k} · {counts[k]}") or "Waiting"
+    risk_pick = f2.segmented_control("Risk", ["All risk", "High", "Medium", "Low"], default="All risk", key="v2_rq_risk",
+                                     label_visibility="collapsed") or "All risk"
+    reviewer = f3.text_input("Reviewing as", key="v2_reviewer", placeholder="Reviewing as…", label_visibility="collapsed")
+
+    shown = queue if status_pick == "All" else queue[queue.review_status == status_pick.lower()]
+    if risk_pick != "All risk":
+        shown = shown[shown.risk_level.str.upper() == risk_pick.upper()]
+    shown = shown.assign(_o=shown.risk_level.str.upper().map(RISK_ORDER).fillna(3)).sort_values(["_o", "saved_at"], ascending=[True, False])
+    if shown.empty:
+        Hs('<div class="card" style="text-align:center;padding:30px"><b>Nothing here with these filters.</b>'
+           '<p class="sub" style="margin:4px 0 0">Try another status or risk level.</p></div>')
+        return
+    sel = st.session_state.get("rq_sel")
+    if sel not in set(shown.run_id):
+        sel = shown.run_id.iloc[0]
+        st.session_state["rq_sel"] = sel
+
+    lcol, dcol = st.container(key="v2top_review").columns([1, 2.2], gap="large")
+    with lcol:
+        for i, r in enumerate(shown.head(40).itertuples()):
+            risk = str(r.risk_level or "unknown").upper()
+            dot = {"HIGH": ":red", "MEDIUM": ":orange", "LOW": ":green"}.get(risk, ":gray")
+            state = {"waiting": "needs a decision", "approved": "approved", "rejected": "rejected", "sent_back": "sent back"}.get(r.review_status, r.review_status)
+            label = (f"{dot}[●] **{nice(r.vehicle or r.cluster_id)}**\n\n{(r.title or '')[:64]}\n\n"
+                     f"{risk.title()} risk · {state} · {pd.Timestamp(r.saved_at):%d %b}")
+            with st.container(key=f"rqrow_{'on_' if r.run_id == sel else ''}{i}"):
+                st.button(label, key=f"rqb_{i}", type="tertiary", on_click=_pick, args=(r.run_id,), width="stretch")
+        with st.expander("Decision history"):
+            hist = q.review_history()
+            if hist.empty:
+                Hs('<p class="sub">No decisions yet.</p>')
+            else:
+                st.dataframe(hist, hide_index=True, width="stretch")
+
+    r = shown[shown.run_id == sel].iloc[0]
+    brief = d_run_brief(r.run_id) or {}
+    risk = str(r.risk_level or "unknown").upper()
+    sc, sl = REVIEW.get(r.review_status, ("gray", r.review_status))
+    with dcol:
+        origin = ""
+        if isinstance(r.requested_by, str) and r.requested_by.startswith("supervise"):
+            origin = f'<div class="ag-note"><b>Why it was investigated.</b> The Supervisor picked this alert. {esc(r.guidance or "")}</div>'
+        elif isinstance(r.requested_by, str) and r.requested_by.startswith("review"):
+            origin = f'<div class="ag-note"><b>Why it was investigated.</b> An analyst sent the previous brief back. {esc(r.guidance or "")}</div>'
+        Hs(f"""<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{_pc(RISK.get(risk, "gray"), risk.title() + " risk")}{_pc(sc, sl)}
+        {_pc("green", f"{int(r.verified or 0)} claims verified")}{_pc("gray", f"{int(r.rejected or 0)} rejected") if r.rejected else ""}</div>
+        <h2 style="margin:12px 0 2px;font-size:1.55rem">{esc(r.title or r.cluster_id)}</h2>
+        <div class="meta">{esc(nice(r.vehicle or r.cluster_id))} · {"Investigator" if r.agent == "investigator" else "Quick brief"} · saved {pd.Timestamp(r.saved_at):%d %b %Y, %H:%M}</div>
+        {origin}<p class="ag-sum">{esc(r.summary or "")}</p>""")
+        if brief:
+            ag_brief(brief)
+        else:
+            claims = "".join(f'<div class="ag-claim"><span class="tick">✓</span><div>{esc(c["text"])} <small style="opacity:.55">{esc(", ".join(c.get("citations", [])))}</small></div></div>'
+                             for c in json.loads(r.claims or "[]"))
+            Hs(f'<div class="eyebrow" style="margin:18px 0 2px">What the evidence says</div>{claims}'
+               + (f'<div class="ag-action"><div class="eyebrow">Suggested action</div>{esc(r.recommended_action)}</div>' if r.recommended_action else ""))
+        st.button("See how this brief was made", key=f"how_{r.run_id}", on_click=go_agents, args=("investigations", r.cluster_id, r.run_id))
+
+        # the decision sits directly under what you have just read
+        if r.review_status != "waiting":
+            when = "" if pd.isna(r.reviewed_at) else f" on {pd.Timestamp(r.reviewed_at):%d %b %Y, %H:%M}"
+            Hs(f'<div class="ag-decided {sc}"><b>{esc(sl)}</b> by {esc(r.reviewer)}{when}'
+               + (f'<div style="margin-top:4px;opacity:.85">{esc(r.review_comment)}</div>' if isinstance(r.review_comment, str) else "") + "</div>")
+            return
+        with st.container(border=True):
+            Hs('<div class="eyebrow">Your decision</div><p class="sub" style="margin:2px 0 6px;font-size:.88rem">An AI brief only counts as published once a person approves it.</p>')
+            with st.form(key=f"v2_review_form_{r.run_id}", border=False):
+                comment = st.text_area("Comment", height=72, key=f"v2_review_comment_{r.run_id}", label_visibility="collapsed",
+                                       placeholder="Why you approve, reject or send it back (required to reject or send back)")
+                b1, b2, b3 = st.columns(3)
+                clicked = {"approve": b1.form_submit_button("Approve and publish", type="primary", width="stretch"),
+                           "send_back": b2.form_submit_button("Send back", width="stretch", help="Runs the Investigator again with your comment (about two minutes)"),
+                           "reject": b3.form_submit_button("Reject", width="stretch")}
+            choice = next((k for k, v in clicked.items() if v), None)
+            if choice:
+                from vroomcheck.agents.review import ReviewError, decide, status_label
+                try:
+                    with st.spinner("Re-investigating with your comment … (about two minutes)" if choice == "send_back" else "Saving your decision …"):
+                        rec = decide(r.run_id, r.cluster_id, choice, reviewer, comment)
+                    text = f"{r.title}: {status_label(rec['decision'])}."
+                    if rec.get("follow_up_run_id"):
+                        text += f" The new brief, \"{rec.get('follow_up_title')}\", is waiting for review."
+                    st.session_state["v2_review_messages"] = [("ok", text)]
+                    st.rerun()
+                except ReviewError as e:
+                    st.error(str(e))
+
+
+# ------------------------------------------------------------------ Investigations: start work, or look back at a run
+def ag_waterfall(steps: pd.DataFrame) -> None:
+    """Where an investigation spent its time, one lane per role."""
+    t, lanes = 0.0, {}
+    for s in steps.itertuples():
+        _, name, _ = STEP_INFO.get(s.agent, ("gray", s.agent, ""))
+        lane = LANES.get(name, "Tools")
+        label = f"{s.step}. {name}" + (f" · {s.tool}" if s.agent == "tool" else "")
+        d = lanes.setdefault(lane, {"x": [], "base": [], "text": []})
+        d["x"].append(max(float(s.seconds), 0.05))
+        d["base"].append(t)
+        d["text"].append(label)
+        t += float(s.seconds)
+    fig = go.Figure()
+    order = [lane for lane in LANE_COLOURS if lane in lanes]
+    for lane in order:
+        d = lanes[lane]
+        fig.add_bar(y=[lane] * len(d["x"]), x=d["x"], base=d["base"], orientation="h", marker_color=LANE_COLOURS[lane],
+                    marker_line=dict(color="rgba(0,0,0,0)", width=0), hovertext=d["text"], hovertemplate="%{hovertext}<br>%{x:.1f} s<extra></extra>", showlegend=False)
+    fig.update_layout(height=60 + 46 * len(order), margin=dict(l=0, r=0, t=6, b=0), barmode="overlay", bargap=.35,
+                      plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                      yaxis=dict(categoryorder="array", categoryarray=order[::-1], fixedrange=True),
+                      xaxis=dict(ticksuffix=" s", gridcolor="rgba(128,128,128,.18)", range=[0, t * 1.01]))
+    chart(fig)
+
+
+def tab_investigations(queue: pd.DataFrame) -> None:
+    from vroomcheck.agents import supervisor as sup
+    demo = _demo()
+    alerts = d_alerts()
+    labels = {r.cluster_id: f"{vlabel(r.make, r.model)} · {nice(r.top_component)} ({int(r.size)} complaints)" for r in alerts.itertuples()}
+    if demo and demo["cluster_id"] not in labels:
+        labels[demo["cluster_id"]] = demo["brief"].get("vehicle", demo["cluster_id"])
+    for cid_, veh_ in zip(queue.cluster_id, queue.vehicle):
+        labels.setdefault(cid_, nice(veh_ or cid_))
+
+    left, right = st.container(key="v2top_inv").columns([1.25, 1], gap="large")
+    with left.container(border=True):
+        done_today = q.investigations_today()
+        ranked = sup.rank_alerts(alerts, q.latest_brief_times())
+        picks, cap_note = sup.choose(ranked, config.SUPERVISOR_BATCH, done_today)
+        nxt = {p["rank"] for p in picks}
+        Hs('<div class="eyebrow">Supervisor</div><h3 style="margin:2px 0 4px;font-size:1.1rem">Up next</h3>'
+           f'<p class="sub" style="font-size:.86rem;margin:0 0 8px">Serious alerts first (deaths, fires, injuries), then by priority. '
+           f'Daily limit: {config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations ({done_today} run today).</p>')
+        rows = "".join(
+            f'<div class="ag-up{" next" if r["rank"] in nxt else ""}"><span class="no">{r["rank"]}</span>'
+            f'<div style="flex:1;min-width:0"><b>{esc(nice(r["vehicle"]))}</b><div class="meta">{esc(nice(r["component"]))} · {esc(r["harm"])}</div></div>'
+            f'{_pc("red" if r["tier"] == 1 else "amber" if r["tier"] == 2 else "gray", "tier " + str(r["tier"]))}'
+            f'{_pc("gray", "fresh brief") if r["fresh_brief"] else ""}</div>' for r in ranked[:5])
+        Hs(rows)
+        if cap_note:
+            Hs(f'<p class="sub" style="margin:6px 0 0">Paused: {esc(cap_note)}.</p>')
+        a, b = st.columns([1, 2])
+        n = a.number_input("How many", min_value=1, max_value=max(1, len(picks)), value=max(1, len(picks)), disabled=not picks, label_visibility="collapsed")
+        if b.button("Investigate the next alerts", type="primary", disabled=not picks, width="stretch",
+                    help="The Investigator works on each chosen alert (about a minute each, uses LLM credit). New briefs wait in Review."):
+            with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
+                rep = sup.supervise(int(n))
+            for r in rep["results"]:
+                (st.success if r["status"] == "ok" else st.error)(
+                    f"{r['cluster_id']}: \"{r.get('title')}\", {r.get('verified')} verified claims" if r["status"] == "ok"
+                    else f"{r['cluster_id']}: the investigation failed")
+
+    with right.container(border=True):
+        Hs('<div class="eyebrow">By hand</div><h3 style="margin:2px 0 8px;font-size:1.1rem">Investigate one alert</h3>')
+        cid = st.selectbox("Alert", list(labels), format_func=labels.get, key="v2_console_alert", label_visibility="collapsed")
+        mode = st.segmented_control("Agent", ["Investigator", "Quick brief"], default="Investigator", key="v2_console_mode",
+                                    label_visibility="collapsed", help="Investigator: chooses its own tools. Quick brief: four fixed steps.") or "Investigator"
+        Hs('<p class="sub" style="font-size:.84rem;margin:2px 0 6px">' + (
+            "Chooses its own tools, then writes and verifies a brief. About a minute." if mode == "Investigator"
+            else "Four fixed steps: signal, retrieval, drafting, verifier. About 20 seconds.") + "</p>")
+        if st.button("Run", type="primary", width="stretch", help="Runs a new investigation (uses LLM credit)."):
+            with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)" if mode != "Quick brief"
+                            else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
+                if mode == "Quick brief":
+                    from vroomcheck.agents.graph import generate_brief
+                    st.session_state["v2_console_run"] = generate_brief(cid)["run_id"]
+                else:
+                    from vroomcheck.agents.investigator import investigate
+                    st.session_state["v2_console_run"] = investigate(cid)["run_id"]
+
+        def play_demo():
+            st.session_state["v2_console_alert"] = demo["cluster_id"]
+            st.session_state["v2_console_run"] = demo["run_id"]
+
+        if demo:
+            st.button(f"Replay a saved run: {demo['label']}", on_click=play_demo, type="tertiary",
+                      help="Shown instantly from a file: no LLM tokens, no waiting.")
+
+    # ---- the chosen alert's runs
+    try:
+        runs = q.list_runs(cid)
+    except Exception:                       # the demo still replays if the run log cannot be read
+        runs = pd.DataFrame(columns=["run_id"])
+    run_labels = {r.run_id: f"{'Investigation' if r.run_id.startswith('investigate') else 'Quick brief'} · "
+                            f"{r.started_at:%d %b %Y %H:%M} · {int(r.steps)} steps · {int(r.tokens):,} tokens · {r.seconds:.0f} s"
+                  for r in runs.itertuples()}
+    is_demo_alert = bool(demo) and cid == demo["cluster_id"]
+    if is_demo_alert:
+        run_labels = {demo["run_id"]: f"Saved run · {demo['label']}", **{k: v for k, v in run_labels.items() if k != demo["run_id"]}}
+    Hs(f'<h2 style="margin-top:26px">{esc(labels.get(cid, cid))}</h2>')
+    if not run_labels:
+        Hs('<div class="card" style="text-align:center;padding:30px"><b>No investigations of this alert yet.</b>'
+           '<p class="sub" style="margin:4px 0 0">Press Run to start one.</p></div>')
+        return
+    ids = list(run_labels)
+    run_id = st.selectbox("Run", ids, index=ids.index(st.session_state["v2_console_run"]) if st.session_state.get("v2_console_run") in ids else 0,
+                          format_func=run_labels.get, key="v2_console_runbox", label_visibility="collapsed")
+    playing_demo = is_demo_alert and run_id == demo["run_id"]
+    steps, brief = _load_run(run_id, demo if playing_demo else None)
+    total_s = steps.seconds.sum()
+    Hs(f"""<div class="grid" style="grid-template-columns:repeat(5,1fr);margin:6px 0 4px">
+    <div class="card stat"><div class="v">{total_s:.0f} s</div><div class="l">from start to published brief</div></div>
+    <div class="card stat"><div class="v">{int((steps.agent == "tool").sum())}</div><div class="l">tool calls</div></div>
+    <div class="card stat"><div class="v">{int(steps.tokens_in.sum() + steps.tokens_out.sum()):,}</div><div class="l">tokens used</div></div>
+    <div class="card stat"><div class="v">{len((brief or {}).get("claims", []))}</div><div class="l">claims verified</div></div>
+    <div class="card stat"><div class="v">{int((steps.status == "retry").sum() + (steps.agent == "revise").sum())}</div><div class="l">revisions after the checker</div></div></div>
+    <div class="eyebrow" style="margin:16px 0 0">Where the time went</div>""")
+    ag_waterfall(steps)
+    with st.expander(f"Every step, in order ({len(steps)})"):
+        ag_timeline(steps)
+    others = [r for r in ids if r != run_id]
+    if others:
+        with st.expander("Compare with another run of this alert"):
+            other = st.selectbox("Compare with", others, format_func=run_labels.get, key="v2_compare_run")
+            ag_compare(run_id, other, run_labels, demo)
+    Hs('<div class="eyebrow" style="margin:18px 0 6px">The brief it wrote</div>')
+    if not brief:
+        brief = q.load_brief(cid)
+        if brief and brief.get("run_id") != run_id:
+            Hs('<p class="sub" style="font-size:.85rem">This run\'s own brief was not kept (runs before 2 Dec 2026 saved only the latest), so this is the alert\'s latest brief.</p>')
+    if brief:
+        Hs(f'<h3 style="margin:0 0 4px;font-size:1.3rem">{esc(brief.get("title"))}</h3><p class="ag-sum">{esc(brief.get("summary"))}</p>')
+        ag_brief(brief)
+    else:
+        Hs('<div class="brief" style="opacity:.7">No brief saved for this alert yet.</div>')
+
+
+# ------------------------------------------------------------------ Quality: can we trust the agents?
+def tab_quality() -> None:
     try:
         ev = json.loads((Path(__file__).resolve().parent / "eval_results.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        Hs('<div class="brief">No evaluation yet. Run <code>python scripts/evaluate_agents.py</code> to create app/eval_results.json.</div>')
+        Hs('<div class="card" style="text-align:center;padding:30px"><b>No evaluation yet.</b><p class="sub" style="margin:4px 0 0">'
+           'Run <code>python scripts/evaluate_agents.py</code> to create app/eval_results.json.</p></div>')
         return
     jc, vc, ra = ev.get("judged_claims", {}), ev.get("verifier_catch", {}), ev.get("recalled_alerts", {})
-    rb, cs = ev.get("recalled_alerts_before", {}), ev.get("cost_speed", {})
+    rb = ev.get("recalled_alerts_before", {})
     aj, bj = jc.get("after relevance check", {}), jc.get("before relevance check", {})
-    sol = cs.get("openai") or cs.get("free") or {}
     catch = vc.get("OpenAI verifier") or next((v for k, v in vc.items() if k != "rows"), {})
     n = ra.get("sample", 0)
     found, found_before = round(ra.get("recall_found_rate", 0) * n), round(rb.get("recall_found_rate", 0) * n)
-    hist = ev.get("recalled_alerts_history", [])
-    was = f"was {found_before} of {n}" + (f", and {round(hist[0].get('recall_found_rate', 0) * n)} at first" if hist else "")
-    Hs(f"""<h2 style="margin-top:6px">How good are the AI agents?</h2><p class="sub">Saved results from <code>scripts/evaluate_agents.py</code>
-    ({esc(ev.get("generated_at", "")[:16].replace("T", " "))} UTC). This page reads a file: it makes no LLM calls and costs nothing to show.</p>
-    <div class="grid" style="grid-template-columns:repeat(5,1fr)">
-    <div class="card stat"><div class="v">{_pct(aj.get("supported_rate"))}</div><div class="l">published claims backed by their evidence (was {_pct(bj.get("supported_rate"))})</div></div>
-    <div class="card stat"><div class="v">{_pct(aj.get("relevant_rate"))}</div><div class="l">cited records about the alert's failure (was {_pct(bj.get("relevant_rate"))})</div></div>
-    <div class="card stat"><div class="v">{_pct(catch.get("catch_rate"))}</div><div class="l">planted mistakes the verifier rejected</div></div>
-    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later-recalled alerts where the agent found that recall ({was})</div></div>
-    <div class="card stat"><div class="v">${sol.get("mean_cost", 0):.2f}</div><div class="l">per investigation on OpenAI, {sol.get("median_seconds", 0):.0f} s median</div></div></div>""")
+    Hs(f"""<div class="ag-verdict"><div class="eyebrow">The short answer</div>
+    <div class="line">{_pct(aj.get("supported_rate"))} of the claims the agents publish are backed by their evidence, the checker catches
+    {_pct(catch.get("catch_rate"))} of mistakes planted to test it, and the Investigator found the recall that actually followed in {found} of {n} cases.</div>
+    <p class="sub" style="margin:6px 0 0;font-size:.86rem">Scored by an independent, stronger model ({esc(jc.get("judge_model"))}) from saved results
+    ({esc(ev.get("generated_at", "")[:10])}). This page reads a file: no LLM calls, no cost.</p></div>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr);margin:14px 0 6px">
+    <div class="card stat"><div class="v">{_pct(aj.get("supported_rate"))}</div><div class="l">of claims backed by their evidence</div><div style="margin-top:6px">{_pc("gray", "was " + _pct(bj.get("supported_rate")))}</div></div>
+    <div class="card stat"><div class="v">{_pct(aj.get("relevant_rate"))}</div><div class="l">of cited records about the alert's failure</div><div style="margin-top:6px">{_pc("gray", "was " + _pct(bj.get("relevant_rate")))}</div></div>
+    <div class="card stat"><div class="v">{_pct(catch.get("catch_rate"))}</div><div class="l">of planted mistakes rejected</div><div style="margin-top:6px">{_pc("green", "verifier")}</div></div>
+    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later recalls found by the agent</div><div style="margin-top:6px">{_pc("gray", f"was {found_before} of {n}")}</div></div></div>""")
 
-    Hs(f"""<h2>1 · Are the published claims true and on-topic?</h2><p class="sub">An independent, stronger model ({esc(jc.get("judge_model"))}) re-read every
-    published claim with the evidence it cites, and judged whether the evidence supports it and whether every cited recall, bulletin or
-    investigation is about the alert's failure.</p>""")
+    # 1
+    Hs(f"""<div class="ag-q"><span class="no">1</span><div><h2>Are the published claims true and on-topic?</h2>
+    <p class="take">Adding the relevance check lifted on-topic citations from {_pct(bj.get("relevant_rate"))} to {_pct(aj.get("relevant_rate"))}.</p>
+    <p class="sub">The judge re-read every published claim with the evidence it cites, and asked whether the evidence supports it and whether every cited recall,
+    bulletin or investigation is about the alert's failure.</p></div></div>""")
     if aj and bj:
         eval_chart(["Claims supported by their evidence", "Cited records on-topic"],
                    [bj["supported_rate"], bj.get("relevant_rate") or 0], [aj["supported_rate"], aj.get("relevant_rate") or 0],
                    "Before the relevance check", "After the relevance check")
-    rows = "".join(f'<tr class="{"me" if k.startswith("after") else ""}"><td>{esc(k.capitalize())}</td><td>{v.get("briefs")}</td><td>{v.get("claims")}</td>'
-                   f'<td>{_pct(v.get("supported_rate"))}</td><td>{v.get("record_claims")}</td><td>{_pct(v.get("relevant_rate"))}</td></tr>'
-                   for k, v in jc.items() if isinstance(v, dict))
-    Hs(f'<div class="card"><table class="cmp"><tr><th></th><th>Briefs</th><th>Claims</th><th>Supported</th><th>Claims citing records</th><th>On-topic</th></tr>{rows}</table></div>')
-    with st.expander("Claims the judge did not accept"):
+    with st.expander("See the numbers"):
+        rows = "".join(f'<tr class="{"me" if k.startswith("after") else ""}"><td>{esc(k.capitalize())}</td><td>{v.get("briefs")}</td><td>{v.get("claims")}</td>'
+                       f'<td>{_pct(v.get("supported_rate"))}</td><td>{v.get("record_claims")}</td><td>{_pct(v.get("relevant_rate"))}</td></tr>'
+                       for k, v in jc.items() if isinstance(v, dict))
+        Hs(f'<div class="card"><table class="cmp"><tr><th></th><th>Briefs</th><th>Claims</th><th>Supported</th><th>Claims citing records</th><th>On-topic</th></tr>{rows}</table></div>')
         bad = [c for c in jc.get("claims", []) if not c["supported"] or not c["relevant"]]
         if bad:
+            Hs('<div class="eyebrow" style="margin:12px 0 4px">Claims the judge did not accept</div>')
             st.dataframe(pd.DataFrame(bad)[["era", "cluster_id", "claim", "supported", "relevant", "note"]], hide_index=True, width="stretch")
 
-    Hs("""<h2>2 · Does the verifier catch mistakes?</h2><p class="sub">Real verified claims were altered on purpose (a wrong number, an invented recall,
-    an off-topic record) and given to the verifier with the unaltered claims as controls.</p>""")
-    kinds = sorted({k for name, v in vc.items() if name != "rows" for k in (v.get("by_kind") or {})})
-    rows = "".join(f'<tr><td>{esc(name)}</td><td>{v.get("planted")}</td><td>{_pct(v.get("catch_rate"))}</td>'
-                   + "".join(f'<td>{_pct((v.get("by_kind") or {}).get(k))}</td>' for k in kinds)
-                   + f'<td>{_pct(v.get("false_rejection_rate"))}</td></tr>' for name, v in vc.items() if name != "rows")
-    Hs(f"""<div class="card"><table class="cmp"><tr><th>Verifier</th><th>Planted</th><th>Caught</th>{"".join(f"<th>{esc(k)}</th>" for k in kinds)}<th>Correct claims wrongly rejected</th></tr>{rows}</table></div>
-    <p class="sub" style="margin-top:10px">These planted mistakes are blunt, and both verifiers caught all of them. On a real, subtler case (the VW ID.4 brief citing
-    <i>unwanted braking</i> bulletins for an <i>acceleration</i> defect) only the OpenAI verifier caught it, which is why it is the default.</p>""")
+    # 2
+    Hs("""<div class="ag-q"><span class="no">2</span><div><h2>Does the checker catch mistakes?</h2>
+    <p class="take">Both checkers caught every planted mistake, but only the OpenAI one caught a subtle real case.</p>
+    <p class="sub">Real verified claims were altered on purpose (a wrong number, an invented recall, an off-topic record) and given to the checker, with unaltered claims as controls.
+    On the real case, the VW ID.4 brief citing <i>unwanted braking</i> bulletins for an <i>acceleration</i> defect, only the OpenAI checker rejected it, which is why it is the default.</p></div></div>""")
+    with st.expander("See the numbers"):
+        kinds = sorted({k for name, v in vc.items() if name != "rows" for k in (v.get("by_kind") or {})})
+        rows = "".join(f'<tr><td>{esc(name)}</td><td>{v.get("planted")}</td><td>{_pct(v.get("catch_rate"))}</td>'
+                       + "".join(f'<td>{_pct((v.get("by_kind") or {}).get(k))}</td>' for k in kinds)
+                       + f'<td>{_pct(v.get("false_rejection_rate"))}</td></tr>' for name, v in vc.items() if name != "rows")
+        Hs(f'<div class="card"><table class="cmp"><tr><th>Checker</th><th>Planted</th><th>Caught</th>{"".join(f"<th>{esc(k)}</th>" for k in kinds)}<th>Correct claims wrongly rejected</th></tr>{rows}</table></div>')
 
-    Hs(f"""<h2>3 · Does the Investigator find the recall that actually followed?</h2><p class="sub">{n} alerts that NHTSA later recalled were investigated
-    <b>without telling the agent which recall</b>. Did it find and cite that recall, and name the model years it covers?</p>""")
+    # 3
+    Hs(f"""<div class="ag-q"><span class="no">3</span><div><h2>Does the Investigator find the recall that actually followed?</h2>
+    <p class="take">It found {found} of {n} later recalls, up from {found_before} of {n}.</p>
+    <p class="sub">{n} alerts that NHTSA later recalled were investigated <b>without telling the agent which recall</b>. Did it find and cite that recall, and name the model years it covers?</p></div></div>""")
     if rb:
-        rates = lambda r: [r.get("recall_found_rate", 0), r.get("recall_cited_rate", 0)]   # noqa: E731
-        eval_chart(["Actual recall found", "Actual recall cited in the brief"], rates(rb), rates(ra), round_name(rb), round_name(ra),
-                   earlier=[(round_name(h), rates(h)) for h in hist])
-    before_cases = {c["cluster_id"]: c for c in rb.get("cases", [])}
-    yes = lambda b: _pc("green", "yes") if b else _pc("gray", "no")   # noqa: E731
-    rows = "".join(f'<tr><td>{esc(c["cluster_id"])}<br><small style="opacity:.6">{esc(c["title"])}</small></td><td>{esc(c["campno"])}</td>'
-                   f'<td>{yes(before_cases.get(c["cluster_id"], {}).get("recall_found"))}</td><td>{yes(c["recall_found"])}</td><td>{yes(c["recall_cited"])}</td>'
-                   f'<td>{esc(", ".join(map(str, c["recall_years"])))}</td><td>{esc(", ".join(map(str, c["investigator"]["years"])))}</td></tr>'
-                   for c in ra.get("cases", []))
-    Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found (previous round)</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
-    rows = "".join(f'<tr class="{"me" if key == "investigator" else ""}"><td>{name}</td><td>{ra.get(key, {}).get("years_named", 0):.1f}</td>'
-                   f'<td>{_pct(ra.get(key, {}).get("precision"))}</td><td>{_pct(ra.get(key, {}).get("recall"))}</td><td>{_pct(ra.get(key, {}).get("jaccard"))}</td></tr>'
-                   for key, name in (("cluster_span", "Whole year span of the pattern"), ("binomial", "Statistical test (ESV26-289)"), ("investigator", "Investigator brief")))
-    Hs(f"""<h3 style="margin:16px 0 6px;font-size:1rem">Model years named, against the years the recall covers</h3>
-    <div class="card"><table class="cmp"><tr><th>Method</th><th>Years named</th><th>Of those named, right</th><th>Of the true years, found</th><th>Overlap</th></tr>{rows}</table></div>
-    <p class="sub" style="margin-top:10px">With 10 candidates and a 0.25 cut-off the Investigator found the actual recall for all 8 alerts. In three briefs the writer cited the right recall but the verifier rejected the claim: for the Ram 2500 and the Hyundai Tucson it was not shown which model years and models a recall covers (fixed since; re-checked, the Ram claim now passes, while the Tucson claim is still rejected for not citing the complaints that report stalling). For the Kia Soul the writer chose an older Kia recall for other model years. The Investigator names the statistical test's model years, so it scores the same as the test: far more precise than the whole span, but it misses some years the recall covers.</p>""")
-
-    rows = "".join(f'<tr><td>{"Free (Groq gpt-oss, Gemini)" if k == "free" else "OpenAI gpt-6.2-sol"}</td><td>{v.get("investigations")}</td>'
-                   f'<td>{v.get("median_seconds", 0):.0f} s</td><td>{v.get("median_tokens", 0):,}</td><td>${v.get("mean_cost", 0):.3f}</td>'
-                   f'<td>{v.get("mean_tool_calls", 0):.1f}</td><td>{_pct(v.get("guardrail_rate"))}</td><td>{_pct(v.get("revision_rate"))}</td></tr>'
-                   for k, v in cs.items() if k in ("free", "openai"))
-    Hs(f"""<h2>4 · What does an investigation cost?</h2><div class="card"><table class="cmp"><tr><th>Models</th><th>Runs</th><th>Median time</th><th>Median tokens</th>
-    <th>Mean cost</th><th>Tool calls</th><th>Planner stopped early</th><th>Needed a revision</th></tr>{rows}</table></div>
-    <p class="sub" style="margin-top:10px">On the free models the planner tried to stop before the basic checks in about half the runs (the guardrail stepped in);
-    on gpt-6.2-sol it never did. The stricter OpenAI verifier sends more drafts back for revision, which is most of the extra tokens.
-    A full evaluation round costs about $1 in OpenAI credit.</p>""")
-    with st.expander("Every investigation"):
-        st.dataframe(pd.DataFrame(cs.get("runs", [])), hide_index=True, width="stretch")
+        eval_chart(["Actual recall found", "Actual recall cited in the brief"],
+                   [rb.get("recall_found_rate", 0), rb.get("recall_cited_rate", 0)], [ra.get("recall_found_rate", 0), ra.get("recall_cited_rate", 0)],
+                   "Before the vehicle_recalls tool", "With the vehicle_recalls tool")
+    with st.expander("See the numbers"):
+        before_cases = {c["cluster_id"]: c for c in rb.get("cases", [])}
+        yes = lambda b: _pc("green", "yes") if b else _pc("gray", "no")   # noqa: E731
+        rows = "".join(f'<tr><td>{esc(c["cluster_id"])}<br><small style="opacity:.6">{esc(c["title"])}</small></td><td>{esc(c["campno"])}</td>'
+                       f'<td>{yes(before_cases.get(c["cluster_id"], {}).get("recall_found"))}</td><td>{yes(c["recall_found"])}</td><td>{yes(c["recall_cited"])}</td>'
+                       f'<td>{esc(", ".join(map(str, c["recall_years"])))}</td><td>{esc(", ".join(map(str, c["investigator"]["years"])))}</td></tr>'
+                       for c in ra.get("cases", []))
+        Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found before</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
+        rows = "".join(f'<tr class="{"me" if key == "investigator" else ""}"><td>{name}</td><td>{ra.get(key, {}).get("years_named", 0):.1f}</td>'
+                       f'<td>{_pct(ra.get(key, {}).get("precision"))}</td><td>{_pct(ra.get(key, {}).get("recall"))}</td><td>{_pct(ra.get(key, {}).get("jaccard"))}</td></tr>'
+                       for key, name in (("cluster_span", "Whole year span of the pattern"), ("binomial", "Statistical test (ESV26-289)"), ("investigator", "Investigator brief")))
+        Hs(f"""<h3 style="margin:16px 0 6px;font-size:1rem">Model years named, against the years the recall covers</h3>
+        <div class="card"><table class="cmp"><tr><th>Method</th><th>Years named</th><th>Of those named, right</th><th>Of the true years, found</th><th>Overlap</th></tr>{rows}</table></div>
+        <p class="sub" style="margin-top:10px">The Investigator names the statistical test's years, so it scores the same: far more precise than the whole span, but it misses some years the recall covers.
+        Of the recalls still not found, two describe an internal cause (connecting-rod bearings, piston oil rings) that owners report only as stalling, which matching by meaning cannot link; the third ranked just outside the top five.</p>""")
 
 
-AGENT_TABS = {"Agent Console": "console", "Review queue": "review", "Evaluation": "evaluation", "Ask Vroomcheck": "ask"}
-
-
+# ------------------------------------------------------------------ the section
 def page_agents():
     writer, checker = (llm.candidates(r)[:1] or [("offline", "template")] for r in ("draft", "verify"))
-    Hs(f"""<div class="eyebrow">AI agents</div><h1>Investigate, check, approve</h1>
-    <p class="lede">A Supervisor picks which alerts to investigate, an Investigator chooses its own tools and writes a cited brief, a verifier rejects any claim
-    its evidence does not support, and an analyst approves the brief before it counts as published.</p>
-    <p class="sub" style="font-size:.85rem">Models: writer <code>{esc(writer[0][1])}</code> ({esc(writer[0][0])}) · verifier <code>{esc(checker[0][1])}</code> ({esc(checker[0][0])})</p>""")
+    queue = q.review_queue()
+    Hs(f"""<div class="eyebrow">AI agents</div><h1>From alert to approved brief</h1>
+    <p class="lede">The agents investigate each alert, write a brief where every claim cites its evidence, and a checker rejects any claim the evidence does not support.
+    A person approves each brief before it counts as published.</p>""")
+    ag_strip(queue)
     if st.session_state.get("v2_agent_tab") not in AGENT_TABS:
-        st.session_state["v2_agent_tab"] = next((k for k, v in AGENT_TABS.items() if v == st.query_params.get("tab")), "Agent Console")
+        t = TAB_ALIAS.get(st.query_params.get("tab"), st.query_params.get("tab"))
+        st.session_state["v2_agent_tab"] = t if t in AGENT_TABS else "review"
+    waiting = int((queue.review_status == "waiting").sum())
 
     def tab_changed():
         if st.session_state.get("v2_agent_tab"):
-            st.query_params["tab"] = AGENT_TABS[st.session_state["v2_agent_tab"]]
+            st.query_params["tab"] = st.session_state["v2_agent_tab"]
 
-    st.segmented_control("Section", list(AGENT_TABS), key="v2_agent_tab", on_change=tab_changed, label_visibility="collapsed")
-    sub = AGENT_TABS.get(st.session_state.get("v2_agent_tab") or "Agent Console")
-    {"console": page_console, "review": page_review, "evaluation": page_evaluation, "ask": page_ask}[sub]()
+    st.segmented_control("Section", list(AGENT_TABS), key="v2_agent_tab", on_change=tab_changed, label_visibility="collapsed",
+                         format_func=lambda k: f"Review · {waiting}" if k == "review" and waiting else AGENT_TABS[k])
+    sub = st.session_state.get("v2_agent_tab") or "review"
+    if sub == "review":
+        tab_review(queue)
+    elif sub == "investigations":
+        tab_investigations(queue)
+    else:
+        tab_quality()
+    Hs(f'<p class="sub" style="font-size:.8rem;margin-top:26px">Models: writer <code>{esc(writer[0][1])}</code> ({esc(writer[0][0])}) · '
+       f'checker <code>{esc(checker[0][1])}</code> ({esc(checker[0][0])})</p>')
 
+
+# ------------------------------------------------------------------ Overview, Search and the floating chat (redesigned)
+def open_proof() -> None:
+    st.session_state["show_proof"] = True
+
+
+def toggle_proof() -> None:
+    st.session_state["show_proof"] = not st.session_state.get("show_proof")
+
+
+def static_chart(fig, key=None) -> None:
+    """A chart with nothing to zoom: bars and rings that only need hovering."""
+    fig.update_layout(dragmode=False)
+    fig.update_xaxes(fixedrange=True)
+    fig.update_yaxes(fixedrange=True)
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False}, key=key)
+
+
+def page_home():
+    o = d_overview()
+    sc, bt, fr = o["status_counts"], o["backtest"], o["freshness"]
+    H(f"""
+    <div class="hero"><div class="eyebrow">Early warning for vehicle safety defects</div>
+    <h1>Owners notice problems long before a recall does.</h1>
+    <p class="lede">Vroomcheck reads every public owner complaint filed with NHTSA, spots failures rising faster than normal, and shows the evidence behind each one.</p>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat"><div class="v">{fr['complaints']/1000:.0f}k</div><div class="l">in-scope complaints analysed</div></div>
+    <div class="stat hot"><div class="v">{nf(sc.get('EMERGING'))}</div><div class="l">patterns rising with no recall yet</div></div>
+    <div class="stat"><div class="v">{bt['median_lead_months']:.0f} months</div><div class="l">typical head start before a recall</div></div>
+    <div class="stat"><div class="v">{bt['median_lead_vs_investigation_months']:.0f} months</div><div class="l">typical lead over an NHTSA investigation</div></div></div>
+    <div class="steps">
+    <div class="step"><b>1</b><span><strong>Listen.</strong> We group similar complaints into patterns for every make and model.</span></div>
+    <div class="step"><b>2</b><span><strong>Detect.</strong> A statistical test flags patterns growing faster than the fleet can explain.</span></div>
+    <div class="step"><b>3</b><span><strong>Explain.</strong> An AI brief summarises the issue and a checker rejects any claim without evidence.</span></div></div></div>
+    """)
+    H('<div class="eyebrow" style="margin-top:28px">What you can do here</div>')
+    cases = [("Check a car by VIN", "Recalls and complaint patterns for the exact model year.", "vin", go_to, ("vin",)),
+             ("Find similar failures", "Describe a problem in plain words and see matching owner complaints.", "search", go_to, ("search",)),
+             ("Look up any vehicle", "Every make and model has its own page, flagged or not.", "vehicles", go_to, ("vehicles",)),
+             ("See the evidence", "How many past recalls we would have caught early, and how early.", "proof", open_proof, ())]
+    for col, (t_, d_, pg, fn, args) in zip(st.columns(4), cases):
+        with col.container(key=f"v2case_{pg}"):          # one fixed-size, fully clickable card each
+            st.button(f"**{t_}**\n\n{d_}", key="case" + pg, on_click=fn, args=args, width="stretch")
+
+    opened = bool(st.session_state.get("show_proof"))
+    H(f"""<div class="eyebrow" style="margin-top:30px">Does it work?</div><h2 style="margin-top:4px">It would have caught {nf(bt['flagged_early'])} past recalls early</h2>
+    <p class="sub">Back-tested on real recalls since 2017, including where it falls short.</p>""")
+    st.button("Hide the proof" if opened else "See the proof", on_click=toggle_proof, type="secondary" if opened else "primary")
+    if opened:
+        page_proof(inline=True)
+
+    H('<div class="eyebrow" style="margin-top:34px">Needs attention</div><h2 style="margin-top:4px">Highest-priority emerging patterns</h2>'
+      '<p class="sub">Ranked by recent growth and harm. Open any one for the full story.</p>')
+    with st.container(border=True):
+        for a in o["top_emerging"]:
+            c1, c2, c3, c4 = st.columns([5, 2, 2, 1.3])
+            kw = ", ".join(a["keywords"].split(",")[:3])
+            c1.markdown(f"**{vlabel(a['make'], a['model'])}**  \n<span style='opacity:.65;font-size:.88rem'>{nice(a['top_component'])} · {esc(kw)}</span>", unsafe_allow_html=True)
+            c2.plotly_chart(spark_fig(a["spark"]), use_container_width=True, config={"displayModeBar": False}, key="sp" + a["cluster_id"])
+            harm = (f'<span class="vc"><span class="pill red">{a["n_crash"]} crash · {a["n_fire"]} fire</span></span>'
+                    if a["n_crash"] or a["n_fire"] or a["n_injured"] else '<span class="vc"><span class="pill gray">No harm reported</span></span>')
+            c3.markdown(f"{harm}  \n<span style='opacity:.65;font-size:.85rem'>{a['size']} complaints</span>", unsafe_allow_html=True)
+            c4.button("Open", key="o" + a["cluster_id"], on_click=go_to, args=("vehicle", a["make"], a["model"]), use_container_width=True)
+
+
+SYMPTOMS = [("bolt", "Lost power on the highway", "car suddenly lost power on the highway and the screen went black"),
+            ("emergency", "Brakes went soft", "brakes felt soft and the pedal went to the floor"),
+            ("door_front", "Door won't open", "door would not open from the outside"),
+            ("local_fire_department", "Burning smell", "smell of burning plastic coming from the dashboard")]
+
+
+def run_symptom(text: str) -> None:
+    st.session_state["sq_text"] = text
+    st.session_state["sparams"] = (text, None, None, 10)
+
+
+def page_search():
+    H("""<div class="search-hero"><div class="eyebrow">Find similar failures</div><h1>Describe what is going wrong.</h1>
+    <p class="lede">Say it the way an owner would. We read it for meaning, not keywords, and find the complaints that describe the same failure, whatever words they used.</p></div>""")
+    with st.container(border=True, key="v2searchbox"):
+        with st.form("sform", border=False):
+            text = st.text_area("Describe the failure", key="sq_text", height=92, label_visibility="collapsed",
+                                placeholder="e.g. the car lost power on the highway and the dashboard went dark")
+            c1, c2, c3, c4 = st.columns([2, 2, 1.6, 1.1])
+            mk = c1.text_input("Make", placeholder="Make (optional)", label_visibility="collapsed")
+            md = c2.text_input("Model", placeholder="Model (optional)", label_visibility="collapsed")
+            k = c3.selectbox("Number of complaints", [10, 20, 30], index=None, placeholder="Number of complaints", label_visibility="collapsed")
+            submitted = c4.form_submit_button("Search", type="primary", width="stretch")
+    if submitted:
+        if text.strip():
+            st.session_state["sparams"] = (text.strip(), mk.strip() or None, md.strip() or None, k or 10)
+        else:
+            st.info("Describe the failure first, or pick one of the examples below.")
+    H('<div class="eyebrow" style="margin:18px 0 6px">Or start from a common problem</div>')
+    for col, (icon, label, query) in zip(st.columns(4), SYMPTOMS):
+        with col.container(key=f"v2sym_{icon}"):
+            st.button(f"**{label}**\n\n{query}", key=f"sym_{label}", icon=f":material/{icon}:", on_click=run_symptom, args=(query,), width="stretch")
+
+    params = st.session_state.get("sparams")
+    if not params:
+        H('<div class="search-empty">Results will appear here: the closest complaints, which vehicles they come from, and which components owners blame.</div>')
+        return
+    with st.spinner("Reading for meaning, not just keywords… (the first search loads the language model)"):
+        res = d_q("search_complaints", *params)
+    if res.empty:
+        st.info("No matching complaints. Try describing the symptom differently.")
+        return
+    lines = res.groupby(["make", "model"]).size().sort_values(ascending=False)
+    comps = res.primary_component.fillna("UNKNOWN").map(nice).value_counts()
+    H(f"""<div class="grid" style="grid-template-columns:repeat(4,1fr);margin:22px 0 6px">
+    <div class="card stat"><div class="v">{len(res)}</div><div class="l">closest complaints found</div></div>
+    <div class="card stat"><div class="v">{len(lines)}</div><div class="l">vehicle lines they come from</div></div>
+    <div class="card stat"><div class="v">{res.similarity.max()*100:.0f}%</div><div class="l">best match</div></div>
+    <div class="card stat"><div class="v" style="font-size:1.25rem;line-height:1.3">{esc(comps.index[0])}</div><div class="l">component owners blame most</div></div></div>""")
+    left, right = st.container(key="v2top_search").columns([1.7, 1], gap="large")
+    with left:
+        H('<h2 style="margin-top:14px">Closest complaints</h2>')
+        for t in res.itertuples():
+            H(f"""<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <div class="sim" title="{t.similarity*100:.0f}% match"><i style="width:{t.similarity*100:.0f}%"></i></div><span class="pill blue">{t.similarity*100:.0f}% match</span>
+            <b>{esc(vlabel(t.make, t.model))}</b><span style="opacity:.6">MY{t.model_year} · {dfull(t.received_date)} · {esc(nice(t.primary_component))}</span></div>
+            <p style="margin:8px 0 0;opacity:.85">{esc(t.narrative)}…</p></div>""")
+    with right:
+        H('<h2 style="margin-top:14px">Where they come from</h2>')
+        top = lines.head(8).iloc[::-1]
+        fig = go.Figure(go.Bar(y=[vlabel(a, b) for a, b in top.index], x=top.values, orientation="h", marker_color=BLUE,
+                               hovertemplate="%{y}: %{x} matches<extra></extra>"))
+        fig.update_layout(height=40 + 34 * len(top), margin=dict(l=0, r=0, t=4, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                          xaxis=dict(gridcolor="rgba(128,128,128,.18)", dtick=1))
+        static_chart(fig, key="srch_veh")
+        for (mk_, md_), n in lines.head(5).items():
+            c1, c2 = st.columns([3, 1.2])
+            c1.markdown(f"**{vlabel(mk_, md_)}** · {n} match{'es' if n != 1 else ''}")
+            c2.button("Open", key=f"sv{mk_}{md_}", on_click=go_to, args=("vehicle", mk_, md_), width="stretch")
+        H('<h2 style="margin-top:18px">What owners blame</h2>')
+        c = comps.head(6).iloc[::-1]
+        fig2 = go.Figure(go.Bar(y=list(c.index), x=c.values, orientation="h", marker_color=VIOLET, hovertemplate="%{y}: %{x}<extra></extra>"))
+        fig2.update_layout(height=40 + 34 * len(c), margin=dict(l=0, r=0, t=4, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                           xaxis=dict(gridcolor="rgba(128,128,128,.18)", dtick=1))
+        static_chart(fig2, key="srch_comp")
+
+
+@st.fragment
+def ask_chat_panel() -> None:
+    page_ask(chat=True)
+
+
+def chat_fab() -> None:
+    """The chat bubble: fixed at the bottom right of every page; click it to open the chat."""
+    with st.container(key="chatfab"):
+        with st.popover("Ask", icon=":material/chat_bubble:", help="Ask Vroomcheck a question about the data"):
+            ask_chat_panel()
 
 
 # ------------------------------------------------------------------ shell
@@ -1295,13 +1531,19 @@ def search_changed():
 
 veh = d_vehicles()
 choices = list(zip(veh.make, veh.model))
-b1, b2, b3 = st.columns([1.1, 4.5, 2])
-b1.markdown('<div class="vc"><b style="font-size:1.15rem">🚗 Vroomcheck</b></div>', unsafe_allow_html=True)
-nav = {"Overview": "home", "Vehicles": "vehicles", "VIN check": "vin", "Search": "search", "Proof": "proof", "Method": "method", "Agents": "agents"}
+b1, b2, b3 = st.columns([1.2, 4, 2.4])
+b1.markdown(
+    '<div class="vc brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">'
+    '<rect width="34" height="34" rx="10" fill="#4f7cf7"/>'
+    '<path d="M9 11.5 L15.2 23 L25 9.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="26.5" cy="8" r="3.4" fill="#ffb02e" stroke="#4f7cf7" stroke-width="1.6"/></svg>'
+    '<span class="word">Vroom<b>check</b></span></div>', unsafe_allow_html=True)
+nav = {"Overview": "home", "Vehicles": "vehicles", "VIN check": "vin", "Search": "search", "Agents": "agents"}
 
 
 def nav_changed():
-    go_to(nav[st.session_state["nav"]]) if st.session_state.get("nav") else None
+    if st.session_state.get("nav"):
+        go_to(nav[st.session_state["nav"]])
 
 
 # keep the tab bar in step with the current page (must happen before the widget is created)
@@ -1313,20 +1555,22 @@ b3.selectbox("Search", choices, index=None, placeholder="Find a vehicle, e.g. F-
 st.divider()
 
 page = st.session_state.page
+if page == "proof":                       # the proof lives on the Overview now; old links open it there
+    st.session_state["show_proof"] = True
+    page = "home"
+elif page == "method":
+    page = "home"
 if page == "vehicle" and st.session_state.make:
     page_vehicle(st.session_state.make, st.session_state.model)
 elif page == "vehicles":
     page_vehicles()
-elif page == "proof":
-    page_proof()
 elif page == "vin":
     page_vin()
 elif page == "search":
     page_search()
-elif page == "method":
-    page_method()
 elif page == "agents":
     page_agents()
 else:
     page_home()
 st.caption("Built on public NHTSA data. Alerts are statistical signals for analyst review, not safety verdicts.")
+chat_fab()
