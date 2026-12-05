@@ -34,7 +34,59 @@ CSS = """
 <style>
 #MainMenu,footer,header[data-testid="stHeader"]{visibility:hidden;height:0}
 .block-container{max-width:none;padding-top:1.2rem;padding-bottom:6rem;padding-left:2.2rem;padding-right:2.2rem}
-.vc{--ink:var(--text-color);--card:var(--secondary-background-color);--line:rgba(128,128,128,.22);--mut:rgba(128,128,128,.95)}
+.vc{--card:var(--vc-card);--line:var(--vc-line);--mut:rgba(128,128,128,.95)}
+
+/* ================= visual system: background, glass surfaces, nav, buttons ================= */
+:root{--vc-bg:#0a0f1f;--vc-card:rgba(255,255,255,.05);--vc-line:rgba(255,255,255,.11);--vc-text:#e9edf7;
+  --vc-shadow:0 10px 30px rgba(0,0,0,.28);--vc-glow1:rgba(79,124,247,.24);--vc-glow2:rgba(124,92,230,.20);--vc-glow3:rgba(20,170,210,.11);--vc-dot:rgba(255,255,255,.07)}
+@media (prefers-color-scheme:light){:root{--vc-bg:#f2f5fc;--vc-card:rgba(255,255,255,.80);--vc-line:rgba(25,35,70,.12);--vc-text:#10162a;
+  --vc-shadow:0 8px 24px rgba(30,45,95,.09);--vc-glow1:rgba(79,124,247,.22);--vc-glow2:rgba(124,92,230,.15);--vc-glow3:rgba(20,170,210,.11);--vc-dot:rgba(25,35,70,.09)}}
+[data-testid="stApp"]{background-color:var(--vc-bg);
+  background-image:radial-gradient(1000px 560px at 6% -8%,var(--vc-glow1),transparent 62%),
+                   radial-gradient(860px 540px at 100% 0%,var(--vc-glow2),transparent 60%),
+                   radial-gradient(1000px 620px at 50% 115%,var(--vc-glow3),transparent 62%),
+                   radial-gradient(var(--vc-dot) 1px,transparent 1.3px);
+  background-size:auto,auto,auto,26px 26px;background-attachment:fixed}
+[data-testid="stHeader"]{background:transparent}
+[data-testid="stElementContainer"]:has(style){position:absolute!important;height:0;margin:0;padding:0;overflow:hidden}   /* the invisible style blocks must not add a gap at the top */
+::selection{background:rgba(79,124,247,.38)}
+*{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.4) transparent}
+
+/* glass surfaces */
+.vc .card,.vc .hero,.vc .ag-strip,.vc .ag-verdict,.vc .brief,.st-key-v2searchbox{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.vc .card,.vc .ag-strip,.vc .ag-verdict,.vc .brief{box-shadow:var(--vc-shadow)}
+.vc .hero{background:linear-gradient(135deg,rgba(79,124,247,.17),rgba(124,92,230,.09) 52%,var(--vc-card));border-color:rgba(79,124,247,.30);box-shadow:var(--vc-shadow)}
+.vc .hero h1{background:linear-gradient(95deg,var(--vc-text) 0%,#8fb0ff 52%,#b9a0ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vc .search-hero h1{background:linear-gradient(95deg,var(--vc-text) 0%,#8fb0ff 55%,#b9a0ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-testid="stVerticalBlockBorderWrapper"]{border-radius:16px!important;background:var(--vc-card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-color:var(--vc-line)!important}
+[data-testid="stExpander"] details{border-radius:14px!important;background:var(--vc-card);border:1px solid var(--vc-line)!important}
+[data-testid="stChatMessage"]{backdrop-filter:blur(8px)}
+
+/* the top bar: a floating glass strip that stays put while the page scrolls */
+[data-testid="stLayoutWrapper"]:has(>.st-key-topbar){position:sticky;top:0;z-index:60;margin:-1.2rem -2.2rem 1.4rem;width:calc(100% + 4.4rem);max-width:none!important;
+  background:color-mix(in srgb,var(--vc-bg) 68%,transparent);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+  border-bottom:1px solid var(--vc-line)}
+.st-key-topbar{padding:12px 2.2rem}
+
+/* segmented controls become soft pills; the main nav gets a gradient highlight */
+[role="radiogroup"]:has(>button[data-variant="segmented_control"]){display:inline-flex!important;gap:3px!important;padding:4px;border-radius:999px;background:var(--vc-card);border:1px solid var(--vc-line)}
+button[data-variant="segmented_control"]{border:0!important;border-radius:999px!important;background:transparent!important;font-weight:560;transition:background .18s,color .18s,box-shadow .18s}
+button[data-variant="segmented_control"]:hover{background:rgba(128,128,128,.16)!important}
+.st-key-nav button[data-variant="segmented_control"]{padding:8px 20px!important;font-size:.95rem}
+.st-key-nav button[data-variant="segmented_control"][aria-checked="true"]{background:linear-gradient(135deg,#4f7cf7,#7c5ce6)!important;color:#fff!important;box-shadow:0 6px 18px rgba(79,124,247,.5)}
+
+/* buttons: rounded, glassy, with a gradient primary */
+button[data-testid="stBaseButton-secondary"],button[data-testid="stBaseButton-secondaryFormSubmit"]{border-radius:12px!important;background:var(--vc-card)!important;border:1px solid var(--vc-line)!important;font-weight:560;
+  backdrop-filter:blur(8px);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+button[data-testid="stBaseButton-secondary"]:hover,button[data-testid="stBaseButton-secondaryFormSubmit"]:hover{border-color:rgba(79,124,247,.75)!important;box-shadow:0 8px 22px rgba(79,124,247,.25);transform:translateY(-1px)}
+button[data-testid="stBaseButton-primary"],button[data-testid="stBaseButton-primaryFormSubmit"]{border-radius:12px!important;border:0!important;color:#fff!important;font-weight:620;
+  background:linear-gradient(135deg,#4f7cf7,#7c5ce6)!important;box-shadow:0 8px 22px rgba(79,124,247,.40);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+button[data-testid="stBaseButton-primary"]:hover,button[data-testid="stBaseButton-primaryFormSubmit"]:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 12px 28px rgba(79,124,247,.55)}
+button[data-testid="stBaseButton-primary"]:disabled,button[data-testid="stBaseButton-primaryFormSubmit"]:disabled{opacity:.45;box-shadow:none;transform:none}
+
+/* inputs */
+[data-baseweb="input"],[data-baseweb="select"]>div,[data-baseweb="textarea"]{border-radius:12px!important;background:var(--vc-card)!important;border:1px solid var(--vc-line)!important}
+[data-baseweb="input"]:focus-within,[data-baseweb="select"]>div:focus-within,[data-baseweb="textarea"]:focus-within{border-color:#4f7cf7!important;box-shadow:0 0 0 3px rgba(79,124,247,.24)}
 .vc h1{font-size:2.3rem;line-height:1.15;letter-spacing:-.025em;margin:.2rem 0 .5rem;font-weight:650;padding:0}
 .vc h2{font-size:1.3rem;letter-spacing:-.015em;margin:2rem 0 .15rem;font-weight:650;padding:0}
 .vc .eyebrow{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:650}
@@ -129,10 +181,6 @@ div[data-testid="stHorizontalBlock"]{align-items:center}
 [class*="st-key-rqrow_on_"] button{background:rgba(79,124,247,.12);border-color:rgba(79,124,247,.5)}
 @media(max-width:800px){.vc .ag-strip{grid-template-columns:1fr 1fr}}
 
-/* ---- accent colour: blue for actions, red kept for risk ---- */
-button[data-testid="stBaseButton-primary"],button[data-testid="stBaseButton-primaryFormSubmit"]{background:#4f7cf7!important;border-color:#4f7cf7!important;color:#fff!important}
-button[data-testid="stBaseButton-primary"]:hover,button[data-testid="stBaseButton-primaryFormSubmit"]:hover{background:#3f6be6!important;border-color:#3f6be6!important}
-button[data-testid="stBaseButton-primary"]:disabled,button[data-testid="stBaseButton-primaryFormSubmit"]:disabled{opacity:.45}
 button[data-variant="segmented_control"][aria-checked="true"],button[data-variant="pills"][aria-checked="true"]{border-color:#4f7cf7!important;color:#4f7cf7!important;background:rgba(79,124,247,.13)!important}
 
 /* ---- Ask, as a chat ---- */
@@ -473,7 +521,7 @@ def page_vehicle(mk: str, md: str):
         H(f"""<h2>Issues we flagged before the recall</h2>
         <p class="sub">{len(flagged)} on this vehicle. These come from a <b>back-test</b>: the complaints and recall dates are real records, but Vroomcheck was not running at the time.
         We replayed the complaints in date order and recorded the first month our detector would have fired.</p>""")
-        cols = st.columns(2)
+        cols = st.container(key="v2top_flagged").columns(2)
         for i, r in enumerate(flagged):
             info = d["flagged_info"].get(r["cluster_id"], {})
             with cols[i % 2]:
@@ -1541,13 +1589,6 @@ def search_changed():
 
 veh = d_vehicles()
 choices = list(zip(veh.make, veh.model))
-b1, b2, b3 = st.columns([1.2, 4, 2.4])
-b1.markdown(
-    '<div class="vc brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">'
-    '<rect width="34" height="34" rx="10" fill="#4f7cf7"/>'
-    '<path d="M9 11.5 L15.2 23 L25 9.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
-    '<circle cx="26.5" cy="8" r="3.4" fill="#ffb02e" stroke="#4f7cf7" stroke-width="1.6"/></svg>'
-    '<span class="word">Vroom<b>check</b></span></div>', unsafe_allow_html=True)
 nav = {"Overview": "home", "Vehicles": "vehicles", "VIN check": "vin", "Search": "search", "Agents": "agents"}
 
 
@@ -1559,10 +1600,17 @@ def nav_changed():
 # keep the tab bar in step with the current page (must happen before the widget is created)
 cur = st.session_state.page if st.session_state.page in nav.values() else ("vehicles" if st.session_state.page == "vehicle" else "home")
 st.session_state["nav"] = next(k for k, v in nav.items() if v == cur)
-b2.segmented_control("Navigate", list(nav), key="nav", on_change=nav_changed, label_visibility="collapsed")
-b3.selectbox("Search", choices, index=None, placeholder="Find a vehicle, e.g. F-150", format_func=lambda x: vlabel(*x),
-             key="vsearch", on_change=search_changed, label_visibility="collapsed")
-st.divider()
+with st.container(key="topbar"):
+    b1, b2, b3 = st.columns([1.2, 4, 2.4])
+    b1.markdown(
+        '<div class="vc brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">'
+        '<rect width="34" height="34" rx="10" fill="#4f7cf7"/>'
+        '<path d="M9 11.5 L15.2 23 L25 9.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<circle cx="26.5" cy="8" r="3.4" fill="#ffb02e" stroke="#4f7cf7" stroke-width="1.6"/></svg>'
+        '<span class="word">Vroom<b>check</b></span></div>', unsafe_allow_html=True)
+    b2.segmented_control("Navigate", list(nav), key="nav", on_change=nav_changed, label_visibility="collapsed")
+    b3.selectbox("Search", choices, index=None, placeholder="Find a vehicle, e.g. F-150", format_func=lambda x: vlabel(*x),
+                 key="vsearch", on_change=search_changed, label_visibility="collapsed")
 
 page = st.session_state.page
 if page == "proof":                       # the proof lives on the Overview now; old links open it there
