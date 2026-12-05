@@ -1263,6 +1263,10 @@ def tab_quality() -> None:
     catch = vc.get("OpenAI verifier") or next((v for k, v in vc.items() if k != "rows"), {})
     n = ra.get("sample", 0)
     found, found_before = round(ra.get("recall_found_rate", 0) * n), round(rb.get("recall_found_rate", 0) * n)
+    cited = round(ra.get("recall_cited_rate", 0) * n)
+    hist = ev.get("recalled_alerts_history", [])          # earlier recall rounds, oldest first
+    found_first = round(hist[0].get("recall_found_rate", 0) * n) if hist else None
+    was_found = f"was {found_before} of {n}" + (f", {found_first} at first" if found_first is not None else "")
     Hs(f"""<div class="ag-verdict"><div class="eyebrow">The short answer</div>
     <div class="line">{_pct(aj.get("supported_rate"))} of the claims the agents publish are backed by their evidence, the checker catches
     {_pct(catch.get("catch_rate"))} of mistakes planted to test it, and the Investigator found the recall that actually followed in {found} of {n} cases.</div>
@@ -1272,7 +1276,7 @@ def tab_quality() -> None:
     <div class="card stat"><div class="v">{_pct(aj.get("supported_rate"))}</div><div class="l">of claims backed by their evidence</div><div style="margin-top:6px">{_pc("gray", "was " + _pct(bj.get("supported_rate")))}</div></div>
     <div class="card stat"><div class="v">{_pct(aj.get("relevant_rate"))}</div><div class="l">of cited records about the alert's failure</div><div style="margin-top:6px">{_pc("gray", "was " + _pct(bj.get("relevant_rate")))}</div></div>
     <div class="card stat"><div class="v">{_pct(catch.get("catch_rate"))}</div><div class="l">of planted mistakes rejected</div><div style="margin-top:6px">{_pc("green", "verifier")}</div></div>
-    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later recalls found by the agent</div><div style="margin-top:6px">{_pc("gray", f"was {found_before} of {n}")}</div></div></div>""")
+    <div class="card stat"><div class="v">{found} of {n}</div><div class="l">later recalls found by the agent</div><div style="margin-top:6px">{_pc("gray", was_found)}</div></div></div>""")
 
     # 1
     Hs(f"""<div class="ag-q"><span class="no">1</span><div><h2>Are the published claims true and on-topic?</h2>
@@ -1307,12 +1311,12 @@ def tab_quality() -> None:
 
     # 3
     Hs(f"""<div class="ag-q"><span class="no">3</span><div><h2>Does the Investigator find the recall that actually followed?</h2>
-    <p class="take">It found {found} of {n} later recalls, up from {found_before} of {n}.</p>
+    <p class="take">It found {found} of {n} later recalls ({was_found}) and cited {cited} of them in the brief.</p>
     <p class="sub">{n} alerts that NHTSA later recalled were investigated <b>without telling the agent which recall</b>. Did it find and cite that recall, and name the model years it covers?</p></div></div>""")
     if rb:
-        eval_chart(["Actual recall found", "Actual recall cited in the brief"],
-                   [rb.get("recall_found_rate", 0), rb.get("recall_cited_rate", 0)], [ra.get("recall_found_rate", 0), ra.get("recall_cited_rate", 0)],
-                   "Before the vehicle_recalls tool", "With the vehicle_recalls tool")
+        rates = lambda r: [r.get("recall_found_rate", 0), r.get("recall_cited_rate", 0)]   # noqa: E731
+        eval_chart(["Actual recall found", "Actual recall cited in the brief"], rates(rb), rates(ra), round_name(rb), round_name(ra),
+                   earlier=[(round_name(h), rates(h)) for h in hist])
     with st.expander("See the numbers"):
         before_cases = {c["cluster_id"]: c for c in rb.get("cases", [])}
         yes = lambda b: _pc("green", "yes") if b else _pc("gray", "no")   # noqa: E731
@@ -1320,14 +1324,18 @@ def tab_quality() -> None:
                        f'<td>{yes(before_cases.get(c["cluster_id"], {}).get("recall_found"))}</td><td>{yes(c["recall_found"])}</td><td>{yes(c["recall_cited"])}</td>'
                        f'<td>{esc(", ".join(map(str, c["recall_years"])))}</td><td>{esc(", ".join(map(str, c["investigator"]["years"])))}</td></tr>'
                        for c in ra.get("cases", []))
-        Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found before</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
+        Hs(f'<div class="card"><table class="cmp"><tr><th>Alert</th><th>Recall</th><th>Found (previous round)</th><th>Found</th><th>Cited</th><th>Recall\'s years</th><th>Brief\'s years</th></tr>{rows}</table></div>')
         rows = "".join(f'<tr class="{"me" if key == "investigator" else ""}"><td>{name}</td><td>{ra.get(key, {}).get("years_named", 0):.1f}</td>'
                        f'<td>{_pct(ra.get(key, {}).get("precision"))}</td><td>{_pct(ra.get(key, {}).get("recall"))}</td><td>{_pct(ra.get(key, {}).get("jaccard"))}</td></tr>'
                        for key, name in (("cluster_span", "Whole year span of the pattern"), ("binomial", "Statistical test (ESV26-289)"), ("investigator", "Investigator brief")))
         Hs(f"""<h3 style="margin:16px 0 6px;font-size:1rem">Model years named, against the years the recall covers</h3>
         <div class="card"><table class="cmp"><tr><th>Method</th><th>Years named</th><th>Of those named, right</th><th>Of the true years, found</th><th>Overlap</th></tr>{rows}</table></div>
-        <p class="sub" style="margin-top:10px">The Investigator names the statistical test's years, so it scores the same: far more precise than the whole span, but it misses some years the recall covers.
-        Of the recalls still not found, two describe an internal cause (connecting-rod bearings, piston oil rings) that owners report only as stalling, which matching by meaning cannot link; the third ranked just outside the top five.</p>""")
+        <p class="sub" style="margin-top:10px">With 10 candidates and a 0.25 cut-off the Investigator found the actual recall for all {n} alerts. Owners describe symptoms
+        ("stalls") while some recalls name the internal cause (connecting-rod bearings, piston oil rings), so those recalls had ranked 4th to 7th, below the old cut-off.
+        In three briefs the writer cited the right recall but the verifier rejected the claim: for the Ram 2500 and the Hyundai Tucson it was not shown which model years
+        and models a recall covers (fixed since; re-checked, the Ram claim now passes, while the Tucson claim is still rejected for not citing the complaints that report
+        stalling). For the Kia Soul the writer chose an older Kia recall for other model years. The Investigator names the statistical test's years, so it scores the same
+        as the test: far more precise than the whole span, but it misses some years the recall covers.</p>""")
 
 
 # ------------------------------------------------------------------ the section
