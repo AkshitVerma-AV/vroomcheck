@@ -22,6 +22,7 @@ from vroomcheck.services import queries as q  # noqa: E402
 from vroomcheck.services import ui_data as ui  # noqa: E402
 
 from ask_page import render as page_ask  # noqa: E402
+from loader import inject_loader  # noqa: E402
 
 st.set_page_config(page_title="Vroomcheck", page_icon=":material/radar:", layout="wide", initial_sidebar_state="collapsed")
 
@@ -1523,6 +1524,7 @@ def chat_fab() -> None:
 
 # ------------------------------------------------------------------ shell
 st.markdown(CSS, unsafe_allow_html=True)
+inject_loader()          # the car-and-smoke screen, shown while any page is loading
 qp = st.query_params
 if "page" not in st.session_state:
     st.session_state.page = qp.get("p", "home")

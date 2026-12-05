@@ -15,7 +15,10 @@ from vroomcheck import config  # noqa: E402
 from vroomcheck.agents import llm  # noqa: E402
 from vroomcheck.services import queries as q  # noqa: E402
 
+from loader import inject_loader  # noqa: E402
+
 st.set_page_config(page_title="Vroomcheck", page_icon="🚗", layout="wide")
+inject_loader()          # the car-and-smoke screen, shown while any page is loading
 
 
 @st.cache_data(ttl=600)
