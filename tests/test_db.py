@@ -126,10 +126,30 @@ def test_a_broken_key_fails_loudly(login):
         login(key="-----BEGIN PRIVATE KEY-----\nnot a key\n-----END PRIVATE KEY-----")
 
 
-@pytest.mark.parametrize("main_role, creates_schema", [("TRANSFORMER", True), ("VROOMCHECK_READER", False)])
-def test_only_the_pipeline_role_creates_the_ml_schema(monkeypatch, login, main_role, creates_schema):
-    """The hosted dashboard logs in with the read-only role as its main role: it must not try to create
-    the ML schema (it has no right to) and must be held to that one role."""
+class _SchemaRaw:
+    """A Snowflake connection whose account has (or has not) got the ML schema yet."""
+
+    def __init__(self, has_ml: bool):
+        self.has_ml, self.ran = has_ml, []
+
+    def cursor(self):
+        return self
+
+    def execute(self, sql, params=None):
+        self.ran.append(sql)
+        return self
+
+    def fetchall(self):
+        return [("ML",)] if self.ran[-1].startswith("show schemas") and self.has_ml else []
+
+
+@pytest.mark.parametrize("main_role, has_ml, creates, checks, restricted", [
+    ("TRANSFORMER", False, True, True, False),             # new account: the pipeline role creates ML
+    ("TRANSFORMER", True, False, True, False),             # existing account: nothing to create
+    ("VROOMCHECK_APP_WRITER", True, False, True, False),   # hosted dashboard: writes tables, no CREATE SCHEMA
+    ("VROOMCHECK_READER", True, False, False, True),       # read-only main role: never tries, held to itself
+])
+def test_ml_schema_is_created_only_when_missing(monkeypatch, login, main_role, has_ml, creates, checks, restricted):
     import snowflake.connector
 
     from vroomcheck import config, db
@@ -137,9 +157,10 @@ def test_only_the_pipeline_role_creates_the_ml_schema(monkeypatch, login, main_r
     login(password="pw")
     monkeypatch.setattr(config, "SNOWFLAKE_ROLE", main_role)
     monkeypatch.setattr(config, "SNOWFLAKE_AGENT_ROLE", "VROOMCHECK_READER")
-    raw = _FakeRaw()
+    raw = _SchemaRaw(has_ml)
     monkeypatch.setattr(snowflake.connector, "connect", lambda **kw: raw)
     db._open_snowflake()
-    assert ("create schema if not exists ML" in raw.ran) is creates_schema
-    assert ("use secondary roles none" in raw.ran) is not creates_schema
+    assert ("create schema ML" in raw.ran) is creates
+    assert any(s.startswith("show schemas") for s in raw.ran) is checks
+    assert ("use secondary roles none" in raw.ran) is restricted
     assert raw.ran[-1] == "use schema ML"

@@ -149,10 +149,12 @@ def _open_snowflake(role: str | None = None):
         client_session_keep_alive=True,        # heartbeat so an idle dashboard keeps its session
         **auth)
     cur = raw.cursor()
-    # Only the pipeline role may create schemas. The hosted dashboard sets SNOWFLAKE_ROLE to the read-only
-    # agent role, so that role never tries (it has no CREATE SCHEMA) and gets the restriction below.
+    # The main role creates the ML schema on a new account. It checks first: a role that may write tables
+    # but not create schemas (the hosted dashboard's VROOMCHECK_APP_WRITER) fails on `create schema if not
+    # exists` even when the schema is there. The read-only agent role never tries, and is held to itself.
     if role.upper() == config.SNOWFLAKE_ROLE.upper() != config.SNOWFLAKE_AGENT_ROLE.upper():
-        cur.execute("create schema if not exists ML")
+        if not cur.execute("show schemas like 'ML' in database").fetchall():
+            cur.execute("create schema ML")
     else:
         # Snowflake activates all of a user's granted roles as secondary roles by default, which would
         # hand the agents the pipeline role's write access. Restrict the session to the requested role.

@@ -9,7 +9,7 @@ read-only user, `VROOMCHECK_APP`. Nothing here changes how the dashboard runs on
 |---|---|
 | Packages | `app/requirements.txt`. Community Cloud reads the file next to the entry file before the one at the root. It has CPU-only torch and leaves out dbt, the MCP server and pytest. |
 | Snowflake login without a key file | `SNOWFLAKE_PRIVATE_KEY` holds the key text. It is used only when `SNOWFLAKE_PRIVATE_KEY_PATH` is empty (`vroomcheck/db.py`). |
-| Read-only role as the main role | With `SNOWFLAKE_ROLE=VROOMCHECK_READER` the connection skips `create schema` and is held to that one role. The brief tables are created only when missing, because `create table if not exists` needs CREATE TABLE even when the table exists. |
+| A main role without CREATE rights | The ML schema and the brief tables are created only when missing, because Snowflake needs CREATE rights even for `if not exists` on objects that are already there. With `SNOWFLAKE_ROLE=VROOMCHECK_READER` the connection is also held to that one role. |
 
 ## 1. Snowflake user (done 4 Dec 2026)
 
@@ -17,9 +17,29 @@ A Snowflake admin created `VROOMCHECK_APP` (TYPE = SERVICE, default role `VROOMC
 `VROOMCHECK_WH`) with a key made only for this app. The private key stays with the person deploying, and
 goes into the Community Cloud secrets box and nowhere else.
 
-`VROOMCHECK_READER` reads MARTS and ML. It can also add rows to `ML.AGENT_RUNS` and `ML.BRIEFS` and update
-`ML.BRIEFS`. So Ask's run log is saved, and ▶ Run and the Supervisor could save briefs. It cannot write
-`ML.BRIEF_REVIEWS`, so a Review decision fails instead of being saved.
+`VROOMCHECK_READER` reads MARTS and ML, and can add rows to `ML.AGENT_RUNS` and `ML.BRIEFS` and update
+`ML.BRIEFS`. On its own it is not enough for the dashboard's buttons: ▶ Run also saves to `ML.BRIEF_RUNS`,
+and Approve, Reject and Send back save to `ML.BRIEF_REVIEWS`.
+
+So that the hosted dashboard's buttons work as they do locally, the app logs in with its own role,
+`VROOMCHECK_APP_WRITER`: everything `VROOMCHECK_READER` can do, plus writing those two tables. The agents'
+tools keep using `VROOMCHECK_READER` (`SNOWFLAKE_AGENT_ROLE`), so the AI itself still cannot record a
+review decision. A Snowflake admin runs:
+
+```sql
+USE ROLE ACCOUNTADMIN;
+CREATE ROLE IF NOT EXISTS VROOMCHECK_APP_WRITER
+  COMMENT = 'Hosted Vroomcheck dashboard: reader rights plus saving briefs and review decisions';
+GRANT ROLE VROOMCHECK_READER TO ROLE VROOMCHECK_APP_WRITER;
+GRANT INSERT, UPDATE ON TABLE VROOMCHECK.ML.BRIEF_RUNS    TO ROLE VROOMCHECK_APP_WRITER;
+GRANT INSERT, UPDATE ON TABLE VROOMCHECK.ML.BRIEF_REVIEWS TO ROLE VROOMCHECK_APP_WRITER;
+GRANT ROLE VROOMCHECK_APP_WRITER TO ROLE SYSADMIN;
+GRANT ROLE VROOMCHECK_APP_WRITER TO USER VROOMCHECK_APP;
+ALTER USER VROOMCHECK_APP SET DEFAULT_ROLE = VROOMCHECK_APP_WRITER;
+```
+
+With this role anyone who can open the app can start investigations (each costs about $0.10 in LLM
+credit) and record review decisions, so keep the app's viewers restricted (step 3).
 
 ## 2. Create the app
 
@@ -32,7 +52,8 @@ goes into the Community Cloud secrets box and nowhere else.
 ```toml
 SNOWFLAKE_ACCOUNT = "<orgname>-<accountname>"
 SNOWFLAKE_USER = "VROOMCHECK_APP"
-SNOWFLAKE_ROLE = "VROOMCHECK_READER"
+SNOWFLAKE_ROLE = "VROOMCHECK_APP_WRITER"     # VROOMCHECK_READER instead keeps the hosted app read-only
+SNOWFLAKE_AGENT_ROLE = "VROOMCHECK_READER"
 SNOWFLAKE_WAREHOUSE = "VROOMCHECK_WH"
 SNOWFLAKE_DATABASE = "VROOMCHECK"
 SNOWFLAKE_PRIVATE_KEY = """
