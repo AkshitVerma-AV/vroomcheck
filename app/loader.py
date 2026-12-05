@@ -15,13 +15,15 @@ import streamlit as st
 LOADER_CSS = """
 <style>
 .st-key-vcloader{position:absolute!important;width:0;height:0;overflow:visible;margin:0;padding:0}
+[data-testid="stLayoutWrapper"]:has(>.st-key-vcloader){position:absolute!important;width:0;height:0;margin:0}
 .vc-loader{display:none}
 [data-testid="stApp"][data-test-script-state="running"] .vc-loader{
   display:flex;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;
-  background:color-mix(in srgb,var(--background-color,#0e1117) 92%,transparent);
+  background:rgba(10,15,31,.9);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   opacity:0;animation:vcl-in .3s ease .4s forwards}
-.vc-loader{color:var(--text-color,#fafafa);cursor:progress}
+.vc-loader{color:#e9edf7;cursor:progress}
+@media (prefers-color-scheme:light){[data-testid="stApp"][data-test-script-state="running"] .vc-loader{background:rgba(242,245,252,.9)}.vc-loader{color:#10162a}}
 .vc-loader .box{display:flex;flex-direction:column;align-items:center;gap:6px}
 .vc-loader svg{width:min(560px,88vw);height:auto;overflow:visible}
 .vc-loader .vcl-text{font-size:1rem;font-weight:550;letter-spacing:.01em;opacity:.85}
