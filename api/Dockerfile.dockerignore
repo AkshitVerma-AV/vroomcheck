@@ -1,0 +1,9 @@
+# Build context for api/Dockerfile only (Docker BuildKit reads <Dockerfile>.dockerignore before the root
+# .dockerignore, which is written for the Airflow image). Only the code the API needs; never .env or keys.
+*
+!api/
+!vroomcheck/
+!app/eval_results.json
+!app/demo_run.json
+**/__pycache__
+**/*.pyc

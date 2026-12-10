@@ -38,7 +38,7 @@ jobs:
       - name: Lint (ruff, real errors only)
         # Syntax errors, invalid comparisons, misplaced statements and undefined names.
         # The full rule set still reports style issues in older code; see the pull request.
-        run: ruff check --select E9,F63,F7,F82 --output-format github vroomcheck app scripts mcp_server tests
+        run: ruff check --select E9,F63,F7,F82 --output-format github vroomcheck app scripts mcp_server api tests
 
       - name: Unit tests
         run: pytest -q tests
