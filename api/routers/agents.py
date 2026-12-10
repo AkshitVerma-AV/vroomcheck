@@ -195,6 +195,16 @@ def supervisor_plan(batch: int = Query(config.SUPERVISOR_BATCH, ge=1, le=10), sh
                      "fresh_days": config.SUPERVISOR_FRESH_DAYS})
 
 
+@router.get("/supervisor/status", summary="Investigations run today and when each alert last got a brief")
+def supervisor_status():
+    with guard():
+        done_today = q.investigations_today()
+        times = q.latest_brief_times()
+    return jsonable({"done_today": done_today, "daily_limit": config.SUPERVISOR_DAILY_INVESTIGATIONS,
+                     "batch": config.SUPERVISOR_BATCH, "fresh_days": config.SUPERVISOR_FRESH_DAYS,
+                     "latest_brief_times": times})
+
+
 @router.post("/supervisor/runs", status_code=202, summary="Let the Supervisor investigate the next alerts (a job)")
 def supervisor_run(body: SupervisorIn, _: str = Depends(runs_limit)):
     def run():

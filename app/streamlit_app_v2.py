@@ -17,10 +17,8 @@ import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from vroomcheck import config  # noqa: E402
-from vroomcheck.agents import llm  # noqa: E402
-from vroomcheck.services import queries as q  # noqa: E402
-from vroomcheck.services import ui_data as ui  # noqa: E402
 
+from api_client import llm, q, ui  # noqa: E402  (the Vroomcheck API when VROOMCHECK_API_URL is set)
 from ask_page import render as page_ask  # noqa: E402
 from loader import inject_loader  # noqa: E402
 
@@ -665,13 +663,11 @@ def page_proof(inline: bool = False):
 # ------------------------------------------------------------------ extra business cases
 @st.cache_data(ttl=600, show_spinner=False)
 def d_vin(vin: str):
-    from vroomcheck.services import queries as q
     return q.vin_check(vin)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
 def d_q(fn: str, *args):
-    from vroomcheck.services import queries as q
     return getattr(q, fn)(*args)
 
 
@@ -1146,7 +1142,7 @@ def tab_review(queue: pd.DataFrame) -> None:
                            "reject": b3.form_submit_button("Reject", width="stretch")}
             choice = next((k for k, v in clicked.items() if v), None)
             if choice:
-                from vroomcheck.agents.review import ReviewError, decide, status_label
+                from api_client import ReviewError, decide, status_label
                 try:
                     with st.spinner("Re-investigating with your comment … (about two minutes)" if choice == "send_back" else "Saving your decision …"):
                         rec = decide(r.run_id, r.cluster_id, choice, reviewer, comment)
@@ -1186,7 +1182,7 @@ def ag_waterfall(steps: pd.DataFrame) -> None:
 
 
 def tab_investigations(queue: pd.DataFrame) -> None:
-    from vroomcheck.agents import supervisor as sup
+    from api_client import sup
     demo = _demo()
     alerts = d_alerts()
     labels = {r.cluster_id: f"{vlabel(r.make, r.model)} · {nice(r.top_component)} ({int(r.size)} complaints)" for r in alerts.itertuples()}
@@ -1235,10 +1231,10 @@ def tab_investigations(queue: pd.DataFrame) -> None:
             with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)" if mode != "Quick brief"
                             else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
                 if mode == "Quick brief":
-                    from vroomcheck.agents.graph import generate_brief
+                    from api_client import generate_brief
                     st.session_state["v2_console_run"] = generate_brief(cid)["run_id"]
                 else:
-                    from vroomcheck.agents.investigator import investigate
+                    from api_client import investigate
                     st.session_state["v2_console_run"] = investigate(cid)["run_id"]
 
         def play_demo():

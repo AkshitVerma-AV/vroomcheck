@@ -85,8 +85,8 @@ def vin_check(vin: str):
     if not VIN.fullmatch(vin):
         raise HTTPException(422, "A VIN has 17 letters and digits (no I, O or Q).")
     r = call(q.vin_check, vin)
-    if isinstance(r, dict) and r.get("error"):
-        raise HTTPException(404, r["error"])
+    if isinstance(r, dict) and r.get("error"):      # NHTSA could not decode it: keep what it said
+        raise HTTPException(404, {"error": r["error"], "vehicle": r.get("vehicle") or {}})
     return r
 
 

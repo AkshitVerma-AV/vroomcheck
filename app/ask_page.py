@@ -18,8 +18,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from vroomcheck.agents import ask as asker  # noqa: E402
-from vroomcheck.agents import llm  # noqa: E402
+from api_client import asker, llm  # noqa: E402  (the Vroomcheck API when VROOMCHECK_API_URL is set)
 
 EXAMPLES = [   # from tests/ask_vroomcheck_questions.csv, all checked against the warehouse
     "Top 5 components by complaints for the Tesla Model Y",

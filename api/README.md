@@ -30,12 +30,33 @@ The local DuckDB file is only the dbt dev target; several queries use Snowflake 
 | Data (no LLM) | `GET /overview` · `/vehicles` · `/vehicles/{make}/{model}` · `/alerts` · `/clusters/{id}` · `/clusters/{id}/similar-recalls` · `/proof` · `/backtest/summary` · `/vin/{vin}` · `/search?q=` · `/evaluation` |
 | Briefs and runs | `GET /briefs/{cluster_id}` · `/runs?cluster_id=` · `/runs/{run_id}/steps` · `/runs/{run_id}/brief` · `/demo-run` |
 | Review | `GET /reviews/queue` · `/reviews/history` · `POST /reviews` |
-| Agents (jobs) | `POST /investigations` · `GET /supervisor/plan` · `POST /supervisor/runs` · `GET /jobs` · `GET /jobs/{job_id}` |
+| Agents (jobs) | `POST /investigations` · `GET /supervisor/plan` · `GET /supervisor/status` · `POST /supervisor/runs` · `GET /jobs` · `GET /jobs/{job_id}` |
 | Ask Vroomcheck | `POST /ask` · `GET /ask/recent` · `POST /ask/rerun` |
 
 **Slow work runs as a job.** `POST /investigations`, `POST /supervisor/runs` and a send-back
 (`POST /reviews` with `"decision": "send_back"`) answer `202` with a `job_id` at once; poll
 `GET /jobs/{job_id}` until `status` is `succeeded` (the result is in `result`) or `failed`.
+
+## Use it from the dashboard
+
+The v2 dashboard (and the Ask page) import their data and agent functions from `app/api_client.py`:
+
+- `VROOMCHECK_API_URL` set: every call goes to this API with `VROOMCHECK_API_KEY`; investigations,
+  Supervisor runs and send-backs run here as jobs and the dashboard polls them.
+- `VROOMCHECK_API_URL` unset: the dashboard calls the backend code directly, as before.
+
+Locally, in two terminals:
+
+```bash
+VROOMCHECK_API_KEYS=local-dev-key uvicorn api.main:app --port 8000
+```
+
+```bash
+VROOMCHECK_API_URL=http://localhost:8000 VROOMCHECK_API_KEY=local-dev-key streamlit run app/streamlit_app_v2.py
+```
+
+On Streamlit Community Cloud, put both in the app's secrets. The dashboard then needs no Snowflake or LLM keys
+for its pages, only the API's address and key.
 
 ## Safety
 
@@ -80,4 +101,5 @@ Redis (or Cloud Tasks) first.
 ## Tests
 
 `pytest tests/test_api.py` covers keys, JSON conversion, input checks, the review step, jobs and rate limits,
-with fakes in place of Snowflake and the agents.
+with fakes in place of Snowflake and the agents. `pytest tests/test_api_client.py` runs the dashboard's client
+against the API and checks it returns what the pages expect (DataFrames with timestamps, the same errors).
