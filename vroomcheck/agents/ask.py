@@ -299,7 +299,8 @@ def ask(question: str) -> dict:
         except Exception as e:
             _log(run_id, "ask_sql", t0, tool=llm.last_model(), input=step_input, summary="LLM call failed",
                  status="error", error=repr(e))
-            out["answer"] = f"The language model could not be reached ({type(e).__name__}); please try again."
+            out["answer"] = ("The AI service has reached its usage limit or is unavailable right now. "
+                             "Please try again in a few minutes.")
             return out
         sql, out["explanation"] = draft.get("sql"), str(draft.get("explanation") or "")
         if not sql:                            # the model declines: a request to change data, or data we do not have

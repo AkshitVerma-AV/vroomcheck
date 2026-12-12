@@ -268,9 +268,9 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
 # optional GPU: .venv/Scripts/python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
 cp .env.example .env            # add GROQ_API_KEY for LLM briefs; OPENAI_API_KEY, GEMINI_API_KEY and PINECONE_API_KEY are optional
-.venv/Scripts/python scripts/run_pipeline.py              # full pipeline, ~25 min on GPU
+.venv/Scripts/python scripts/run_pipeline.py              # full pipeline, ~25 min on GPU (no agent runs unless VC_AUTO_SUPERVISE=1)
 .venv/Scripts/python scripts/run_pipeline.py --from detect # re-score only
-.venv/Scripts/python scripts/run_pipeline.py --only supervise   # let the Supervisor investigate the top alerts
+.venv/Scripts/python scripts/run_pipeline.py --only supervise   # does nothing unless VC_AUTO_SUPERVISE=1: investigations start from the site
 .venv/Scripts/streamlit run app/streamlit_app.py --server.fileWatcherType auto           # dashboard at http://localhost:8501
 .venv/Scripts/streamlit run app/streamlit_app_v2.py --server.port 8502 --server.fileWatcherType auto   # redesigned dashboard at http://localhost:8502
 .venv/Scripts/python -m vroomcheck.agents.supervisor --dry-run   # which alerts the Supervisor would investigate next
@@ -336,10 +336,11 @@ cd airflow && docker compose up --build -d     # first build takes several minut
 
 The DAG starts **paused**, so nothing runs until you switch it on. Turn on the `vroomcheck_daily` DAG in the Airflow UI; it then runs every day at 06:00 UTC while Docker is running (if the computer was off, the missed run starts once it is back). Use *Trigger DAG* for a run now. The container reads the project's `.env`, with three differences:
 * the Snowflake private key folder is mounted read-only from `~/.ssh/snowflake` (set `VC_SNOWFLAKE_KEY_DIR` and `VC_SNOWFLAKE_KEY_FILE` in `airflow/.env` if yours is elsewhere, for example on Windows)
-* **OpenAI is off**, so a scheduled run never spends credit: the Supervisor's investigations use the free Groq and Gemini models (set `VC_AIRFLOW_OPENAI_API_KEY` in `airflow/.env` to allow it)
+* **The agents don't run on a schedule**: the `supervise` task does nothing unless `VC_AUTO_SUPERVISE=1` is set in `airflow/.env`, so investigations happen only when someone clicks Run or the Supervisor button
+* **OpenAI is off**, so even with `VC_AUTO_SUPERVISE=1` a scheduled run never spends OpenAI credit: the Supervisor's investigations use the free Groq and Gemini models (set `VC_AIRFLOW_OPENAI_API_KEY` in `airflow/.env` to allow it)
 * the project's packages live in their own virtualenv inside the image, so they can't break Airflow's dependencies
 
-Each run brings in the complaints, recalls, bulletins and investigations NHTSA published since the last one (NHTSA's files trail by a day or two), re-clusters with stable IDs, re-scores the alerts, and sends at most 5 new investigations a day to the Review queue.
+Each run brings in the complaints, recalls, bulletins and investigations NHTSA published since the last one (NHTSA's files trail by a day or two), re-clusters with stable IDs and re-scores the alerts. It investigates nothing unless `VC_AUTO_SUPERVISE=1`; then it sends at most 5 new investigations a day to the Review queue.
 
 **Continuous deployment (CD).** CI ([`ci.yml`](.github/workflows/ci.yml)) checks every push: lint, the unit tests and a `dbt parse`. Two CD workflows then ship what reaches `main`:
 

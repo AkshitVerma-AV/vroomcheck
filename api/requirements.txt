@@ -1,0 +1,30 @@
+# Packages for the API server only (Render: render.yaml; Docker: api/Dockerfile). Local setup and CI still use ../requirements.txt.
+# Same versions as there; dbt, Streamlit, Plotly, the MCP server and pytest are left out.
+
+# The API
+fastapi==0.166.0
+uvicorn==0.54.0
+
+# Data and the warehouse connection
+duckdb==2.0.0                  # vroomcheck/db.py imports it even on Snowflake
+snowflake-connector-python==4.8.0
+pandas==3.0.6
+pyarrow==26.0.0
+numpy==2.5.4
+requests==2.34.2
+python-dotenv==1.2.4
+pinecone==10.3.0               # optional vector database; without its key search uses Snowflake
+
+# Detection and semantic search. The query is embedded with the same MiniLM model as the stored vectors, exported
+# to ONNX and run with ONNX Runtime instead of torch: identical vectors, about 400 MB less memory, so the API fits
+# a 512 MB free instance. VC_EMBED_ENGINE=onnx selects it (vroomcheck/detection/embed.py).
+scikit-learn==1.9.1
+scipy==1.18.1
+onnxruntime==1.32.0
+tokenizers==0.23.3
+huggingface-hub==1.33.0
+
+# Agents and LLMs
+langgraph==1.2.16
+sqlglot==30.24.0
+groq==1.7.0

@@ -17,3 +17,6 @@ logs/
 
 # Streamlit secrets (keys for a local copy of the hosted dashboard); never commit
 .streamlit/secrets.toml
+
+# search model downloaded by api/warm.py (ONNX)
+.embed_cache/

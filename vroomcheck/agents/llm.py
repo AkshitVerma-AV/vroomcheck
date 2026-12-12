@@ -113,6 +113,14 @@ def candidates(role: str = "draft") -> list[tuple[str, str]]:
     return out
 
 
+def hit_ai_limit(brief: dict | None) -> bool:
+    """True when no AI model could answer during a run (every provider at its usage limit or down), so the
+    brief was finished from a template instead of by the AI."""
+    b = brief or {}
+    return any("LLM unavailable" in str(b.get(k) or "") for k in ("generated_by", "stop_reason", "planned_by",
+                                                                   "verified_by", "draft_model"))
+
+
 def model_name(role: str = "draft") -> str:
     c = candidates(role)
     return c[0][1] if c else "template"

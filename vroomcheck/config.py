@@ -32,6 +32,16 @@ MIN_RECEIVED_YEAR = int(os.getenv("VC_MIN_RECEIVED_YEAR", "2015"))
 EMBED_MODEL = os.getenv("VC_EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 EMBED_DIM = 384
 EMBED_BATCH = int(os.getenv("VC_EMBED_BATCH", "256"))
+# torch: sentence-transformers. onnx: the same MiniLM weights exported to ONNX and run with ONNX Runtime, no torch
+# (identical vectors, about 400 MB less memory: the API on a 512 MB free host). auto: torch when installed, else onnx.
+EMBED_ENGINE = os.getenv("VC_EMBED_ENGINE", "auto").strip().lower()
+# The ONNX export of EMBED_MODEL (must be the same model, or the query vectors will not match the stored ones)
+EMBED_ONNX_REPO = os.getenv("VC_EMBED_ONNX_REPO", "Qdrant/all-MiniLM-L6-v2-onnx")
+EMBED_ONNX_CACHE = os.getenv("VC_EMBED_CACHE") or None      # where the ONNX model is downloaded (default: HF cache)
+# Texts per ONNX run: its working memory grows with the batch (150 bulletin summaries at once ran a 512 MB
+# instance out of memory; batches of 8 peak about 140 MB lower than 16)
+EMBED_ONNX_BATCH = int(os.getenv("VC_EMBED_ONNX_BATCH", "8"))
+MAX_TOKENS = 256                                             # MiniLM's limit, as in sentence-transformers
 # Only vehicle models with at least this many complaints get their own clustering run.
 MIN_COMPLAINTS_PER_MODEL = int(os.getenv("VC_MIN_COMPLAINTS_PER_MODEL", "150"))
 # Optional comma-separated make filter to keep a demo run small, e.g. "FORD,TESLA,KIA".
@@ -80,8 +90,13 @@ INVESTIGATOR_MAX_DRAFTS = int(os.getenv("VC_INVESTIGATOR_MAX_DRAFTS", "2"))     
 INVESTIGATOR_REVISION_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_REVISION_TOOL_CALLS", "2"))
 # Supervisor: how many alerts it investigates per run and per day, and how long a brief stays fresh
 SUPERVISOR_BATCH = int(os.getenv("VC_SUPERVISOR_BATCH", "3"))
-SUPERVISOR_DAILY_INVESTIGATIONS = int(os.getenv("VC_SUPERVISOR_DAILY_INVESTIGATIONS", "5"))
+# 0 (the default): no daily cap; each Supervisor run still investigates at most SUPERVISOR_BATCH alerts
+SUPERVISOR_DAILY_INVESTIGATIONS = int(os.getenv("VC_SUPERVISOR_DAILY_INVESTIGATIONS", "0"))
 SUPERVISOR_FRESH_DAYS = int(os.getenv("VC_SUPERVISOR_FRESH_DAYS", "7"))
+# Off: investigations run only when a person starts one from the site (Run, Supervisor or Send back). The
+# pipeline (Airflow, or run_pipeline.py) refreshes the data and alerts but investigates nothing.
+# 1 lets the pipeline end with a Supervisor run again.
+AUTO_SUPERVISE = os.getenv("VC_AUTO_SUPERVISE", "0").strip().lower() in ("1", "true", "yes", "on")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).
 # 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.

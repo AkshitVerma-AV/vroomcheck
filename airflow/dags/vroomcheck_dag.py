@@ -9,9 +9,11 @@ NHTSA republishes its flat files every day, so the DAG runs daily:
 * cluster keeps each cluster's ID from the previous run (vroomcheck.detection.cluster.stable_ids), so
   re-clustering never renumbers alerts and existing briefs and reviews keep pointing at the same failure.
 * pinecone copies the new complaint and recall vectors into the index.
-* supervise runs the Supervisor: it ranks the alerts, skips those with a recent brief, investigates at
-  most VC_SUPERVISOR_DAILY_INVESTIGATIONS a day, and every new brief waits in the Review queue for an
-  analyst. In Docker it uses the free models unless OpenAI is enabled (see airflow/docker-compose.yml).
+* supervise does nothing by default: the agents run only when a person asks (the dashboard's Run or
+  Supervisor button). With VC_AUTO_SUPERVISE=1 (airflow/.env) it runs the Supervisor: it ranks the alerts,
+  skips those with a recent brief, investigates at most VC_SUPERVISOR_DAILY_INVESTIGATIONS a day, and every
+  new brief waits in the Review queue. In Docker it uses the free models unless OpenAI is enabled
+  (see airflow/docker-compose.yml).
 
 Every task is one step of scripts/run_pipeline.py, run with the project's own virtualenv, so the DAG
 and a local run (`python scripts/run_pipeline.py`) always do the same thing.
@@ -48,7 +50,7 @@ with DAG(
     for task_id, step in TASKS:
         task = BashOperator(
             task_id=task_id,
-            bash_command=f"cd {PROJECT} && {PYTHON} scripts/run_pipeline.py --only {step}",
+            bash_command=f"cd {PROJECT} && {PYTHON} scripts/run_pipeline.py --only {step} --scheduled",
             # the agents' LLM calls are the only paid or rate-limited step: don't retry them blindly
             retries=0 if step == "supervise" else default_args["retries"],
             execution_timeout=timedelta(hours=2),

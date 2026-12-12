@@ -4,6 +4,9 @@ these same steps, one task each, in this order.
     python scripts/run_pipeline.py                 # everything
     python scripts/run_pipeline.py --from embed    # resume from a step
     python scripts/run_pipeline.py --only dbt
+
+The agents never run from the pipeline: investigations happen only when a person runs one from the
+Vroomcheck site. The supervise step does nothing unless VC_AUTO_SUPERVISE=1 is set on purpose.
 """
 from __future__ import annotations
 
@@ -101,8 +104,12 @@ def step_backtest():
 
 
 def step_supervise():
-    """The Supervisor ranks the alerts and investigates the top ones; the briefs wait in the Review queue.
-    It skips alerts with a recent brief and stops at the daily cap, so a re-run the same day is cheap."""
+    """Off unless VC_AUTO_SUPERVISE=1: investigations run only when a person starts one from the site.
+    With it on, the Supervisor ranks the alerts and investigates the top ones; the briefs wait in Review."""
+    if not config.AUTO_SUPERVISE:
+        log.info("supervise skipped: investigations run only when a person starts one from the Vroomcheck site "
+                 "(set VC_AUTO_SUPERVISE=1 to let the pipeline run the Supervisor)")
+        return
     from vroomcheck.agents.supervisor import supervise
     report = supervise()
     log.info("supervisor run %s: picked %s%s", report["run_id"], [p["cluster_id"] for p in report["picks"]] or "nothing",
@@ -121,6 +128,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="start", choices=[s for s, _ in STEPS])
     ap.add_argument("--only", choices=[s for s, _ in STEPS])
+    ap.add_argument("--scheduled", action="store_true",
+                    help="started by a scheduler (Airflow); the supervise step needs VC_AUTO_SUPERVISE=1 either way")
     a = ap.parse_args()
     names = [s for s, _ in STEPS]
     todo = STEPS

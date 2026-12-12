@@ -163,3 +163,10 @@ def test_triage_works_without_the_complaints(world, monkeypatch):
 
     monkeypatch.setattr(sup.q, "cluster_complaints", broken)
     assert sup._typical_complaints("X") == []
+
+
+def test_no_daily_cap_by_default(monkeypatch):
+    monkeypatch.setattr(config, "SUPERVISOR_DAILY_INVESTIGATIONS", 0)
+    ranked = [{"rank": i, "cluster_id": f"A__B__{i:03d}", "fresh_brief": False} for i in range(1, 6)]
+    picks, note = sup.choose(ranked, 3, done_today=50)
+    assert [p["rank"] for p in picks] == [1, 2, 3] and note is None

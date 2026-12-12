@@ -17,10 +17,8 @@ import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from vroomcheck import config  # noqa: E402
-from vroomcheck.agents import llm  # noqa: E402
-from vroomcheck.services import queries as q  # noqa: E402
-from vroomcheck.services import ui_data as ui  # noqa: E402
 
+from api_client import llm, q, ui  # noqa: E402  (the Vroomcheck API when VROOMCHECK_API_URL is set)
 from ask_page import render as page_ask  # noqa: E402
 from loader import inject_loader  # noqa: E402
 
@@ -665,13 +663,11 @@ def page_proof(inline: bool = False):
 # ------------------------------------------------------------------ extra business cases
 @st.cache_data(ttl=600, show_spinner=False)
 def d_vin(vin: str):
-    from vroomcheck.services import queries as q
     return q.vin_check(vin)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
 def d_q(fn: str, *args):
-    from vroomcheck.services import queries as q
     return getattr(q, fn)(*args)
 
 
@@ -1146,7 +1142,7 @@ def tab_review(queue: pd.DataFrame) -> None:
                            "reject": b3.form_submit_button("Reject", width="stretch")}
             choice = next((k for k, v in clicked.items() if v), None)
             if choice:
-                from vroomcheck.agents.review import ReviewError, decide, status_label
+                from api_client import ReviewError, decide, status_label
                 try:
                     with st.spinner("Re-investigating with your comment … (about two minutes)" if choice == "send_back" else "Saving your decision …"):
                         rec = decide(r.run_id, r.cluster_id, choice, reviewer, comment)
@@ -1185,8 +1181,15 @@ def ag_waterfall(steps: pd.DataFrame) -> None:
     chart(fig)
 
 
+def _problem(e: Exception, what: str) -> None:
+    """A refused or failed agent run, said plainly (no traceback): a wait-and-retry case is a warning."""
+    from api_client import explain
+    level, text = explain(e, what)
+    (st.warning if level == "warning" else st.error)(text)
+
+
 def tab_investigations(queue: pd.DataFrame) -> None:
-    from vroomcheck.agents import supervisor as sup
+    from api_client import sup
     demo = _demo()
     alerts = d_alerts()
     labels = {r.cluster_id: f"{vlabel(r.make, r.model)} · {nice(r.top_component)} ({int(r.size)} complaints)" for r in alerts.itertuples()}
@@ -1201,9 +1204,11 @@ def tab_investigations(queue: pd.DataFrame) -> None:
         ranked = sup.rank_alerts(alerts, q.latest_brief_times())
         picks, cap_note = sup.choose(ranked, config.SUPERVISOR_BATCH, done_today)
         nxt = {p["rank"] for p in picks}
+        cap = (f'Daily limit: {config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations ({done_today} run today).'
+               if config.SUPERVISOR_DAILY_INVESTIGATIONS > 0 else "")          # no cap set: no limit sentence
         Hs('<div class="eyebrow">Supervisor</div><h3 style="margin:2px 0 4px;font-size:1.1rem">Up next</h3>'
            f'<p class="sub" style="font-size:.86rem;margin:0 0 8px">Serious alerts first (deaths, fires, injuries), then by priority. '
-           f'Daily limit: {config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations ({done_today} run today).</p>')
+           f'{cap}</p>')
         rows = "".join(
             f'<div class="ag-up{" next" if r["rank"] in nxt else ""}"><span class="no">{r["rank"]}</span>'
             f'<div style="flex:1;min-width:0"><b>{esc(nice(r["vehicle"]))}</b><div class="meta">{esc(nice(r["component"]))} · {esc(r["harm"])}</div></div>'
@@ -1216,12 +1221,19 @@ def tab_investigations(queue: pd.DataFrame) -> None:
         n = a.number_input("How many", min_value=1, max_value=max(1, len(picks)), value=max(1, len(picks)), disabled=not picks, label_visibility="collapsed")
         if b.button("Investigate the next alerts", type="primary", disabled=not picks, width="stretch",
                     help="The Investigator works on each chosen alert (about a minute each, uses LLM credit). New briefs wait in Review."):
-            with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
-                rep = sup.supervise(int(n))
+            try:
+                with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
+                    rep = sup.supervise(int(n))
+            except Exception as e:                       # the run could not start or finish: say so plainly
+                _problem(e, "supervisor")
+                rep = {"results": []}
             for r in rep["results"]:
                 (st.success if r["status"] == "ok" else st.error)(
                     f"{r['cluster_id']}: \"{r.get('title')}\", {r.get('verified')} verified claims" if r["status"] == "ok"
                     else f"{r['cluster_id']}: the investigation failed")
+                if r.get("ai_limit"):                    # every AI provider at its limit during this run
+                    from api_client import AI_LIMIT_MESSAGE
+                    st.warning(f"{r['cluster_id']}: {AI_LIMIT_MESSAGE}")
 
     with right.container(border=True):
         Hs('<div class="eyebrow">By hand</div><h3 style="margin:2px 0 8px;font-size:1.1rem">Investigate one alert</h3>')
@@ -1232,14 +1244,21 @@ def tab_investigations(queue: pd.DataFrame) -> None:
             "Chooses its own tools, then writes and verifies a brief. About a minute." if mode == "Investigator"
             else "Four fixed steps: signal, retrieval, drafting, verifier. About 20 seconds.") + "</p>")
         if st.button("Run", type="primary", width="stretch", help="Runs a new investigation (uses LLM credit)."):
-            with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)" if mode != "Quick brief"
-                            else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
-                if mode == "Quick brief":
-                    from vroomcheck.agents.graph import generate_brief
-                    st.session_state["v2_console_run"] = generate_brief(cid)["run_id"]
-                else:
-                    from vroomcheck.agents.investigator import investigate
-                    st.session_state["v2_console_run"] = investigate(cid)["run_id"]
+            try:
+                with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)" if mode != "Quick brief"
+                                else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
+                    if mode == "Quick brief":
+                        from api_client import generate_brief
+                        made = generate_brief(cid)
+                    else:
+                        from api_client import investigate
+                        made = investigate(cid)
+                    st.session_state["v2_console_run"] = made["run_id"]
+                from api_client import AI_LIMIT_MESSAGE, hit_ai_limit
+                if hit_ai_limit(made):                   # every AI provider at its limit during this run
+                    st.warning(AI_LIMIT_MESSAGE)
+            except Exception as e:                       # the run could not start or finish: say so plainly
+                _problem(e, "investigation")
 
         def play_demo():
             st.session_state["v2_console_alert"] = demo["cluster_id"]
