@@ -154,9 +154,9 @@ The detector was **back-tested on past recalls**: it flagged 35% of detectable r
 
 ## 🏗️ System Architecture
 
-![Vroomcheck system architecture: users reach the Streamlit dashboard, which calls the vroomcheck Python package (shared services, LangGraph agents with the Supervisor, Investigator and Quick brief graphs, detection, recall matching, human review and evaluation). Apache Airflow runs the daily pipeline on the right; the MCP server for Claude Code and the CI/CD workflows are on the left. The application reads and writes the Snowflake data layer and Pinecone, and calls NHTSA, OpenAI, Groq, Gemini and Hugging Face](docs/Vroomcheck_System_Architecture.png)
+![Vroomcheck system architecture: users reach the Streamlit dashboard on Streamlit Community Cloud, which calls the application, one service on Render: a FastAPI web layer (REST endpoints, API key, background jobs) on top of the vroomcheck Python package (shared services, LangGraph agents with the Supervisor, Investigator and Quick brief graphs, detection, recall matching, human review and evaluation). Apache Airflow runs the daily pipeline on the right and no longer starts investigations; the MCP server for Claude Code and the CI/CD workflows, including the Render deploy, are on the left. The application reads and writes the Snowflake data layer and Pinecone, and calls NHTSA, OpenAI, Groq, Gemini and Hugging Face](docs/Vroomcheck_System_Architecture.png)
 
-People use the Streamlit dashboard; AI assistants use the MCP server. Both call the same Python package, which holds the detection logic and the agents. Airflow runs the daily pipeline, Snowflake stores everything, and the LLM providers are tried in order: OpenAI first, then Groq and Gemini as backups.
+People use the Streamlit dashboard, which calls a FastAPI web layer hosted on Render; AI assistants use the MCP server. Both reach the same Python package, which holds the detection logic and the agents. Airflow runs the daily data pipeline, and investigations run only when someone clicks Run in the site. Snowflake stores everything, and the LLM providers are tried in order: OpenAI first, then Groq and Gemini as backups.
 
 ---
 
