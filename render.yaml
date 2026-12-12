@@ -1,0 +1,52 @@
+# Render Blueprint for the Vroomcheck API (api/): a free web service, no credit card.
+#
+#   Render dashboard -> New -> Blueprint -> pick this repository and branch -> fill in the secrets it asks for.
+#
+# Free instances have 512 MB and sleep after 15 minutes without traffic (the next request wakes them in about a
+# minute). The API fits because search runs MiniLM through ONNX Runtime instead of torch (VC_EMBED_ENGINE=onnx).
+# The Python version comes from .python-version (3.13, as in CI).
+services:
+  - type: web
+    name: vroomcheck-api
+    runtime: python
+    plan: free
+    branch: ethan-fastapi-dev
+    buildCommand: pip install -r api/requirements.txt && python -m api.warm
+    # One worker: background jobs and rate limits live in this process's memory (api/jobs.py)
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: VC_BACKEND
+        value: snowflake
+      - key: VC_EMBED_ENGINE
+        value: onnx
+      - key: VC_EMBED_CACHE              # inside the project, so the model downloaded at build time is kept
+        value: .embed_cache
+      - key: VC_API_JOB_WORKERS          # one agent job at a time on 0.1 CPU and 512 MB
+        value: "1"
+      # Secrets: Render asks for these when the Blueprint is created; they are never stored in the repository.
+      - key: VROOMCHECK_API_KEYS         # the key(s) the dashboard sends in X-API-Key
+        sync: false
+      - key: SNOWFLAKE_ACCOUNT
+        sync: false
+      - key: SNOWFLAKE_USER              # VROOMCHECK_APP
+        sync: false
+      - key: SNOWFLAKE_ROLE              # VROOMCHECK_APP_WRITER
+        sync: false
+      - key: SNOWFLAKE_AGENT_ROLE        # VROOMCHECK_READER: the agents' tools and Ask stay read-only
+        sync: false
+      - key: SNOWFLAKE_WAREHOUSE
+        sync: false
+      - key: SNOWFLAKE_DATABASE
+        sync: false
+      - key: SNOWFLAKE_PRIVATE_KEY       # the key text itself (there is no key file on Render)
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: PINECONE_API_KEY            # optional: without it, search runs in Snowflake
+        sync: false

@@ -82,18 +82,33 @@ for its pages, only the API's address and key.
 Everything else (Snowflake, Pinecone, LLM keys, `VC_BACKEND`) is the same `.env` the rest of the project uses.
 On a host with no key file, put the Snowflake private key text in `SNOWFLAKE_PRIVATE_KEY`.
 
-## Deploy (Google Cloud Run)
+## Deploy: Render free tier (no credit card)
+
+`render.yaml` is a Render Blueprint for a **free** web service (512 MB, 0.1 CPU, 750 hours a month):
+
+1. Render dashboard → **New → Blueprint** → this repository, branch `ethan-fastapi-dev`.
+2. Fill in the secrets it asks for (`VROOMCHECK_API_KEYS`, the Snowflake login of `VROOMCHECK_APP` with the key
+   text in `SNOWFLAKE_PRIVATE_KEY`, the LLM keys, optionally Pinecone). They live in Render, never in the repository.
+3. Deploy, then open `https://<service>.onrender.com/health`.
+
+How it fits in 512 MB: search embeds the query with the same MiniLM model as the stored vectors, run with
+**ONNX Runtime instead of torch** (`VC_EMBED_ENGINE=onnx`; identical vectors), with its memory pool off and
+texts in batches of 8. Measured in a Docker container held to 512 MB: 123 MB at start, about 350 MB after
+every page and a search, and 368 MB at the peak of a full investigation. (Batches of 256 ran it out of memory.)
+
+Free-tier limits: the service sleeps after 15 minutes without traffic and the next request waits about a
+minute while it wakes; one agent job runs at a time (`VC_API_JOB_WORKERS=1`). A job keeps the service awake,
+because the dashboard polls it.
+
+## Deploy: Docker (Google Cloud Run or any container host)
 
 ```bash
 docker build -f api/Dockerfile -t vroomcheck-api .
 ```
 
-1. Push the image to Artifact Registry (or let `gcloud run deploy --source .` build it).
-2. Put the keys in Secret Manager and map them to environment variables on the service.
-3. Memory **2 GiB** (the MiniLM model for search), **CPU always allocated** (background jobs keep running
-   after the 202 answer), **one worker**, `min-instances 0` to pay nothing when idle.
-4. Snowflake user `VROOMCHECK_APP` with role `VROOMCHECK_APP_WRITER` (reader rights plus saving briefs and
-   reviews), the same as the hosted dashboard.
+The image uses the same ONNX search model and runs in 512 MB. On Cloud Run: keys in Secret Manager,
+**CPU always allocated** (background jobs keep running after the 202 answer), **one worker**,
+`min-instances 0`. Cloud Run's free tier needs a billing account.
 
 Jobs and rate-limit counts are kept in memory: fine for one instance. With several instances, move them to
 Redis (or Cloud Tasks) first.
@@ -103,3 +118,4 @@ Redis (or Cloud Tasks) first.
 `pytest tests/test_api.py` covers keys, JSON conversion, input checks, the review step, jobs and rate limits,
 with fakes in place of Snowflake and the agents. `pytest tests/test_api_client.py` runs the dashboard's client
 against the API and checks it returns what the pages expect (DataFrames with timestamps, the same errors).
+`pytest tests/test_embed_engine.py` checks that the ONNX and torch engines give the same vectors.

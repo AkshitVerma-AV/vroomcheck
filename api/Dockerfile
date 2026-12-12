@@ -5,25 +5,26 @@
 #
 # Keys are never baked in: pass them at run time (--env-file locally, Secret Manager on Cloud Run).
 # On a host with no key file, put the Snowflake key text itself in SNOWFLAKE_PRIVATE_KEY.
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/opt/hf \
+    VC_EMBED_ENGINE=onnx \
+    VC_EMBED_CACHE=/opt/embed \
     PORT=8080
 
 WORKDIR /srv
 COPY api/requirements.txt api/requirements.txt
 RUN pip install --no-cache-dir -r api/requirements.txt
 
-# Download the MiniLM embedding model at build time, so the first search does not wait for it
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
-
 COPY vroomcheck vroomcheck
 COPY api api
 COPY app/eval_results.json app/demo_run.json app/
 
-RUN useradd --create-home vroomcheck && chown -R vroomcheck /srv /opt/hf
+# Check the imports and download the MiniLM search model (ONNX, no torch), so the first search does not wait
+RUN python -m api.warm
+
+RUN useradd --create-home vroomcheck && chown -R vroomcheck /srv /opt/embed
 USER vroomcheck
 
 EXPOSE 8080

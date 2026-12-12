@@ -9,6 +9,7 @@ processed.
 from __future__ import annotations
 
 import logging
+import os
 from functools import lru_cache
 
 import numpy as np
@@ -21,8 +22,57 @@ from vroomcheck.detection.text import clean_narrative, clean_recall
 log = logging.getLogger(__name__)
 
 
+def engine() -> str:
+    """Which runtime embeds text: "torch" (sentence-transformers) or "onnx" (ONNX Runtime, no torch).
+    Both run the same MiniLM weights and give the same vectors (within 1e-6)."""
+    if config.EMBED_ENGINE in ("torch", "onnx"):
+        return config.EMBED_ENGINE
+    try:
+        import sentence_transformers  # noqa: F401
+        return "torch"
+    except ImportError:
+        return "onnx"
+
+
+class OnnxMiniLM:
+    """MiniLM on ONNX Runtime: tokenise (truncated at 256 tokens), run the model, mean-pool over the real tokens.
+    The memory pool is off and texts go in small batches, so a 512 MB host survives large requests."""
+
+    def __init__(self, repo: str = config.EMBED_ONNX_REPO, cache_dir: str | None = config.EMBED_ONNX_CACHE):
+        import onnxruntime as ort
+        from huggingface_hub import snapshot_download
+        from tokenizers import Tokenizer
+
+        path = snapshot_download(repo, cache_dir=cache_dir, allow_patterns=["model.onnx", "tokenizer.json"])
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = opts.inter_op_num_threads = 1
+        opts.enable_cpu_mem_arena = opts.enable_mem_pattern = False
+        self.session = ort.InferenceSession(os.path.join(path, "model.onnx"), opts, providers=["CPUExecutionProvider"])
+        self.inputs = {i.name for i in self.session.get_inputs()}
+        self.tokenizer = Tokenizer.from_file(os.path.join(path, "tokenizer.json"))
+        self.tokenizer.enable_truncation(config.MAX_TOKENS)
+        self.tokenizer.enable_padding()
+
+    def encode(self, texts: list[str], batch_size: int = config.EMBED_ONNX_BATCH) -> np.ndarray:
+        out = []
+        for i in range(0, len(texts), max(1, batch_size)):
+            enc = self.tokenizer.encode_batch(texts[i:i + batch_size])
+            ids = np.array([e.ids for e in enc], dtype=np.int64)
+            mask = np.array([e.attention_mask for e in enc], dtype=np.int64)
+            feeds = {"input_ids": ids, "attention_mask": mask}
+            if "token_type_ids" in self.inputs:
+                feeds["token_type_ids"] = np.zeros_like(ids)
+            hidden = self.session.run(None, feeds)[0]
+            pooled = (hidden * mask[..., None]).sum(1) / np.maximum(mask.sum(1, keepdims=True), 1)
+            out.append(pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12))
+        return np.vstack(out).astype(np.float32) if out else np.zeros((0, config.EMBED_DIM), np.float32)
+
+
 @lru_cache(maxsize=1)
 def get_model():
+    if engine() == "onnx":
+        log.info("loading %s (ONNX) with ONNX Runtime", config.EMBED_ONNX_REPO)
+        return OnnxMiniLM()
     import torch
     from sentence_transformers import SentenceTransformer
 
@@ -33,6 +83,8 @@ def get_model():
 
 def embed_texts(texts: list[str], batch_size: int = config.EMBED_BATCH) -> np.ndarray:
     model = get_model()
+    if engine() == "onnx":
+        return model.encode(list(texts), batch_size=min(batch_size, config.EMBED_ONNX_BATCH))
     vecs = model.encode(texts, batch_size=batch_size, normalize_embeddings=True,
                         show_progress_bar=len(texts) > 5000, convert_to_numpy=True)
     return vecs.astype(np.float32)
