@@ -23,8 +23,8 @@ services:
         value: onnx
       - key: VC_EMBED_CACHE              # inside the project, so the model downloaded at build time is kept
         value: .embed_cache
-      - key: VC_API_JOB_WORKERS          # one agent job at a time on 0.1 CPU and 512 MB
-        value: "1"
+      - key: VC_API_JOB_WORKERS          # investigations at once (3 at once peaked at 373 MB of 512; 2 keeps a margin)
+        value: "2"
       # Secrets: Render asks for these when the Blueprint is created; they are never stored in the repository.
       - key: VROOMCHECK_API_KEYS         # the key(s) the dashboard sends in X-API-Key
         sync: false

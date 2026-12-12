@@ -98,10 +98,12 @@ How it fits in 512 MB: search embeds the query with the same MiniLM model as the
 **ONNX Runtime instead of torch** (`VC_EMBED_ENGINE=onnx`; identical vectors), with its memory pool off and
 texts in batches of 8. Measured in a Docker container held to 512 MB: 123 MB at start, about 350 MB after
 every page and a search, and 368 MB at the peak of a full investigation. (Batches of 256 ran it out of memory.)
+Three investigations on different alerts at once peaked at 373 MB.
 
 Free-tier limits: the service sleeps after 15 minutes without traffic and the next request waits about a
-minute while it wakes; one agent job runs at a time (`VC_API_JOB_WORKERS=1`). A job keeps the service awake,
-because the dashboard polls it.
+minute while it wakes. Two investigations run at once (`VC_API_JOB_WORKERS=2`); more wait in line. A job keeps
+the service awake, because the dashboard polls it. Running several at once helps most on OpenAI: on Groq's free
+tier, parallel runs share one per-minute token limit (three at once took 4-5 minutes each, mostly waiting on it).
 
 ## Deploy: Docker (Google Cloud Run or any container host)
 
