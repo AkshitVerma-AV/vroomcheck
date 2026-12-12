@@ -92,6 +92,10 @@ INVESTIGATOR_REVISION_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_REVISION_TOOL_
 SUPERVISOR_BATCH = int(os.getenv("VC_SUPERVISOR_BATCH", "3"))
 SUPERVISOR_DAILY_INVESTIGATIONS = int(os.getenv("VC_SUPERVISOR_DAILY_INVESTIGATIONS", "5"))
 SUPERVISOR_FRESH_DAYS = int(os.getenv("VC_SUPERVISOR_FRESH_DAYS", "7"))
+# Off: the agents only run when a person asks (a button, or `run_pipeline.py --only supervise`). The daily
+# pipeline (Airflow, or a full run_pipeline.py) then refreshes the data and alerts but investigates nothing.
+# 1 lets the scheduled pipeline end with a Supervisor run again.
+AUTO_SUPERVISE = os.getenv("VC_AUTO_SUPERVISE", "0").strip().lower() in ("1", "true", "yes", "on")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).
 # 3.8 Flash is the strongest free model but is often busy (503); 3.6 Flash is the steady fallback.
