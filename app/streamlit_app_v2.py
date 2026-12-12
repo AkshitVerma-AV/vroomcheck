@@ -1181,6 +1181,13 @@ def ag_waterfall(steps: pd.DataFrame) -> None:
     chart(fig)
 
 
+def _problem(e: Exception, what: str) -> None:
+    """A refused or failed agent run, said plainly (no traceback): a wait-and-retry case is a warning."""
+    from api_client import explain
+    level, text = explain(e, what)
+    (st.warning if level == "warning" else st.error)(text)
+
+
 def tab_investigations(queue: pd.DataFrame) -> None:
     from api_client import sup
     demo = _demo()
@@ -1212,8 +1219,12 @@ def tab_investigations(queue: pd.DataFrame) -> None:
         n = a.number_input("How many", min_value=1, max_value=max(1, len(picks)), value=max(1, len(picks)), disabled=not picks, label_visibility="collapsed")
         if b.button("Investigate the next alerts", type="primary", disabled=not picks, width="stretch",
                     help="The Investigator works on each chosen alert (about a minute each, uses LLM credit). New briefs wait in Review."):
-            with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
-                rep = sup.supervise(int(n))
+            try:
+                with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
+                    rep = sup.supervise(int(n))
+            except Exception as e:                       # refused (hourly limit) or failed: say so plainly
+                _problem(e, "supervisor")
+                rep = {"results": []}
             for r in rep["results"]:
                 (st.success if r["status"] == "ok" else st.error)(
                     f"{r['cluster_id']}: \"{r.get('title')}\", {r.get('verified')} verified claims" if r["status"] == "ok"
@@ -1228,14 +1239,17 @@ def tab_investigations(queue: pd.DataFrame) -> None:
             "Chooses its own tools, then writes and verifies a brief. About a minute." if mode == "Investigator"
             else "Four fixed steps: signal, retrieval, drafting, verifier. About 20 seconds.") + "</p>")
         if st.button("Run", type="primary", width="stretch", help="Runs a new investigation (uses LLM credit)."):
-            with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)" if mode != "Quick brief"
-                            else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
-                if mode == "Quick brief":
-                    from api_client import generate_brief
-                    st.session_state["v2_console_run"] = generate_brief(cid)["run_id"]
-                else:
-                    from api_client import investigate
-                    st.session_state["v2_console_run"] = investigate(cid)["run_id"]
+            try:
+                with st.spinner("Planning, calling tools and reflecting … (about 1–3 minutes)" if mode != "Quick brief"
+                                else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
+                    if mode == "Quick brief":
+                        from api_client import generate_brief
+                        st.session_state["v2_console_run"] = generate_brief(cid)["run_id"]
+                    else:
+                        from api_client import investigate
+                        st.session_state["v2_console_run"] = investigate(cid)["run_id"]
+            except Exception as e:                       # refused (hourly limit) or failed: say so plainly
+                _problem(e, "investigation")
 
         def play_demo():
             st.session_state["v2_console_alert"] = demo["cluster_id"]

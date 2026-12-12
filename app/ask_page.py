@@ -18,7 +18,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from api_client import asker, llm  # noqa: E402  (the Vroomcheck API when VROOMCHECK_API_URL is set)
+from api_client import asker, explain, llm  # noqa: E402  (the Vroomcheck API when VROOMCHECK_API_URL is set)
 
 EXAMPLES = [   # from tests/ask_vroomcheck_questions.csv, all checked against the warehouse
     "Top 5 components by complaints for the Tesla Model Y",
@@ -201,7 +201,7 @@ def _answer(question: str) -> dict:
     try:
         res = {**asker.ask(question), "question": question}
     except Exception as e:                       # a broken call should end the turn politely, not the page
-        return {"sql": None, "columns": [], "rows": [], "answer": f"Something went wrong ({type(e).__name__}). Please try again.",
+        return {"sql": None, "columns": [], "rows": [], "answer": explain(e, "question")[1],
                 "run_id": "ask-error", "explanation": "", "attempts": 0, "status": "failed", "question": question}
     if res.get("status") != "failed":
         st.session_state["ask_cache"][_key(question)] = res

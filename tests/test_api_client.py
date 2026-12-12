@@ -169,3 +169,44 @@ def test_rerun_guardrail_refusal_is_a_guardrail_error(vc, monkeypatch):
         vc["asker"].rerun_sql("delete from x")
     monkeypatch.setattr(agents_router.asker, "rerun_sql", lambda sql: (["n"], [[3]]))
     assert vc["asker"].rerun_sql("select 3 as n") == (["n"], [[3]])
+
+
+# ------------------------------------------------------------------ what a person sees when a run is refused
+@pytest.mark.parametrize("status, detail, what, level, words", [
+    (429, "Limit reached: 6 agent run calls per hour. Try again in 12 min.", "investigation", "warning",
+     ["hourly limit for investigations", "Try again in 12 min."]),
+    (429, "Limit reached: 30 Ask Vroomcheck calls per hour. Try again in 3 min.", "question", "warning",
+     ["hourly limit for questions", "Try again in 3 min."]),
+    (504, "still running", "investigation", "warning", ["still running", "appear in Review"]),
+    (500, "The investigator failed: LLMUnavailable: no model could answer", "investigation", "error",
+     ["AI models are busy"]),
+    (500, "Internal error (id 3f9a2c1b)", "supervisor", "error", ["Supervisor run could not finish", "3f9a2c1b"]),
+    (0, "Could not reach the Vroomcheck API", "investigation", "warning", ["not answering", "waking up"]),
+])
+def test_refusals_and_failures_are_explained_plainly(status, detail, what, level, words):
+    got_level, text = api_client.explain(api_client.ApiError(status, detail), what)
+    assert got_level == level and all(w in text for w in words)
+    assert "ApiError" not in text and "Traceback" not in text
+
+
+def test_a_refused_run_gives_a_plain_reason(vc, monkeypatch):
+    monkeypatch.setattr(settings, "runs_per_hour", 0)
+    with pytest.raises(api_client.ApiError) as e:
+        vc["investigate"]("KIA__SOUL__009")
+    level, text = api_client.explain(e.value, "investigation")
+    assert level == "warning" and text.startswith("The hourly limit for investigations") and "Try again in" in text
+
+
+def test_a_refused_send_back_is_a_review_error_with_a_plain_reason(vc, monkeypatch):
+    monkeypatch.setattr(settings, "runs_per_hour", 0)
+    with pytest.raises(ReviewError, match="hourly limit for investigations"):
+        vc["decide"]("investigate-1", "A__B__001", "send_back", "Ethan", "Cite the fire complaints.")
+
+
+def test_a_failed_send_back_says_the_decision_was_saved(vc, monkeypatch):
+    def boom(*a):
+        raise RuntimeError("no model could answer for role 'plan'")
+
+    monkeypatch.setattr(agents_router.review, "decide", boom)
+    with pytest.raises(ReviewError, match="Your send-back was saved"):
+        vc["decide"]("investigate-1", "A__B__001", "send_back", "Ethan", "Cite the fire complaints.")

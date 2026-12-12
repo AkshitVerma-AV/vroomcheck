@@ -10,7 +10,9 @@ return types as the modules the dashboard used to import, so the pages do not ch
 """
 from __future__ import annotations
 
+import logging
 import os
+import re
 import time
 from types import SimpleNamespace
 from urllib.parse import quote
@@ -53,6 +55,52 @@ class ApiError(RuntimeError):
     def __init__(self, status: int, detail):
         self.status, self.detail = status, detail
         super().__init__(detail if isinstance(detail, str) else f"Vroomcheck API error {status}: {detail}")
+
+
+log = logging.getLogger(__name__)
+WHAT = {"investigation": ("investigation", "investigations and Supervisor runs"),
+        "supervisor": ("Supervisor run", "investigations and Supervisor runs"),
+        "send_back": ("new investigation", "investigations and Supervisor runs"),
+        "decision": ("decision", "decisions"),
+        "question": ("question", "questions")}
+
+
+def explain(e: Exception, what: str = "investigation") -> tuple[str, str]:
+    """A plain sentence for the person who clicked, and whether it is a "warning" (wait or retry) or an "error".
+    No traceback and no internals: the details stay in the server log."""
+    one, many = WHAT.get(what, (what, what + "s"))
+    if not isinstance(e, ApiError):           # direct mode (no API): the backend raised
+        log.exception("%s failed", one)
+        if type(e).__name__ == "LLMUnavailable":
+            return "error", f"The AI models are busy or unavailable right now, so the {one} could not finish. Try again in a few minutes."
+        return "error", f"The {one} could not finish. Try again in a few minutes."
+    detail = e.detail if isinstance(e.detail, str) else ""
+    if e.status == 429:
+        m = re.search(r"Try again in (\d+) min", detail)
+        when = f"Try again in {m.group(1)} min." if m else "Try again later."
+        return "warning", f"The hourly limit for {many} is used up (it is shared by everyone using Vroomcheck). {when}"
+    if e.status == 409:
+        return "warning", detail or "This alert is already being investigated; try again when that run finishes."
+    if e.status == 504:
+        return "warning", (f"The {one} is taking longer than usual and is still running. "
+                           "Its brief will appear in Review when it finishes.")
+    if e.status == 500 and ("no model could answer" in detail or "LLMUnavailable" in detail):
+        return "error", f"The AI models are busy or unavailable right now, so the {one} could not finish. Try again in a few minutes."
+    if e.status == 500:
+        ref = re.search(r"\(id ([0-9a-f]+)\)", detail)
+        return "error", (f"The {one} could not finish" + (f" (error id {ref.group(1)})" if ref else "")
+                         + ". Try again in a few minutes.")
+    if e.status == 503 and "LLM key" in detail:
+        return "error", detail
+    if e.status in (0, 502, 503):
+        return "warning", ("The Vroomcheck service is not answering right now. It may be waking up, which takes about "
+                           "a minute. Try again shortly.")
+    if e.status == 401:
+        return "error", ("The dashboard could not sign in to the Vroomcheck service (its API key was not accepted). "
+                         "An admin needs to check VROOMCHECK_API_KEY.")
+    if e.status in (404, 422) and detail:
+        return "error", detail
+    return "error", f"The {one} could not be started. Try again in a few minutes."
 
 
 def _setting(name: str) -> str:
@@ -219,10 +267,15 @@ class Api:
                                                   "reviewer": str(reviewer or ""), "comment": str(comment or "")},
                                      ok=(200, 202))
         except ApiError as e:
-            if e.status in (409, 422, 429):    # bad input, a job already running, or the hourly limit
+            if e.status == 422:                # bad input: the API says what is missing
                 raise ReviewError(e.detail if isinstance(e.detail, str) else "check the reviewer name and comment") from e
-            raise
-        return self.wait(body) if status == 202 else body
+            raise ReviewError(explain(e, "send_back" if decision == "send_back" else "decision")[1]) from e
+        if status != 202:
+            return body
+        try:
+            return self.wait(body)
+        except ApiError as e:                  # the decision is saved; only the follow-up investigation is affected
+            raise ReviewError("Your send-back was saved. " + explain(e, "send_back")[1]) from e
 
 
 def connect(url: str, key: str, http=None) -> dict:
@@ -256,6 +309,7 @@ __all__ = [
     "ReviewError",
     "asker",
     "decide",
+    "explain",
     "generate_brief",
     "investigate",
     "llm",

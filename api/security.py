@@ -53,9 +53,9 @@ class RateLimiter:
             while calls and now - calls[0] > 3600:
                 calls.popleft()
             if len(calls) >= limit:
-                wait = int(3600 - (now - calls[0])) + 1
+                wait = int(3600 - (now - calls[0])) + 1 if calls else 3600     # a limit of 0 allows none
                 raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
-                                    f"Limit reached: {limit} {self.name} calls per hour. Try again in {wait // 60 + 1} min.",
+                                    f"Limit reached: {limit} {self.name} calls per hour. Try again in {-(-wait // 60)} min.",
                                     headers={"Retry-After": str(wait)})
             calls.append(now)
         return key_id
