@@ -110,6 +110,22 @@ def test_investigate_waits_for_the_job(vc, monkeypatch):
     assert vc["generate_brief"]("KIA__SOUL__003")["run_id"] == "brief-3"
 
 
+def test_run_during_a_send_back_shows_the_send_backs_new_brief(vc, monkeypatch):
+    import threading
+
+    release = threading.Event()
+    monkeypatch.setattr(agents_router.review, "decide", lambda *a: release.wait(5) and {
+        "review_id": "review-1", "run_id": "investigate-old", "decision": "sent_back",
+        "follow_up_run_id": "investigate-new", "follow_up_title": "Better brief"})
+    resp = TestClient(app).post("/reviews", headers={"X-API-Key": "test-key"}, json={
+        "run_id": "investigate-old", "cluster_id": "A__B__009", "decision": "send_back", "reviewer": "Ethan",
+        "comment": "Cite the fire complaints."})
+    assert resp.status_code == 202
+    threading.Timer(0.2, release.set).start()
+    out = vc["investigate"]("A__B__009")                 # joins the send-back instead of a second run
+    assert out["run_id"] == "investigate-new" and out["title"] == "Better brief"
+
+
 def test_a_failed_job_raises(vc, monkeypatch):
     def boom(cid):
         raise RuntimeError("all LLM providers unavailable")

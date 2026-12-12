@@ -31,7 +31,7 @@ def _now() -> str:
 
 
 class Busy(RuntimeError):
-    """The same alert already has a job queued or running."""
+    """The same alert already has a job queued or running (raised only where joining it makes no sense)."""
 
 
 class JobStore:
@@ -45,9 +45,8 @@ class JobStore:
                lock_key: str | None = None) -> dict:
         """Queue fn(). lock_key (e.g. an alert id) stops two jobs on the same alert at once."""
         with self._lock:
-            if lock_key and any(j["lock_key"] == lock_key and j["status"] in ("queued", "running")
-                                for j in self._jobs.values()):
-                raise Busy(f"{lock_key} already has an agent job queued or running")
+            if lock_key and self._active(lock_key):
+                raise Busy(f"{lock_key} is already being investigated; try again when that run finishes")
             job_id = f"job-{uuid.uuid4().hex[:12]}"
             job = {"job_id": job_id, "kind": kind, "params": jsonable(params), "status": "queued",
                    "created_at": _now(), "started_at": None, "finished_at": None, "seconds": None,
@@ -74,6 +73,32 @@ class JobStore:
             ev = self._done.get(job_id)
             if ev:
                 ev.set()
+
+    def _active(self, lock_key: str) -> dict | None:
+        return next((j for j in reversed(self._jobs.values())
+                     if j["lock_key"] == lock_key and j["status"] in ("queued", "running")), None)
+
+    def active(self, lock_key: str) -> dict | None:
+        """The job queued or running for this alert (or "supervisor"), if any: a second request joins it."""
+        with self._lock:
+            job = self._active(lock_key)
+        return self.get(job["job_id"]) if job else None
+
+    def submit_or_join(self, kind: str, params: dict, fn: Callable[[], Any], summarise: Callable[[Any], Any],
+                       lock_key: str, before_new: Callable[[], None] | None = None) -> tuple[dict, bool]:
+        """Join the job already running for lock_key, or start one. Returns (job, joined).
+        before_new runs only when a new job starts (the rate limit: joining a run costs nothing)."""
+        while True:
+            running = self.active(lock_key)
+            if running:
+                return running, True
+            if before_new:
+                before_new()
+                before_new = None                    # counted once, even if another request wins the race
+            try:
+                return self.submit(kind, params, fn, summarise, lock_key=lock_key), False
+            except Busy:                             # someone started it between the check and the submit
+                continue
 
     def _update(self, job_id: str, **fields) -> None:
         with self._lock:

@@ -184,15 +184,52 @@ def test_unknown_alert_is_404(client):
     assert client.post("/investigations", json={"cluster_id": "NOPE"}, headers=KEY).status_code == 404
 
 
-def test_one_job_per_alert_at_a_time(client, monkeypatch):
-    release = threading.Event()
-    monkeypatch.setattr(agents_router.investigator, "investigate",
-                        lambda cid: release.wait(5) and {"run_id": "investigate-1"})
+def test_a_second_run_of_the_same_alert_joins_the_first(client, monkeypatch):
+    calls, release = [], threading.Event()
+
+    def slow(cid):
+        calls.append(cid)
+        release.wait(5)
+        return {"run_id": "investigate-1", "cluster_id": cid}
+
+    monkeypatch.setattr(agents_router.investigator, "investigate", slow)
+    monkeypatch.setattr(settings, "runs_per_hour", 1)          # joining must not use up the limit
     first = client.post("/investigations", json={"cluster_id": "FORD__F-250__001"}, headers=KEY)
     second = client.post("/investigations", json={"cluster_id": "FORD__F-250__001"}, headers=KEY)
     release.set()
-    assert first.status_code == 202 and second.status_code == 409
-    assert wait(first.json())["status"] == "succeeded"
+    assert first.status_code == second.status_code == 202
+    assert first.json()["joined"] is False and second.json()["joined"] is True
+    assert second.json()["job_id"] == first.json()["job_id"]
+    assert wait(second.json())["result"]["run_id"] == "investigate-1" and calls == ["FORD__F-250__001"]
+
+
+def test_after_a_run_finishes_a_new_click_starts_a_new_run(client, monkeypatch):
+    monkeypatch.setattr(agents_router.investigator, "investigate", lambda cid: {"run_id": f"run-{len(store.recent(200))}"})
+    first = wait(client.post("/investigations", json={"cluster_id": "KIA__EV6__001"}, headers=KEY).json())
+    second = client.post("/investigations", json={"cluster_id": "KIA__EV6__001"}, headers=KEY).json()
+    assert second["joined"] is False and second["job_id"] != first["job_id"]
+    wait(second)
+
+
+def test_a_send_back_is_refused_while_the_alert_is_being_investigated(client, monkeypatch, decisions):
+    release = threading.Event()
+    monkeypatch.setattr(agents_router.investigator, "investigate", lambda cid: release.wait(5) and {"run_id": "r"})
+    job = client.post("/investigations", json={"cluster_id": "VOLKSWAGEN__ID-4__001"}, headers=KEY).json()
+    r = client.post("/reviews", json=body("send_back", "Cite the acceleration complaints."), headers=KEY)
+    release.set()
+    assert r.status_code == 409 and "already being investigated" in r.json()["detail"] and decisions == []
+    wait(job)
+
+
+def test_a_second_supervisor_click_joins_the_running_batch(client, monkeypatch):
+    release = threading.Event()
+    monkeypatch.setattr(agents_router.supervisor, "supervise",
+                        lambda batch: release.wait(5) and {"run_id": "supervise-1", "results": []})
+    first = client.post("/supervisor/runs", json={"batch": 2}, headers=KEY).json()
+    second = client.post("/supervisor/runs", json={"batch": 2}, headers=KEY).json()
+    release.set()
+    assert second["joined"] is True and second["job_id"] == first["job_id"]
+    assert wait(first)["result"]["run_id"] == "supervise-1"
 
 
 def test_a_failed_job_reports_the_error(client, monkeypatch):

@@ -63,8 +63,9 @@ class RerunIn(BaseModel):
 
 
 # ------------------------------------------------------------------ helpers
-def _accepted(job: dict) -> JSONResponse:
-    return JSONResponse(job, status_code=status.HTTP_202_ACCEPTED, headers={"Location": f"/jobs/{job['job_id']}"})
+def _accepted(job: dict, joined: bool = False) -> JSONResponse:
+    return JSONResponse({**job, "joined": joined}, status_code=status.HTTP_202_ACCEPTED,
+                        headers={"Location": f"/jobs/{job['job_id']}"})
 
 
 def _submit(kind: str, params: dict, fn, summarise, lock_key: str | None = None) -> JSONResponse:
@@ -170,8 +171,10 @@ def _review_summary(rec: dict) -> dict:
 
 
 # ------------------------------------------------------------------ investigations and the Supervisor
-@router.post("/investigations", status_code=202, summary="Investigate one alert (a background job)")
-def investigate(body: InvestigationIn, _: str = Depends(runs_limit)):
+@router.post("/investigations", status_code=202, summary="Investigate one alert (a background job)",
+             description="If this alert is already being investigated, the answer is that run's job "
+                         "(`joined: true`) instead of a second, paid run; joining does not count toward the limit.")
+def investigate(body: InvestigationIn, key_id: str = Depends(require_api_key)):
     _known_alert(body.cluster_id)
 
     def run():
@@ -180,7 +183,9 @@ def investigate(body: InvestigationIn, _: str = Depends(runs_limit)):
                 return graph.generate_brief(body.cluster_id)
             return investigator.investigate(body.cluster_id)
 
-    return _submit(body.mode, body.model_dump(), run, _brief_summary, lock_key=body.cluster_id)
+    job, joined = store.submit_or_join(body.mode, body.model_dump(), run, _brief_summary, lock_key=body.cluster_id,
+                                       before_new=lambda: runs_limit.hit(key_id))
+    return _accepted(job, joined)
 
 
 @router.get("/supervisor/plan", summary="What the Supervisor would investigate next, and today's cap")
@@ -205,8 +210,9 @@ def supervisor_status():
                      "latest_brief_times": times})
 
 
-@router.post("/supervisor/runs", status_code=202, summary="Let the Supervisor investigate the next alerts (a job)")
-def supervisor_run(body: SupervisorIn, _: str = Depends(runs_limit)):
+@router.post("/supervisor/runs", status_code=202, summary="Let the Supervisor investigate the next alerts (a job)",
+             description="If a Supervisor run is already going, the answer is that run's job (`joined: true`).")
+def supervisor_run(body: SupervisorIn, key_id: str = Depends(require_api_key)):
     def run():
         with guard():
             return supervisor.supervise(body.batch)
@@ -214,7 +220,9 @@ def supervisor_run(body: SupervisorIn, _: str = Depends(runs_limit)):
     def summarise(rep: dict) -> dict:
         return jsonable({k: rep.get(k) for k in ("run_id", "picks", "results", "cap_note", "notes")})
 
-    return _submit("supervisor", body.model_dump(), run, summarise, lock_key="supervisor")
+    job, joined = store.submit_or_join("supervisor", body.model_dump(), run, summarise, lock_key="supervisor",
+                                       before_new=lambda: runs_limit.hit(key_id))
+    return _accepted(job, joined)
 
 
 # ------------------------------------------------------------------ jobs

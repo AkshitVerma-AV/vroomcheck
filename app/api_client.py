@@ -207,7 +207,11 @@ class Api:
         return body["columns"], body["rows"]
 
     def _investigation(self, cluster_id: str, mode: str) -> dict:
-        return self.wait(self.post("/investigations", {"cluster_id": cluster_id, "mode": mode}, ok=(202,))[1])
+        """Start an investigation, or join the one already running for this alert, and wait for its brief."""
+        result = self.wait(self.post("/investigations", {"cluster_id": cluster_id, "mode": mode}, ok=(202,))[1])
+        if "review_id" in result:                # joined an analyst's send-back: its new run is the follow-up
+            return {**result, "run_id": result.get("follow_up_run_id"), "title": result.get("follow_up_title")}
+        return result
 
     def decide(self, run_id: str, cluster_id: str, decision: str, reviewer: str, comment: str = "") -> dict:
         try:

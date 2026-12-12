@@ -64,7 +64,10 @@ for its pages, only the API's address and key.
   everything (503), so it can never run open by mistake.
 - **Rate limits per key** on everything that spends LLM credit: `VC_API_ASK_PER_HOUR` (default 30) and
   `VC_API_RUNS_PER_HOUR` (default 6) for investigations, Supervisor runs and send-backs.
-- **One job per alert at a time** (a second request gets 409).
+- **One run per alert at a time.** A second Run on an alert that is already being investigated joins that run
+  (`joined: true`, same job id) and gets its brief, without a second paid run or using up the limit. The same
+  goes for a second Supervisor click. A send-back while the alert is being investigated is refused (409),
+  since it carries the analyst's comment.
 - **No error details leak:** an unexpected error returns only an id; the full trace is in the server log.
 - **Still to do:** reviewer names come from the request body, as on the dashboard. With real user logins
   the reviewer should come from the login (open issue 4.4).
