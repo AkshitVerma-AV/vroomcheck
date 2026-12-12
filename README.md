@@ -17,7 +17,7 @@ Vroomcheck turns that public complaint stream into a short, ranked list of **eme
 
 1. **Collect**: every day it downloads NHTSA's complaints, recalls, investigations and service bulletins into a Snowflake warehouse and checks their quality.
 2. **Detect**: it groups complaints that describe the same failure on the same vehicle, then flags the groups whose complaint volume is rising much faster than that vehicle's usual level, after allowing for the vehicle line's overall growth.
-3. **Explain**: AI agents investigate each flagged pattern, as an analyst would: which model years are affected, how severe it is, whether a recall already exists, and whether other manufacturers recalled something similar. They write a brief where **every claim cites a real NHTSA record**.
+3. **Explain**: when an analyst starts it from the site, AI agents investigate a flagged pattern as an analyst would: which model years are affected, how severe it is, whether a recall already exists, and whether other manufacturers recalled something similar. They write a brief where **every claim cites a real NHTSA record**.
 4. **Check**: a verifier rejects any claim its evidence doesn't support, and a human analyst approves the brief before it is published.
 
 ### 👤 Who it is for
@@ -47,7 +47,7 @@ The detector was **back-tested on past recalls**: it flagged 35% of detectable r
 | 🤖 Agents | Review AI briefs, replay an investigation step by step, and see the evaluation |
 | 💬 Ask | Ask a question about the data in plain English |
 
-> The app is hosted on Streamlit Community Cloud. If it has been idle, it shows a "wake up" button and takes about a minute to start.
+> The dashboard is hosted on Streamlit Community Cloud and gets its data from the Vroomcheck API on Render's free plan. If either has been idle, the first page takes about a minute: Streamlit shows a "wake up" button, and the API wakes up on its first request.
 
 ---
 
@@ -69,7 +69,8 @@ The detector was **back-tested on past recalls**: it flagged 35% of detectable r
 
 #### 🧭 Supervisor agent
 * Ranks every new alert with fixed rules, so a serious one is never skipped: **safety tier first** (deaths, fires, or 5+ injuries or crashes), then a priority score built from complaint volume, spike strength, harm rate and component severity.
-* Skips alerts that already have a brief from the last 7 days and sends **at most 5 a day** to the Investigator, which keeps LLM cost predictable.
+* Skips alerts that already have a brief from the last 7 days and sends the **top 3 per run** to the Investigator.
+* Runs **only when someone clicks *Run the Supervisor*** in the site, never on a schedule, so no LLM money is spent unless a person asks for it.
 * For each chosen alert, an LLM writes a short note on why it matters now and what to check first; the Investigator receives it as guidance.
 
 #### 🔍 Defect Investigator agent
@@ -102,17 +103,18 @@ The detector was **back-tested on past recalls**: it flagged 35% of detectable r
 
 #### 📥 Daily data pipeline (Apache Airflow)
 * The `vroomcheck_daily` DAG runs **12 tasks every day at 06:00 UTC** in Docker: download → load → quality gate → dbt → indicator → embed → cluster → Pinecone → model years → detect → back-test → Supervisor.
+* The last task skips the Supervisor on the schedule: **AI investigations run only when someone starts them from the site**. Setting `VC_AUTO_SUPERVISE=1` turns scheduled investigations back on.
 * Downloads are incremental: an ETag manifest means only files NHTSA republished are fetched again.
-* Each task runs one step of `scripts/run_pipeline.py`, so a local run does exactly the same work. Scheduled runs use only the free LLMs unless OpenAI is allowed.
+* Each task runs one step of `scripts/run_pipeline.py`, so a local run does exactly the same work.
 * ✅ **Tested end to end on 4 Dec 2026**: all 12 tasks succeeded in about 28 minutes and brought in 8,547 new complaints and 55 recalls.
 
 #### ❄️ Snowflake warehouse and dbt
 * Medallion layers in one database: **RAW** (as published) → **STAGING** (cleaned views) → **MARTS** (star schema) → **ML** (detection and agent output).
 * dbt builds 18 models and 5 seed tables of business rules, checked by **64 dbt tests**; a 19-check quality gate stops a bad load before dbt runs.
-* Two roles separate duties: `TRANSFORMER` owns and writes the data, `VROOMCHECK_READER` is read-only for the agents. The X-Small warehouse suspends after 60 seconds idle.
+* Three roles separate duties: `TRANSFORMER` owns and writes the data, `VROOMCHECK_READER` is read-only for the agents and Ask, and `VROOMCHECK_APP_WRITER`, used by the hosted API, can also save briefs and review decisions. The X-Small warehouse suspends after 60 seconds idle.
 
 #### 📈 Defect detection
-* Complaint narratives are cleaned of call-centre boilerplate and embedded with **MiniLM** (384-dimensional vectors).
+* Complaint narratives are cleaned of call-centre boilerplate and embedded with **MiniLM** (384-dimensional vectors). The hosted API runs the same model with **ONNX Runtime**, which needs no PyTorch and fits in 512 MB; its vectors match the pipeline's to within about 0.0000001.
 * **HDBSCAN** groups them into failure patterns for each vehicle line. Cluster IDs stay stable across re-runs, so briefs and reviews never point at a different failure.
 * A causal **spike test** compares the last 3 months with a 12-month baseline, adjusted for how fast the vehicle line is growing, and gives each cluster a status: `EMERGING`, `RECALLED`, `WATCH` or `NON-DEFECT`.
 * The fleet-wide indicator and model-year test from NHTSA research paper **ESV26-289** run as SQL inside Snowflake.
@@ -131,24 +133,33 @@ The detector was **back-tested on past recalls**: it flagged 35% of detectable r
 
 #### 🔌 MCP server
 * **9 tools** let Claude and other AI assistants use Vroomcheck directly: `list_emerging_defects`, `get_defect_brief`, `review_queue`, `check_vin`, `search_complaints`, `similar_past_recalls`, `ask_vroomcheck`, `backtest_summary` and `evaluation_summary`.
-* `get_defect_brief` reports whether an analyst approved the brief. The server is registered in `.mcp.json` and starts with the project's own Python on macOS, Linux or Windows.
+* `get_defect_brief` reports whether an analyst approved the brief. It only reads: it never starts an investigation. The server is registered in `.mcp.json` and starts with the project's own Python on macOS, Linux or Windows.
 
 #### 🧠 LLM routing
 * Each agent role (plan, draft, verify) has its own ordered model list: **OpenAI gpt-6.2-sol** first, then the free **Groq gpt-oss** and **Google Gemini** models.
-* On a rate limit, error or malformed answer, the router retries or moves to the next model, so an investigation does not fail because one provider is busy. Token prices are recorded, so every run's cost is known.
+* On a rate limit, error or malformed answer, the router retries or moves to the next model, so an investigation does not fail because one provider is busy. If every provider fails (for example, all have hit their usage limit), the agents finish the brief from a template and the site says the AI service is unavailable. Token prices are recorded, so every run's cost is known.
 
 #### 🛡️ Guardrails and audit
 * Agents can read but never change warehouse data; every claim in a brief cites a record the verifier checks, including the numbers.
 * Every agent step (model or tool, tokens, time, status) is logged to `ML.AGENT_RUNS`, and the dashboard can **replay any run step by step**.
 * Recommendations are kept regulator-style; a final check removes any advice telling owners to disable a safety system.
 
+#### ⚙️ FastAPI backend (Render)
+* The hosted dashboard gets everything through a **FastAPI** web layer (`api/`) instead of connecting to Snowflake itself, so the database and LLM keys live only on the server.
+* **30 endpoints**: the data pages (`/overview`, `/vehicles`, `/alerts`, `/vin/{vin}`, `/search`), Ask (`/ask`), investigations and the Supervisor (`/investigations`, `/supervisor/runs`) and review decisions (`/reviews`). Every call needs an `X-API-Key`; only `/health` is open. Interactive docs are at `/docs`.
+* Investigations run as **background jobs**: the call returns a job ID at once and the dashboard follows `/jobs/{id}`. Two can run at the same time, and a second *Run* on an alert that is already being investigated joins that run and shows its result instead of starting a duplicate.
+* Hosted on **Render's free plan** (512 MB, no credit card) from the `render.yaml` Blueprint.
+* Without `VROOMCHECK_API_URL`, the dashboard calls the Python package directly, as it did before the API.
+
 #### 🖥️ Dashboard (Streamlit)
 * Overview, Vehicles, VIN check, Search and Agents pages, an Ask chat on every page, Plotly charts, and an agent console that replays investigations with the evidence behind every citation.
+* In the hosted app every page reads through the FastAPI backend (`app/api_client.py`), and a failed or refused run is explained in a plain sentence instead of an error screen.
 * A second, classic dashboard (`app/streamlit_app.py`) is kept for the live demo.
 
 #### 🚀 CI/CD (GitHub Actions)
-* **CI** on every push: lint, 180 unit tests and a dbt parse.
+* **CI** on every push: lint, 256 unit tests and a dbt parse.
 * **CD** on every merge to main: `dbt build` on Snowflake when the dbt models change, and the Airflow image is built and published to the GitHub Container Registry.
+* **CD for the API**: Render builds the service from `render.yaml`, and the build downloads and warms the search model. Deploys are started from the Render dashboard.
 
 ---
 
@@ -203,7 +214,8 @@ Full ER diagrams: [docs/data_model.md](docs/data_model.md)
 
 ```
 vroomcheck/
-├── app/                 Streamlit dashboards (streamlit_app_v2.py is the main one), Ask chat, loading screen
+├── app/                 Streamlit dashboards (streamlit_app_v2.py is the main one), API client, Ask chat, loading screen
+├── api/                 FastAPI backend: routes, API key, background jobs (hosted on Render)
 ├── vroomcheck/          Python package
 │   ├── ingestion/       download, raw load, 19-check quality gate
 │   ├── detection/       embeddings, clustering, spike test, ESV26-289 indicator, model years, back-test
@@ -214,9 +226,10 @@ vroomcheck/
 ├── airflow/             daily DAG and Docker setup
 ├── mcp_server/          MCP server (9 tools)
 ├── scripts/             pipeline runner, Pinecone sync, agent evaluation, data snapshot
-├── tests/               180 unit tests
+├── tests/               256 unit tests
 ├── docs/                diagrams, data model, Snowflake setup and demo SQL
-└── .github/workflows/   CI, CD for dbt, CD for the Airflow image
+├── .github/workflows/   CI, CD for dbt, CD for the Airflow image
+└── render.yaml          Render Blueprint for the API
 ```
 
 ---
@@ -228,11 +241,13 @@ vroomcheck/
 | 📥 Ingestion & orchestration | Python, Apache Airflow (Docker) |
 | ❄️ Warehouse | Snowflake (DuckDB only for offline dbt development) |
 | 🔄 Transformation | dbt Core 1.12 |
-| 📈 Detection | sentence-transformers (all-MiniLM-L6-v2), scikit-learn HDBSCAN, SciPy |
+| 📈 Detection | sentence-transformers (all-MiniLM-L6-v2; ONNX Runtime on the API), scikit-learn HDBSCAN, SciPy |
 | 🌲 Vector search | Pinecone |
 | 🤖 Agents | LangGraph, sqlglot (query guardrails) |
 | 🧠 LLMs | OpenAI gpt-6.2-sol (main), Groq gpt-oss-120b / 20b and Google Gemini (backups) |
 | 🖥️ Interface | Streamlit, Plotly |
+| ⚙️ Backend API | FastAPI, uvicorn, Pydantic, httpx (dashboard client) |
+| ☁️ Hosting | Streamlit Community Cloud (dashboard), Render free plan (API) |
 | 🔌 Integration | Model Context Protocol (MCP) server |
 | 🚀 CI/CD | GitHub Actions, GitHub Container Registry |
 
@@ -372,12 +387,14 @@ Page names are from the main dashboard (`app/streamlit_app.py`); the v2 equivale
 * About 27% of complaints fall into a cluster; the rest are one-off problems that HDBSCAN treats as noise.
 * The lead over NHTSA opening its own investigation (a median of 5.3 months) rests on only 6 recalls, so it moves a lot with each new recall.
 * The semantic recall match can mark a pattern as recalled by an unrelated recall that only sounds similar (seen on a Chevrolet Blazer alert); an analyst override is planned.
+* The API keeps running jobs in memory. A restart, such as a new deploy or the free plan going to sleep after 15 idle minutes, stops any investigation in progress and its brief is not saved.
 
 **Next steps**
 * Re-cluster in time slices, to remove the post-recall information above.
 * Normalise complaint rates by the number of vehicles each recall affects.
 * Add keyword + vector (hybrid) search, and measure search accuracy.
 * Show the newest *approved* brief as the published one while a newer draft waits for review.
+* Keep the API's jobs in Snowflake so they survive a restart, and sign reviewers in so each decision carries a real name.
 
 ---
 
@@ -423,12 +440,22 @@ SNOWFLAKE_DATABASE=VROOMCHECK
 .venv/bin/python scripts/fetch_data_snapshot.py             # download the data instead of rebuilding it (needs the GitHub CLI)
 ```
 
+**Run through the API** (optional; this is how the hosted app works):
+
+```bash
+echo "VROOMCHECK_API_KEYS=local-dev-key" >> .env
+.venv/bin/uvicorn api.main:app --port 8000                # API docs at http://localhost:8000/docs
+VROOMCHECK_API_URL=http://localhost:8000 VROOMCHECK_API_KEY=local-dev-key .venv/bin/streamlit run app/streamlit_app_v2.py
+```
+
+To host it, create a Blueprint on Render from this repository (it reads `render.yaml`) and fill in the secrets it asks for, then add `VROOMCHECK_API_URL` and `VROOMCHECK_API_KEY` to the Streamlit app's secrets. Details are in [api/README.md](api/README.md).
+
 **Daily pipeline in Airflow** (needs Docker):
 
 ```bash
 cd airflow && docker compose up --build -d                  # then http://localhost:8080 (admin / admin)
 ```
 
-The `vroomcheck_daily` DAG starts paused; switch it on in the Airflow UI to run it every day at 06:00 UTC.
+The `vroomcheck_daily` DAG starts paused; switch it on in the Airflow UI to run it every day at 06:00 UTC. It refreshes the data only; investigations start from the site.
 
 **MCP server:** it is registered in [.mcp.json](.mcp.json), so Claude Code picks it up when you open the project.
