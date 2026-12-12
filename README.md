@@ -270,7 +270,7 @@ python -m venv .venv
 cp .env.example .env            # add GROQ_API_KEY for LLM briefs; OPENAI_API_KEY, GEMINI_API_KEY and PINECONE_API_KEY are optional
 .venv/Scripts/python scripts/run_pipeline.py              # full pipeline, ~25 min on GPU (no agent runs unless VC_AUTO_SUPERVISE=1)
 .venv/Scripts/python scripts/run_pipeline.py --from detect # re-score only
-.venv/Scripts/python scripts/run_pipeline.py --only supervise   # let the Supervisor investigate the top alerts
+.venv/Scripts/python scripts/run_pipeline.py --only supervise   # does nothing unless VC_AUTO_SUPERVISE=1: investigations start from the site
 .venv/Scripts/streamlit run app/streamlit_app.py --server.fileWatcherType auto           # dashboard at http://localhost:8501
 .venv/Scripts/streamlit run app/streamlit_app_v2.py --server.port 8502 --server.fileWatcherType auto   # redesigned dashboard at http://localhost:8502
 .venv/Scripts/python -m vroomcheck.agents.supervisor --dry-run   # which alerts the Supervisor would investigate next

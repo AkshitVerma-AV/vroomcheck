@@ -1204,9 +1204,11 @@ def tab_investigations(queue: pd.DataFrame) -> None:
         ranked = sup.rank_alerts(alerts, q.latest_brief_times())
         picks, cap_note = sup.choose(ranked, config.SUPERVISOR_BATCH, done_today)
         nxt = {p["rank"] for p in picks}
+        cap = (f'Daily limit: {config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations ({done_today} run today).'
+               if config.SUPERVISOR_DAILY_INVESTIGATIONS > 0 else "")          # no cap set: no limit sentence
         Hs('<div class="eyebrow">Supervisor</div><h3 style="margin:2px 0 4px;font-size:1.1rem">Up next</h3>'
            f'<p class="sub" style="font-size:.86rem;margin:0 0 8px">Serious alerts first (deaths, fires, injuries), then by priority. '
-           f'Daily limit: {config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations ({done_today} run today).</p>')
+           f'{cap}</p>')
         rows = "".join(
             f'<div class="ag-up{" next" if r["rank"] in nxt else ""}"><span class="no">{r["rank"]}</span>'
             f'<div style="flex:1;min-width:0"><b>{esc(nice(r["vehicle"]))}</b><div class="meta">{esc(nice(r["component"]))} · {esc(r["harm"])}</div></div>'
@@ -1222,13 +1224,16 @@ def tab_investigations(queue: pd.DataFrame) -> None:
             try:
                 with st.spinner(f"Ranking, briefing the Investigator and investigating {int(n)} alert(s) …"):
                     rep = sup.supervise(int(n))
-            except Exception as e:                       # refused (hourly limit) or failed: say so plainly
+            except Exception as e:                       # the run could not start or finish: say so plainly
                 _problem(e, "supervisor")
                 rep = {"results": []}
             for r in rep["results"]:
                 (st.success if r["status"] == "ok" else st.error)(
                     f"{r['cluster_id']}: \"{r.get('title')}\", {r.get('verified')} verified claims" if r["status"] == "ok"
                     else f"{r['cluster_id']}: the investigation failed")
+                if r.get("ai_limit"):                    # every AI provider at its limit during this run
+                    from api_client import AI_LIMIT_MESSAGE
+                    st.warning(f"{r['cluster_id']}: {AI_LIMIT_MESSAGE}")
 
     with right.container(border=True):
         Hs('<div class="eyebrow">By hand</div><h3 style="margin:2px 0 8px;font-size:1.1rem">Investigate one alert</h3>')
@@ -1244,11 +1249,15 @@ def tab_investigations(queue: pd.DataFrame) -> None:
                                 else "Signal → retrieval → drafting → verifier … (about 15–30 seconds)"):
                     if mode == "Quick brief":
                         from api_client import generate_brief
-                        st.session_state["v2_console_run"] = generate_brief(cid)["run_id"]
+                        made = generate_brief(cid)
                     else:
                         from api_client import investigate
-                        st.session_state["v2_console_run"] = investigate(cid)["run_id"]
-            except Exception as e:                       # refused (hourly limit) or failed: say so plainly
+                        made = investigate(cid)
+                    st.session_state["v2_console_run"] = made["run_id"]
+                from api_client import AI_LIMIT_MESSAGE, hit_ai_limit
+                if hit_ai_limit(made):                   # every AI provider at its limit during this run
+                    st.warning(AI_LIMIT_MESSAGE)
+            except Exception as e:                       # the run could not start or finish: say so plainly
                 _problem(e, "investigation")
 
         def play_demo():

@@ -90,11 +90,12 @@ INVESTIGATOR_MAX_DRAFTS = int(os.getenv("VC_INVESTIGATOR_MAX_DRAFTS", "2"))     
 INVESTIGATOR_REVISION_TOOL_CALLS = int(os.getenv("VC_INVESTIGATOR_REVISION_TOOL_CALLS", "2"))
 # Supervisor: how many alerts it investigates per run and per day, and how long a brief stays fresh
 SUPERVISOR_BATCH = int(os.getenv("VC_SUPERVISOR_BATCH", "3"))
-SUPERVISOR_DAILY_INVESTIGATIONS = int(os.getenv("VC_SUPERVISOR_DAILY_INVESTIGATIONS", "5"))
+# 0 (the default): no daily cap; each Supervisor run still investigates at most SUPERVISOR_BATCH alerts
+SUPERVISOR_DAILY_INVESTIGATIONS = int(os.getenv("VC_SUPERVISOR_DAILY_INVESTIGATIONS", "0"))
 SUPERVISOR_FRESH_DAYS = int(os.getenv("VC_SUPERVISOR_FRESH_DAYS", "7"))
-# Off: the agents only run when a person asks (a button, or `run_pipeline.py --only supervise`). The daily
-# pipeline (Airflow, or a full run_pipeline.py) then refreshes the data and alerts but investigates nothing.
-# 1 lets the scheduled pipeline end with a Supervisor run again.
+# Off: investigations run only when a person starts one from the site (Run, Supervisor or Send back). The
+# pipeline (Airflow, or run_pipeline.py) refreshes the data and alerts but investigates nothing.
+# 1 lets the pipeline end with a Supervisor run again.
 AUTO_SUPERVISE = os.getenv("VC_AUTO_SUPERVISE", "0").strip().lower() in ("1", "true", "yes", "on")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # gemini-2.5-flash was retired on 1 Dec 2026 (its requests now go to the weaker 3.5 Flash-Lite).

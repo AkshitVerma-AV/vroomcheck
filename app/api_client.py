@@ -21,6 +21,7 @@ import pandas as pd
 
 from vroomcheck.agents import supervisor as _supervisor
 from vroomcheck.agents.ask import NO_KEY_MESSAGE, GuardrailError
+from vroomcheck.agents.llm import hit_ai_limit
 from vroomcheck.agents.review import ReviewError, status_label
 
 JOB_TIMEOUT_SECONDS = 15 * 60
@@ -58,6 +59,8 @@ class ApiError(RuntimeError):
 
 
 log = logging.getLogger(__name__)
+AI_LIMIT_MESSAGE = ("The AI service's usage limit was reached during this run, so the brief was finished from a "
+                    "template instead of by the AI. Try again in a few minutes for a full AI brief.")
 WHAT = {"investigation": ("investigation", "investigations and Supervisor runs"),
         "supervisor": ("Supervisor run", "investigations and Supervisor runs"),
         "send_back": ("new investigation", "investigations and Supervisor runs"),
@@ -72,7 +75,8 @@ def explain(e: Exception, what: str = "investigation") -> tuple[str, str]:
     if not isinstance(e, ApiError):           # direct mode (no API): the backend raised
         log.exception("%s failed", one)
         if type(e).__name__ == "LLMUnavailable":
-            return "error", f"The AI models are busy or unavailable right now, so the {one} could not finish. Try again in a few minutes."
+            return "error", (f"The AI service has reached its usage limit or is unavailable right now, so the {one} "
+                             "could not finish. Try again in a few minutes.")
         return "error", f"The {one} could not finish. Try again in a few minutes."
     detail = e.detail if isinstance(e.detail, str) else ""
     if e.status == 429:
@@ -85,7 +89,8 @@ def explain(e: Exception, what: str = "investigation") -> tuple[str, str]:
         return "warning", (f"The {one} is taking longer than usual and is still running. "
                            "Its brief will appear in Review when it finishes.")
     if e.status == 500 and ("no model could answer" in detail or "LLMUnavailable" in detail):
-        return "error", f"The AI models are busy or unavailable right now, so the {one} could not finish. Try again in a few minutes."
+        return "error", (f"The AI service has reached its usage limit or is unavailable right now, so the {one} "
+                         "could not finish. Try again in a few minutes.")
     if e.status == 500:
         ref = re.search(r"\(id ([0-9a-f]+)\)", detail)
         return "error", (f"The {one} could not finish" + (f" (error id {ref.group(1)})" if ref else "")
@@ -302,6 +307,7 @@ else:
     from vroomcheck.services import ui_data as ui
 
 __all__ = [
+    "AI_LIMIT_MESSAGE",
     "MODE",
     "NO_KEY_MESSAGE",
     "ApiError",
@@ -311,6 +317,7 @@ __all__ = [
     "decide",
     "explain",
     "generate_brief",
+    "hit_ai_limit",
     "investigate",
     "llm",
     "q",

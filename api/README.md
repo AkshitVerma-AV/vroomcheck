@@ -62,10 +62,13 @@ for its pages, only the API's address and key.
 
 - **API key on every call** except `/health` (`X-API-Key` header). With no key configured the API refuses
   everything (503), so it can never run open by mistake.
-- **Rate limits per key** on everything that spends LLM credit: `VC_API_ASK_PER_HOUR` (default 30) and
-  `VC_API_RUNS_PER_HOUR` (default 6) for investigations, Supervisor runs and send-backs.
+- **No usage limits by default** (no outside users yet). Hourly limits per key can be switched on with
+  `VC_API_ASK_PER_HOUR` and `VC_API_RUNS_PER_HOUR` (investigations, Supervisor runs and send-backs) before the
+  site is opened to the public. When an AI provider's own limit is hit, the dashboard says so.
+- **Investigations start only from the site** (Run, Supervisor, Send back): the daily pipeline and the MCP
+  tools never start one.
 - **One run per alert at a time.** A second Run on an alert that is already being investigated joins that run
-  (`joined: true`, same job id) and gets its brief, without a second paid run or using up the limit. The same
+  (`joined: true`, same job id) and gets its brief, without a second paid run. The same
   goes for a second Supervisor click. A send-back while the alert is being investigated is refused (409),
   since it carries the analyst's comment.
 - **No error details leak:** an unexpected error returns only an id; the full trace is in the server log.
@@ -77,8 +80,8 @@ for its pages, only the API's address and key.
 | Variable | Default | Meaning |
 |---|---|---|
 | `VROOMCHECK_API_KEYS` | (none) | Comma-separated keys clients may use. Required. |
-| `VC_API_ASK_PER_HOUR` | 30 | Ask Vroomcheck questions per key per hour |
-| `VC_API_RUNS_PER_HOUR` | 6 | Agent runs per key per hour |
+| `VC_API_ASK_PER_HOUR` | 0 (no limit) | Ask Vroomcheck questions per key per hour |
+| `VC_API_RUNS_PER_HOUR` | 0 (no limit) | Agent runs per key per hour |
 | `VC_API_JOB_WORKERS` | 2 | Agent jobs running at once |
 | `VC_API_CORS_ORIGINS` | (none) | Browser origins allowed to call the API. Not needed for Streamlit, which calls from its server. |
 

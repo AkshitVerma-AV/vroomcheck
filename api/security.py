@@ -48,12 +48,14 @@ class RateLimiter:
     def hit(self, key_id: str) -> str:
         """Count one call for this key, or raise 429 if the hour's limit is used up."""
         now, limit = time.time(), self.limit()
+        if limit <= 0:                                   # 0: no limit (the default)
+            return key_id
         with self._lock:
             calls = self._calls.setdefault(key_id, deque())
             while calls and now - calls[0] > 3600:
                 calls.popleft()
             if len(calls) >= limit:
-                wait = int(3600 - (now - calls[0])) + 1 if calls else 3600     # a limit of 0 allows none
+                wait = int(3600 - (now - calls[0])) + 1
                 raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
                                     f"Limit reached: {limit} {self.name} calls per hour. Try again in {-(-wait // 60)} min.",
                                     headers={"Retry-After": str(wait)})

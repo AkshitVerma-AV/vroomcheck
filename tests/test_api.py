@@ -25,7 +25,7 @@ KEY = {"X-API-Key": "test-key"}
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, no_real_agents):
     monkeypatch.setattr(settings, "api_keys", ["test-key"])
     monkeypatch.setattr(settings, "ask_per_hour", 30)
     monkeypatch.setattr(settings, "runs_per_hour", 6)

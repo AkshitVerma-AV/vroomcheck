@@ -23,8 +23,10 @@ def _list(name: str) -> list[str]:
 @dataclass
 class Settings:
     api_keys: list[str] = field(default_factory=lambda: _list("VROOMCHECK_API_KEYS"))
-    ask_per_hour: int = field(default_factory=lambda: int(os.getenv("VC_API_ASK_PER_HOUR", "30")))
-    runs_per_hour: int = field(default_factory=lambda: int(os.getenv("VC_API_RUNS_PER_HOUR", "6")))
+    # Hourly limits per API key: 0 (the default) means no limit. The project has no outside users yet;
+    # set them before opening the site to the public (each investigation costs about $0.11 on OpenAI).
+    ask_per_hour: int = field(default_factory=lambda: int(os.getenv("VC_API_ASK_PER_HOUR", "0")))
+    runs_per_hour: int = field(default_factory=lambda: int(os.getenv("VC_API_RUNS_PER_HOUR", "0")))
     job_workers: int = field(default_factory=lambda: int(os.getenv("VC_API_JOB_WORKERS", "2")))
     cors_origins: list[str] = field(default_factory=lambda: _list("VC_API_CORS_ORIGINS"))
 

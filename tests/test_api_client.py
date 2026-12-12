@@ -26,7 +26,7 @@ from vroomcheck.agents.review import ReviewError
 
 
 @pytest.fixture
-def vc(monkeypatch):
+def vc(monkeypatch, no_real_agents):
     monkeypatch.setattr(settings, "api_keys", ["test-key"])
     monkeypatch.setattr(api_client, "POLL_SECONDS", 0.01)
     security.ask_limit.reset()
@@ -179,7 +179,7 @@ def test_rerun_guardrail_refusal_is_a_guardrail_error(vc, monkeypatch):
      ["hourly limit for questions", "Try again in 3 min."]),
     (504, "still running", "investigation", "warning", ["still running", "appear in Review"]),
     (500, "The investigator failed: LLMUnavailable: no model could answer", "investigation", "error",
-     ["AI models are busy"]),
+     ["AI service has reached its usage limit"]),
     (500, "Internal error (id 3f9a2c1b)", "supervisor", "error", ["Supervisor run could not finish", "3f9a2c1b"]),
     (0, "Could not reach the Vroomcheck API", "investigation", "warning", ["not answering", "waking up"]),
 ])
@@ -190,7 +190,9 @@ def test_refusals_and_failures_are_explained_plainly(status, detail, what, level
 
 
 def test_a_refused_run_gives_a_plain_reason(vc, monkeypatch):
-    monkeypatch.setattr(settings, "runs_per_hour", 0)
+    monkeypatch.setattr(settings, "runs_per_hour", 1)            # a limit someone switched on
+    monkeypatch.setattr(agents_router.investigator, "investigate", lambda cid: {"run_id": "r1"})
+    vc["investigate"]("KIA__SOUL__008")
     with pytest.raises(api_client.ApiError) as e:
         vc["investigate"]("KIA__SOUL__009")
     level, text = api_client.explain(e.value, "investigation")
@@ -198,7 +200,9 @@ def test_a_refused_run_gives_a_plain_reason(vc, monkeypatch):
 
 
 def test_a_refused_send_back_is_a_review_error_with_a_plain_reason(vc, monkeypatch):
-    monkeypatch.setattr(settings, "runs_per_hour", 0)
+    monkeypatch.setattr(settings, "runs_per_hour", 1)            # a limit someone switched on, already used
+    monkeypatch.setattr(agents_router.investigator, "investigate", lambda cid: {"run_id": "r1"})
+    vc["investigate"]("KIA__SOUL__008")
     with pytest.raises(ReviewError, match="hourly limit for investigations"):
         vc["decide"]("investigate-1", "A__B__001", "send_back", "Ethan", "Cite the fire complaints.")
 
@@ -210,3 +214,23 @@ def test_a_failed_send_back_says_the_decision_was_saved(vc, monkeypatch):
     monkeypatch.setattr(agents_router.review, "decide", boom)
     with pytest.raises(ReviewError, match="Your send-back was saved"):
         vc["decide"]("investigate-1", "A__B__001", "send_back", "Ethan", "Cite the fire complaints.")
+
+
+# ------------------------------------------------------------------ no limits by default; the AI provider's limit is shown
+def test_by_default_there_is_no_hourly_limit(vc, monkeypatch):
+    from api.settings import Settings
+    monkeypatch.delenv("VC_API_RUNS_PER_HOUR", raising=False)
+    monkeypatch.delenv("VC_API_ASK_PER_HOUR", raising=False)
+    fresh = Settings()
+    assert fresh.runs_per_hour == 0 and fresh.ask_per_hour == 0
+    monkeypatch.setattr(settings, "runs_per_hour", 0)
+    monkeypatch.setattr(agents_router.investigator, "investigate", lambda cid: {"run_id": f"r-{cid}"})
+    assert [vc["investigate"](f"A__B__{i:03d}")["run_id"] for i in range(10)][-1] == "r-A__B__009"
+
+
+def test_a_brief_finished_from_a_template_is_flagged():
+    from vroomcheck.agents.llm import hit_ai_limit
+    assert hit_ai_limit({"generated_by": "template (LLM unavailable)"})
+    assert hit_ai_limit({"stop_reason": "LLM unavailable", "generated_by": "gpt-6.2-sol"})
+    assert not hit_ai_limit({"generated_by": "gpt-6.2-sol", "stop_reason": "planner judged the evidence sufficient"})
+    assert not hit_ai_limit(None)

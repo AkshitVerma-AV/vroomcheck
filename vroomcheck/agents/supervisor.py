@@ -6,8 +6,8 @@ results to the Review queue.
 * rank      fixed rules, so a serious alert can never be skipped: a safety tier first (deaths, fires or
             several injuries or crashes come before everything else), then the alert's priority score
             (complaint volume × spike strength × harm rate × component severity). Alerts with a brief
-            from the last SUPERVISOR_FRESH_DAYS days are skipped, and investigations stop at
-            SUPERVISOR_DAILY_INVESTIGATIONS a day to stay inside the free LLM allowance.
+            from the last SUPERVISOR_FRESH_DAYS days are skipped. SUPERVISOR_DAILY_INVESTIGATIONS can cap
+            investigations per day (0, the default, means no cap).
 * triage    the LLM writes, for each chosen alert, why it matters now and what the Investigator should
             pay most attention to. That note is handed to the Investigator's planner as guidance.
 * dispatch  runs the Investigator on one alert. Its brief lands in ML.BRIEF_RUNS, so the Review queue
@@ -81,7 +81,9 @@ def rank_alerts(alerts: pd.DataFrame, last_brief: dict[str, Any], now: datetime 
 
 
 def choose(ranked: list[dict], batch: int, done_today: int) -> tuple[list[dict], str | None]:
-    """The alerts to investigate now: the top ones without a fresh brief, within today's cap."""
+    """The alerts to investigate now: the top ones without a fresh brief, within today's cap (if one is set)."""
+    if config.SUPERVISOR_DAILY_INVESTIGATIONS <= 0:            # no daily cap
+        return [r for r in ranked if not r["fresh_brief"]][:batch], None
     room = max(0, config.SUPERVISOR_DAILY_INVESTIGATIONS - done_today)
     if room == 0:
         return [], f"daily cap of {config.SUPERVISOR_DAILY_INVESTIGATIONS} investigations already reached"
@@ -193,7 +195,8 @@ def dispatch(state: SupervisorState) -> SupervisorState:
         b = investigate(p["cluster_id"], guidance=guidance, requested_by=state["run_id"])
         res = {"cluster_id": p["cluster_id"], "rank": p["rank"], "run_id": b["run_id"], "title": b.get("title"),
                "risk_level": b.get("risk_level"), "verified": len(b.get("claims", [])),
-               "rejected": len(b.get("rejected_claims", [])), "tokens": b.get("tokens"), "status": "ok"}
+               "rejected": len(b.get("rejected_claims", [])), "tokens": b.get("tokens"), "status": "ok",
+               "ai_limit": llm.hit_ai_limit(b)}
         summary = (f"investigated {p['cluster_id']} ({b['run_id']}): \"{b.get('title')}\", "
                    f"{res['verified']} verified claims")
     except Exception as e:                    # one failed investigation must not stop the others

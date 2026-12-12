@@ -77,3 +77,19 @@ def test_evaluation_summary_reads_the_headline_numbers(eval_file):
 
 def test_evaluation_summary_without_a_file(eval_file):
     assert "error" in server.evaluation_summary()
+
+
+def test_get_defect_brief_never_starts_an_investigation(monkeypatch):
+    from vroomcheck.agents import graph
+
+    def refuse(cid):
+        raise AssertionError("the MCP tool must not write a brief")
+
+    monkeypatch.setattr(graph, "generate_brief", refuse)
+    monkeypatch.setattr(server.q, "load_brief", lambda cid: None)
+    out = server.get_defect_brief("KIA__SELTOS__003")
+    assert out["brief"] is None and "from the Vroomcheck site" in out["note"]
+    monkeypatch.setattr(server.q, "load_brief", lambda cid: {"run_id": "investigate-1", "title": "t", "evidence": {}})
+    monkeypatch.setattr(server.q, "latest_review", lambda run_id: None)
+    out = server.get_defect_brief("KIA__SELTOS__003")
+    assert out["title"] == "t" and "evidence" not in out and out["review"]["published"] is False

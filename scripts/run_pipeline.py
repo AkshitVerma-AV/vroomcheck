@@ -4,10 +4,9 @@ these same steps, one task each, in this order.
     python scripts/run_pipeline.py                 # everything
     python scripts/run_pipeline.py --from embed    # resume from a step
     python scripts/run_pipeline.py --only dbt
-    python scripts/run_pipeline.py --only supervise   # let the Supervisor investigate now (spends LLM credit)
 
-The agents never run on their own: a full run, or the Airflow DAG (--scheduled), skips the supervise step
-unless VC_AUTO_SUPERVISE=1. Asking for it by name (--only supervise) runs it.
+The agents never run from the pipeline: investigations happen only when a person runs one from the
+Vroomcheck site. The supervise step does nothing unless VC_AUTO_SUPERVISE=1 is set on purpose.
 """
 from __future__ import annotations
 
@@ -104,13 +103,12 @@ def step_backtest():
     run_backtest()
 
 
-def step_supervise(asked: bool = False):
-    """The Supervisor ranks the alerts and investigates the top ones; the briefs wait in the Review queue.
-    It skips alerts with a recent brief and stops at the daily cap, so a re-run the same day is cheap.
-    Only when a person asks for it (--only supervise) or VC_AUTO_SUPERVISE=1 allows it on a schedule."""
-    if not (asked or config.AUTO_SUPERVISE):
-        log.info("supervise skipped: the agents run only when someone asks (the dashboard's Run or Supervisor "
-                 "button, or --only supervise); set VC_AUTO_SUPERVISE=1 to run it on a schedule")
+def step_supervise():
+    """Off unless VC_AUTO_SUPERVISE=1: investigations run only when a person starts one from the site.
+    With it on, the Supervisor ranks the alerts and investigates the top ones; the briefs wait in Review."""
+    if not config.AUTO_SUPERVISE:
+        log.info("supervise skipped: investigations run only when a person starts one from the Vroomcheck site "
+                 "(set VC_AUTO_SUPERVISE=1 to let the pipeline run the Supervisor)")
         return
     from vroomcheck.agents.supervisor import supervise
     report = supervise()
@@ -131,7 +129,7 @@ def main():
     ap.add_argument("--from", dest="start", choices=[s for s, _ in STEPS])
     ap.add_argument("--only", choices=[s for s, _ in STEPS])
     ap.add_argument("--scheduled", action="store_true",
-                    help="started by a scheduler (Airflow): the supervise step runs only with VC_AUTO_SUPERVISE=1")
+                    help="started by a scheduler (Airflow); the supervise step needs VC_AUTO_SUPERVISE=1 either way")
     a = ap.parse_args()
     names = [s for s, _ in STEPS]
     todo = STEPS
@@ -142,10 +140,7 @@ def main():
     for name, fn in todo:
         t = time.time()
         log.info("=== %s ===", name)
-        if name == "supervise":
-            fn(asked=a.only == "supervise" and not a.scheduled)
-        else:
-            fn()
+        fn()
         log.info("=== %s done in %.1fs ===", name, time.time() - t)
 
 
