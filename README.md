@@ -51,6 +51,49 @@ The detector was **back-tested on past recalls**: it flagged 35% of detectable r
 
 ---
 
+## 🎞️ See it in action
+
+Short recordings of the live dashboard, in the order you would use it. Each one shows the real app running on the real data (NHTSA data to 2 Dec 2026).
+
+### 🏠 Overview: where the story starts
+The page opens with a short loading screen (a car with exhaust smoke) whenever data is being fetched. Then the headline: **379k complaints analysed, 92 patterns rising with no recall yet, and a typical head start of about 9 months** before a recall. Below it, the highest-priority emerging patterns, ranked by recent growth and harm.
+
+![Overview: loading screen, headline numbers and the emerging patterns](docs/gifs/overview.gif)
+
+### 🎯 Proof: would it have worked?
+**See the proof** opens the back-test on the same page: the past recalls Vroomcheck would have flagged before they happened, and how early. Switch between the three detectors to see the trade-off between catching more recalls and raising more alerts: **Balanced** (the default), **Sensitive** and **Fleet-normalised**.
+
+![Proof: the back-test and the three detector modes](docs/gifs/proof.gif)
+
+### 🚘 Vehicles: every make and model, flagged or not
+Filter the list, open any vehicle and see its complaints over time with the markers for Vroomcheck's alert, an NHTSA investigation and a recall. Scroll the chart to zoom, drag to pan, and use **Only issues we flagged before a recall** to focus on the failures that were later recalled. Further down, each complaint pattern has its evidence.
+
+![Vehicles: filter, open a vehicle, explore the timeline](docs/gifs/vehicles.gif)
+
+### 🔑 VIN check: one exact car
+Type a VIN and the app decodes it with NHTSA's vPIC service, lists the recalls issued for that model year and shows complaint patterns that have no recall yet.
+
+![VIN check: decode a VIN, then its recalls and patterns](docs/gifs/vin.gif)
+
+### 🔎 Search: describe the problem in your own words
+Write what went wrong the way an owner would. Search matches the **meaning**, not keywords, and returns the closest complaints, which vehicles they come from and which component owners blame.
+
+![Search: a plain-English description finds matching complaints](docs/gifs/search.gif)
+
+### 🤖 Agents: from alert to approved brief
+The **Review** page lists briefs by decision (waiting, approved, rejected), each with its verified claims. **Investigations** shows the Supervisor's ranking of what to investigate next and can replay a saved investigation step by step (here the VW ID.4: tools called, claims verified, revisions after the checker). **Quality** shows the evaluation: claims backed by their evidence, on-topic citations, planted mistakes caught, and later recalls found.
+
+![Agents: review queue, investigation replay and quality results](docs/gifs/agents.gif)
+
+### 💬 Ask: questions in plain English
+The **Ask** bubble is on every page. It turns a question into one guarded, read-only query. Earlier questions from the team can be replayed from the run log without calling the model again.
+
+![Ask: the chat panel and a replayed answer](docs/gifs/ask.gif)
+
+> The pipeline, warehouse and agents run behind the dashboard, so they have no screen of their own: see the [Demo Script](#-demo-script-12-min) for what to show there.
+
+---
+
 ## 👥 Submission By
 
 **Group 5** · DAMG 6300: Generative AI with LLMs in Data Engineering · Fall 2026
